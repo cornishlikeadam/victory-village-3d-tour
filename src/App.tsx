@@ -564,12 +564,12 @@ export function App() {
                                 {item.kind === 'unit' && item.planType ? <span className="text-[rgb(var(--c-85858b))]"> · {describePlanType(item.planType)}</span> : null}
                                 {p?.skip ? <span className="text-[rgb(var(--c-85858b))]"> · skipped</span> : null}
                               </span>
-                              {badge ? (
+                              {hasGlb ? (
+                                <span title="Blender 3D model" className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
+                              ) : badge ? (
                                 <span title={splatScene?.kind === 'demo' ? 'Demo splat — not a capture of this room' : 'Real scan of this room'} className="shrink-0 rounded-full border border-[rgb(var(--c-f59e0b)/0.45)] px-2 py-0.5 font-mono text-[0.6875rem] text-[rgb(var(--c-e9b44c))]">
                                   {badge}
                                 </span>
-                              ) : hasGlb ? (
-                                <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
                               ) : item.kind === 'unit' ? (
                                 <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-85858b))]">COMING</span>
                               ) : null}

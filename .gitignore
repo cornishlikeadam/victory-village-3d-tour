@@ -14,3 +14,6 @@ dist
 # local capture-processing pipeline (81 MB, has .ply fixtures)
 vendor/
 splat-projects/
+
+# long-task progress dashboards (generated, never committed)
+.dashboard/

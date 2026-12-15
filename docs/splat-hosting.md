@@ -34,3 +34,29 @@ Rooms without a capture show their GLB model. Do not add demo entries.
    and, if the room needs walk bounds or more stops, a scene/hotspots in
    `src/data/tour.json`. `npm test` validates both files.
 4. Deploy. No code change is needed for a new entry.
+
+## Capture quality (why 2106 looks speckled, and the fix)
+
+The current 2106 `.spz` was converted from a Polycam **point cloud**
+(1.08M LiDAR points). A point cloud has no trained, soft Gaussian splats, so
+it renders grainy no matter the encoder settings. A voxel-smoothed re-encode
+was tried 15 Dec and produced files that decode cleanly but render invisible
+in Spark, so v1 remains live.
+
+For a Google-Earth-clean interior, capture the room with a **trained**
+Gaussian-splat app instead of LiDAR points:
+
+- **Scaniverse** (iOS, free) or **Luma AI / Polycam Gaussian Splatting mode**
+  where available: scan the room slowly, export `.spz` (or `.sog`/`.ply`
+  with Gaussian attributes — not a point cloud).
+- Upload under `tour-scans/<room>/<room>-v<N>.spz` (versioned, never overwrite).
+- Run `npm run check:splat-url -- <url>`, then replace that room's entry in
+  `src/data/splats.json` (`url`, `sizeMB`, label, `kind: "capture"`,
+  `capturedOn`, `splatCount` from the export, `lastVerified`).
+- Rooms without a trained capture show their GLB dollhouse model — never a
+  demo splat (removed 15 Dec 2026).
+
+The textured Polycam mesh (OBJ+textures → 1.8 MB GLB, hosted at
+`tour-scans/sail-2106/sail-2106-scan-textured-v1.glb`) was evaluated for
+Walk-inside and rejected: viewed from inside it is fragmented surface
+patches, worse than the dollhouse GLB. It remains hosted for reference.

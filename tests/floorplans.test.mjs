@@ -59,7 +59,7 @@ test('studio hash routes parse and build', () => {
   assert.equal(studioHash('sail-2107', null), '#/studio/sail-2107');
 });
 
-test('View in 3D resolves splat -> GLB -> dollhouse image -> Model coming', async () => {
+test('View in 3D resolves Blender GLB -> splat -> dollhouse image -> Model coming', async () => {
   const { resolveView3d } = await import('../src/lib/view3d.ts');
   const deps = {
     scenes: [{ id: 'sail-2107', roomKey: 'sail-2107', kind: 'demo', label: 'Demo, not a capture of this room' }],
@@ -79,6 +79,9 @@ test('View in 3D resolves splat -> GLB -> dollhouse image -> Model coming', asyn
   assert.deepEqual(resolveView3d(poi({ sceneId: 'sail-2107', hotspotId: 'hs-2107' }), deps).pose, deps.hotspots[0].cameraPose);
   assert.equal(resolveView3d(poi({ sceneId: 'sail-2107', hotspotId: 'hs-2109' }), deps).pose, undefined, "another scene's hotspot pose is not used");
   assert.deepEqual(resolveView3d(poi({ sceneId: 'sail-2106', hotspotId: null }), deps), { kind: 'glb', url: 'https://suite.example/renders/sail-2106/M.glb?v=1', posterUrl: 'https://suite.example/renders/sail-2106/D.jpg?v=1', roomLabel: 'Room 2106' });
+  // A room with BOTH a splat scene and a Blender GLB opens the GLB (discoverable default).
+  const depsBoth = { ...deps, scenes: [...deps.scenes, { id: 'sail-2106', roomKey: 'sail-2106', kind: 'capture', label: 'Scan of 2106' }] };
+  assert.equal(resolveView3d(poi({ sceneId: 'sail-2106', hotspotId: null, cameraPose: pose }), depsBoth).kind, 'glb');
   assert.deepEqual(resolveView3d(poi({ sceneId: 'sail-2201', hotspotId: null }), deps), { kind: 'image', url: 'https://suite.example/renders/sail-2201/D.jpg?v=1', roomLabel: 'Room 2201' });
   assert.deepEqual(resolveView3d(poi({ sceneId: 'sail-2514', hotspotId: null }), deps), { kind: 'none', roomLabel: 'Room 2514' });
   assert.equal(resolveView3d(poi(undefined), deps), null);

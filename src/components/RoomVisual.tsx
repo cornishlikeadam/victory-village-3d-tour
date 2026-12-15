@@ -101,19 +101,6 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
 
   return (
     <div className="space-y-3">
-      {scene && (
-        <a
-          href={`#/tour/${scene.id}`}
-          className="flex min-h-12 items-center justify-between gap-3 rounded-[10px] border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 py-2.5 text-[rgb(var(--c-ededed))]"
-          data-testid="open-tour"
-        >
-          <span className="space-y-0.5">
-            <span className="block text-[0.9375rem] font-semibold">Open full-screen tour</span>
-            {scene.kind === 'demo' && <span className="block text-[0.75rem] text-[rgb(var(--c-e9b44c))]">{scene.label ?? 'Demo, not a capture of this room'}</span>}
-          </span>
-          <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-        </a>
-      )}
       {glbUrl && mode === 'walk' ? (
         <ViewerBoundary fallback={boundaryFallback}>
           <Suspense fallback={<ViewerFallback />}>
@@ -160,7 +147,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
               onClick={() => setMode('model')}
               className={`min-h-11 rounded-full border px-3.5 text-[0.8125rem] font-medium ${mode === 'model' ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] text-[rgb(var(--c-ededed))]' : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'}`}
             >
-              3D model
+              Blender 3D model
             </button>
           )}
           {glbUrl && (
@@ -185,6 +172,18 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
             </button>
           )}
         </div>
+      )}
+
+      {scene && (
+        <a
+          href={`#/tour/${scene.id}`}
+          className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-e9b44c))] underline decoration-dotted underline-offset-4 hover:text-[rgb(var(--c-f5c86b))]"
+          data-testid="open-tour"
+        >
+          <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Photoreal scan — open full-screen tour
+          {scene.kind === 'demo' && <span>({scene.label ?? 'Demo, not a capture of this room'})</span>}
+        </a>
       )}
 
       <FilmSlot item={item} floor={floor} />

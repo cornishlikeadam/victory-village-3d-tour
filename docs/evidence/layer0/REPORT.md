@@ -68,3 +68,43 @@ accurate signal; the harness assertion should wait out the settle window.
 - Real per-stop thumbnail crops (from splat screenshots) and more real scans
   (one per Sail/Surf room type) are capture work, not code: drop a `.spz` on
   Blob, add one `splats.json` entry, flip `kind` to `capture`.
+
+## Addendum — 15 Dec evening (owner screenshots)
+
+Owner flagged three problems from the live site; disposition:
+
+1. **Butterfly demo popping up instead of the actual 3D — FIXED.** Demo splat
+   scenes (2107/2109/2111) removed from `splats.json`/`tour.json`. Those rooms
+   now show their real GLB models (verified live: 2111 panel, zero errors).
+   The old integrity harness's "2107 demo splat" check is obsolete by design.
+2. **Floor map glyphs — FIXED.** `FloorMap` redrawn as a cream block plan:
+   plate, corridor bands, labeled apartment rectangles sized by type
+   (evidence: `floorplan-blockplan-live.png`).
+3. **Splat looks speckled — PARTIAL.** The 2106 splat is a Polycam point cloud
+   converted to gaussians; a point cloud has no trained soft splats, so it
+   renders grainy. A voxel-smoothed re-encode (267k gaussians, 2.3 MB) was
+   built three ways (.splat/.ply/PLy→SPZ) but rendered invisible in Spark
+   while decoding cleanly in Node — abandoned rather than ship a broken file;
+   v1 remains live. The textured scan mesh GLB (1.8 MB, hosted) was also
+   tried for Walk-inside and rejected: from inside it's fragmented patches,
+   worse than the dollhouse GLB. **Real fix:** capture with a trained-GS app
+   (Scaniverse/Luma export `.spz`) per room type — the viewer accepts such a
+   file with one `splats.json` entry, no code change. See `docs/splat-hosting.md`.
+
+Note: a second agent session was editing this folder concurrently
+(18:16–18:33, incl. a new TourViewer/studio/report build). This addendum's
+changes were made on top of that tree after it went quiet; tests 15/15 and
+`validate:spatial` pass on the combined tree.
+
+## Addendum 2 — Blender-first (owner request, 15 Dec evening)
+
+Per owner direction ("just use the blender render as long as its discoverable
+and not just a bunch of splats"): the Blender GLB is now the primary,
+discoverable 3D everywhere it exists —
+- directory list badge shows **3D** before any splat badge;
+- room panel opens on the Blender model (button labeled "Blender 3D model"),
+  with Walk-inside and Cutaway image beside it; the photoreal scan is a quiet
+  text link below the buttons (2106 only);
+- Spatial Studio "View in 3D" resolves GLB before splat (test added).
+The splat tour remains available for the one scanned room via that link and
+the header Tour button. Evidence: `sail-2106-blender-first-live.png` (0 errors).
