@@ -1,0 +1,32 @@
+{
+  "$comment": "Splat registry keyed by room id. Add one entry to give that room a splat viewer; no code change. Only real captures belong here \u2014 demo/placeholder splats were removed 15 Dec 2026 at the owner's request (rooms without a capture show their GLB model instead). Files are hosted on the suite's Vercel Blob store under tour-scans/ (see docs/splat-hosting.md), never in git or public/.",
+  "sail-2106": {
+    "url": "https://5uutrtiymlravrwz.public.blob.vercel-storage.com/tour-scans/sail-2106/sail-2106-polycam-2026-12-07-v2.spz",
+    "format": "spz",
+    "label": "Polycam LiDAR \u00b7 point-cloud splats",
+    "kind": "capture",
+    "sizeMB": 2.3,
+    "poster": "/renders/sail-2106/Sail_2106_Dollhouse_3D.jpg",
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "startCamera": {
+      "position": [
+        0,
+        1.6,
+        4.3
+      ],
+      "target": [
+        0,
+        1.3,
+        0
+      ],
+      "fov": 70
+    },
+    "capturedOn": "2026-12-07",
+    "splatCount": 867232,
+    "lastVerified": "2026-12-15"
+  }
+}

@@ -1,0 +1,262 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens. Class names keep the old dark hex in their token name (--c-<hex>) so the
+   dark theme is unchanged; the light (paper) theme maps each one to its light counterpart.
+   The site is dark: index.html fixes data-theme="dark" on <html> and nothing switches it.
+   data-theme='light'/'paper' (same theme) is defined but unused. data-theme='studio' is set
+   only on the Spatial Studio wrapper, so the light studio theme never leaks to the rest. */
+@layer base {
+  :root, :root[data-theme='dark'] {
+    color-scheme: dark;
+    --c-0f0f10: 15 15 16;
+    --c-141415: 20 20 21;
+    --c-161618: 22 22 24;
+    --c-171717: 23 23 23;
+    --c-18181b: 24 24 27;
+    --c-19191b: 25 25 27;
+    --c-22c55e: 34 197 94;
+    --c-232325: 35 35 37;
+    --c-27272a: 39 39 42;
+    --c-2d2d30: 45 45 48;
+    --c-2e2e32: 46 46 50;
+    --c-34d399: 52 211 153;
+    --c-38bdf8: 56 189 248;
+    --c-3b82f6: 59 130 246;
+    --c-44403c: 68 64 60;
+    --c-4cc38a: 76 195 138;
+    --c-525252: 82 82 82;
+    --c-6ee7b7: 110 231 183;
+    --c-85858b: 153 153 159;
+    --c-a1a1a6: 161 161 166;
+    --c-bdb6a8: 189 182 168;
+    --c-c7c7cc: 199 199 204;
+    --c-cfc9be: 207 201 190;
+    --c-d97706: 217 119 6;
+    --c-dcd7ce: 220 215 206;
+    --c-ded9d0: 222 217 208;
+    --c-e5484d: 242 112 118;
+    --c-e9e5e0: 233 229 224;
+    --c-ededed: 237 237 237;
+    --c-f59e0b: 245 158 11;
+    --c-fbbf24: 251 191 36;
+    --c-ff8b8e: 255 153 156;
+    --c-f7931a: 247 147 26;
+    --c-d67d0a: 214 125 10;
+    --c-e9b44c: 233 180 76;
+    --hair: 237 237 237;
+    --hair-a: 0.08;
+    --hair-strong-a: 0.14;
+    --page: 20 20 21;
+    --dot: 237 237 237;
+    --dot-a: 0.09;
+    --card-shadow: none;
+    --surface-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  /* Light theme: warm paper. Same token names; each maps to its light counterpart. */
+  :root[data-theme='light'], :root[data-theme='paper'] {
+    color-scheme: light;
+    --c-0f0f10: 251 250 246;
+    --c-141415: 244 241 234;
+    --c-161618: 248 246 241;
+    --c-171717: 28 27 24;
+    --c-18181b: 255 254 251;
+    --c-19191b: 255 254 251;
+    --c-232325: 239 235 226;
+    --c-27272a: 233 228 217;
+    --c-2d2d30: 228 221 208;
+    --c-2e2e32: 221 214 200;
+    --c-22c55e: 21 128 61;
+    --c-34d399: 4 120 87;
+    --c-4cc38a: 26 122 75;
+    --c-6ee7b7: 4 120 87;
+    --c-38bdf8: 3 105 161;
+    --c-3b82f6: 37 99 235;
+    --c-44403c: 68 64 60;
+    --c-525252: 138 131 119;
+    --c-85858b: 107 101 91;
+    --c-a1a1a6: 87 82 74;
+    --c-c7c7cc: 58 54 49;
+    --c-ededed: 28 27 24;
+    --c-d97706: 180 83 9;
+    --c-e5484d: 197 48 48;
+    --c-f59e0b: 180 83 10;
+    --c-f7931a: 180 83 10;
+    --c-d67d0a: 154 69 8;
+    --c-e9b44c: 138 90 5;
+    --c-fbbf24: 143 96 5;
+    --c-ff8b8e: 180 35 24;
+    --hair: 28 26 22;
+    --hair-a: 0.1;
+    --hair-strong-a: 0.18;
+    --page: 244 241 234;
+    --dot: 28 26 22;
+    --dot-a: 0.13;
+    --card-shadow: 0 2px 8px rgb(28 26 22 / 0.06);
+    --surface-inset-shadow: var(--card-shadow);
+  }
+  /* Spatial Studio: a light theme scoped to the studio view only (data-theme="studio" on its
+     wrapper). The rest of the site stays dark. The --c-* tokens are remapped so shared
+     controls (the view tabs) read light inside the studio; --st-* are the studio's own tokens. */
+  [data-theme='studio'] {
+    color-scheme: light;
+    --c-141415: 247 243 234;
+    --c-19191b: 255 253 248;
+    --c-232325: 255 253 248;
+    --c-2e2e32: 241 236 224;
+    --c-ededed: 31 42 55;
+    --c-a1a1a6: 75 85 99;
+    --c-85858b: 75 85 99;
+    --c-f59e0b: 180 83 9;
+    --c-e9b44c: 180 83 9;
+    --hair: 31 42 55;
+    --hair-a: 0.1;
+    --hair-strong-a: 0.16;
+    --page: 247 243 234;
+
+    --st-bg: #F7F3EA;
+    --st-surface: #FFFDF8;
+    --st-surface-2: #F1ECE0;
+    --st-sheet: rgba(255, 255, 255, 0.6);
+    --st-hair: #E6DFCF;
+    --st-strong: #D8CFBA;
+    --st-shadow: 0 1px 2px rgba(31, 42, 55, 0.06), 0 8px 24px rgba(31, 42, 55, 0.06);
+    --st-text: #1F2A37;
+    --st-text-2: #4B5563;
+    --st-text-3: #6B7280;
+    --st-amber-text: #B45309;
+    --st-amber: #D97706;
+    --st-amber-fill: #B45309; /* primary pill fill: white on #D97706 is 3.2:1, so the darker amber is used */
+    --st-amber-soft: #FBEBD0;
+    --st-amber-on-tint: #92400E; /* amber text on #FBEBD0: #B45309 there is only 4.28:1 */
+    --st-halo: rgba(217, 119, 6, 0.16);
+    --st-amber-border: rgba(180, 83, 9, 0.4);
+    --st-wall: #3B4656;
+    --st-room: #FBF8F1;
+    --st-slate-stroke: #4B5563;
+    --st-radius-pill: 999px;
+    --st-radius-card: 16px;
+    --st-radius-plan: 20px;
+    --st-radius-input: 12px;
+    --st-ease: cubic-bezier(0.2, 0, 0, 1);
+    background-color: var(--st-bg);
+    color: var(--st-text);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  :root { --control-edge: var(--c-85858b); --control-radius: 999px; --field-radius: 8px; --control-duration: 140ms; }
+  html, body, #root { max-width: 100%; overflow-x: clip; }
+  button, [role='button'], summary, a[href] { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, a[href] { cursor: pointer; }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea { cursor: text; }
+  select { cursor: pointer; }
+  input::placeholder, textarea::placeholder { color: rgb(var(--c-85858b)); opacity: 1; }
+  input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+  input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: rgb(var(--c-f59e0b)); }
+  button, a[href], input, select, textarea { transition-property: color, background-color, border-color, box-shadow; transition-duration: var(--control-duration); transition-timing-function: ease-out; }
+  button:disabled, [aria-disabled='true'] { filter: none; }
+  a[href] { text-underline-offset: 3px; }
+
+  body {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: rgb(var(--page));
+    color: rgb(var(--c-ededed));
+  }
+  main img, main svg { max-width: 100%; }
+  main { overflow-wrap: anywhere; }
+  main section, main section > div { min-width: 0; }
+  :focus-visible { outline: 2px solid rgb(var(--c-f7931a)); outline-offset: 2px; }
+  @media (max-width: 767px) {
+    main button, main select, main input, main a, header button, header a { min-height: 44px; }
+  }
+  button:not(:disabled):active, a[href]:active { transform: translateY(1px); filter: brightness(0.94); }
+  input[aria-invalid='true'], select[aria-invalid='true'] { border-color: rgb(var(--c-ff8b8e)) !important; box-shadow: 0 0 0 1px rgb(var(--c-ff8b8e) / 0.6); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+}
+
+/* Hairlines and surfaces */
+.hairline-border { border-color: rgb(var(--hair) / var(--hair-a)); }
+.hairline-border-strong { border-color: rgb(var(--hair) / var(--hair-strong-a)); }
+.surface-inset { box-shadow: var(--surface-inset-shadow); }
+.card-shadow { box-shadow: var(--card-shadow); }
+.paper-dots {
+  background-color: rgb(var(--page));
+  background-image: radial-gradient(rgb(var(--dot) / var(--dot-a)) 1.1px, transparent 1.3px);
+  background-size: 24px 24px;
+}
+
+/* ============================================================
+   MOTION · restrained, compositor-only (transform + opacity)
+   Tiered reduced motion: Tier 1 movement removed, Tier 2
+   softened to short fades, Tier 3 (opacity/focus/color) kept.
+   ============================================================ */
+
+@keyframes vv-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes vv-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes vv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vv-sheet { from { opacity: 0.4; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes vv-pop { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+.vv-rise { animation: vv-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Menus, tabs and dialogs: a short rise. */
+.vv-enter { animation: vv-fade-up 180ms ease-out both; }
+.vv-fade { animation: vv-fade 200ms ease both; }
+.vv-sheet { animation: vv-sheet 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vv-pop { animation: vv-pop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Furniture-fit verdict changes replay a small pop when the verdict key changes. */
+
+@media (min-width: 1024px) {
+  /* On desktop the inspector settles in with a rise, not an off-screen slide. */
+  .vv-sheet { animation-name: vv-rise; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Remove displacement; keep short opacity + color transitions. */
+  .vv-rise { animation: vv-fade 150ms ease both !important; }
+  .vv-enter { animation: vv-fade 150ms ease both !important; }
+  .vv-sheet { animation: vv-fade 150ms ease both !important; }
+  .vv-pop { animation: none !important; }
+  .vv-fade { animation-duration: 150ms !important; }
+  .vv-rise, .vv-enter, .vv-sheet, .vv-pop, .vv-fade { scroll-behavior: auto; }
+}
+
+/* ============================================================
+   SPATIAL STUDIO components (all colors from --st-* tokens)
+   ============================================================ */
+.st-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-hair); background: var(--st-surface); color: var(--st-text);
+  font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+.st-pill:hover:not(:disabled) { background: var(--st-surface-2); }
+.st-pill[aria-pressed='true'], .st-pill[aria-current='true'] { background: var(--st-amber-soft); color: var(--st-amber-on-tint); border-color: var(--st-amber-border); }
+.st-pill.st-primary { background: var(--st-amber-fill); color: #FFFFFF; border-color: var(--st-amber-fill); }
+.st-pill.st-primary:hover:not(:disabled) { background: #92400E; }
+.st-pill:disabled { opacity: 0.45; }
+[data-theme='studio'] :focus-visible { outline: 2px solid var(--st-amber); outline-offset: 2px; }
+.st-poi:focus { outline: none; }
+.st-poi:focus-visible .st-focus { stroke: var(--st-amber); stroke-width: 2px; }
+.st-card { background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: var(--st-radius-card); box-shadow: var(--st-shadow); }
+.st-micro { font-size: 11px; letter-spacing: 0.06em; font-weight: 500; text-transform: uppercase; color: var(--st-text-2); }
+.st-link { color: var(--st-amber-text); text-decoration: underline; text-underline-offset: 3px; }
+.st-room-fill { transition: fill 200ms ease-out; }
+.st-halo { transform-box: fill-box; transform-origin: center; animation: st-halo-in 200ms ease-out both; }
+@keyframes st-halo-in { from { transform: scale(0.9); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+.st-fade { animation: st-fade-in 160ms ease-out both; }
+@keyframes st-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.st-plan-label { paint-order: stroke; stroke: var(--st-surface); stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='studio'] *, [data-theme='studio'] *::before, [data-theme='studio'] *::after { transition: none !important; animation: none !important; }
+  .st-halo { transform: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='studio'] button:active, [data-theme='studio'] a[href]:active { transform: none; }
+}

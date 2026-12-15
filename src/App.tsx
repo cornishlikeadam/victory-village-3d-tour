@@ -1,0 +1,709 @@
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Building2, Check, ExternalLink, KeyRound, Maximize2, Search, X } from 'lucide-react';
+import { STATE_API, SUITE_HOME, TOUR_API } from './config';
+import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
+import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
+import renderPacks from './data/renderPacks.json';
+import type { TourBuilding } from './lib/tour3d';
+import {
+  MODEL_CHECK,
+  SKIP_LABEL,
+  canSkip,
+  checksFor,
+  describePlanType,
+  emptyTourState,
+  normalizeTourState,
+  floorId,
+  itemComplete,
+  mergeTourUpdate,
+  type TourState,
+  type TourUpdate,
+} from './lib/tour3d';
+import { FloorMap, itemTitle } from './components/FloorMap';
+import { PLANS } from './data/floorplanRegistry';
+import { parseStudioHash, studioHash, type StudioRoute } from './lib/studioRoute';
+import { RoomVisual } from './components/RoomVisual';
+import { scanBadge } from './lib/spatialData';
+
+const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
+const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
+const DataReport = lazy(() => import('./components/DataReport').then((m) => ({ default: m.DataReport })));
+const Walkthrough = lazy(() => import('./components/Walkthrough').then((m) => ({ default: m.Walkthrough })));
+
+type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
+const PACKS = renderPacks as Record<string, SlimPack>;
+
+const EDIT_KEY_STORAGE = 'vv3d-edit-key';
+// Ticks saved without an editor key (or while offline) live here so a reload keeps them.
+const LOCAL_PROGRESS_STORAGE = 'vv3d-local-progress';
+const readLocalProgress = (): TourState => {
+  try {
+    return normalizeTourState(JSON.parse(localStorage.getItem(LOCAL_PROGRESS_STORAGE) || 'null'));
+  } catch {
+    return emptyTourState();
+  }
+};
+const writeLocalProgress = (state: TourState) => {
+  try {
+    if (Object.keys(state.items).length) localStorage.setItem(LOCAL_PROGRESS_STORAGE, JSON.stringify(state));
+    else localStorage.removeItem(LOCAL_PROGRESS_STORAGE);
+  } catch {
+    /* storage blocked: kept for this visit only */
+  }
+};
+/** Cloud state with this device's newer local ticks laid on top. */
+const overlayLocal = (cloud: TourState, local: TourState): TourState => {
+  const items = { ...cloud.items };
+  for (const [id, mine] of Object.entries(local.items)) {
+    if (!items[id] || mine.updatedAt > items[id].updatedAt) items[id] = mine;
+  }
+  return { items, updatedAt: cloud.updatedAt > local.updatedAt ? cloud.updatedAt : local.updatedAt };
+};
+const BUILDINGS: Array<{ id: TourBuilding; label: string }> = [
+  { id: 'sail', label: 'Sail' },
+  { id: 'surf', label: 'Surf' },
+];
+const KIND_ORDER: TourItemKind[] = ['unit', 'scan', 'hallway', 'staff', 'plan', 'stair', 'elevator'];
+const KIND_LABEL: Record<TourItemKind, string> = {
+  unit: 'Apartments',
+  scan: 'Common spaces',
+  hallway: 'Corridors',
+  staff: 'Staff spaces',
+  plan: 'Utility rooms',
+  stair: 'Stairs',
+  elevator: 'Elevators',
+};
+
+type BridgeStatus = 'connecting' | 'linked' | 'offline';
+
+export function App() {
+  const [building, setBuilding] = useState<TourBuilding>('sail');
+  const [level, setLevel] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<TourState>(() => readLocalProgress());
+  const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
+  const [bridge, setBridge] = useState<BridgeStatus>('connecting');
+  const [saveMsg, setSaveMsg] = useState('');
+  const [hasKey, setHasKey] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(EDIT_KEY_STORAGE));
+    } catch {
+      return false;
+    }
+  });
+  const showEditControls = useMemo(() => {
+    if (hasKey) return true;
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('edit') === '1';
+  }, [hasKey]);
+
+  const [query, setQuery] = useState('');
+  // Deep link: #/tour/<sceneId> opens the full-screen tour over the checklist.
+  const readTourHash = () => {
+    const m = /^#\/tour\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/.exec(window.location.hash);
+    return m && sceneById(m[1]) ? m[1] : null;
+  };
+  const [dataRoute, setDataRoute] = useState(() => window.location.hash === '#/data');
+  const tourOpenerRef = useRef<HTMLElement | null>(null);
+  const [tourScene, setTourScene] = useState<string | null>(() => (typeof window === 'undefined' ? null : readTourHash()));
+  useEffect(() => {
+    const onHash = () => {
+      // Record what opened the tour (a hash link or button) before the viewer mounts and the
+      // page behind it goes inert; focus returns there on close.
+      const a = document.activeElement as HTMLElement | null;
+      if (readTourHash() && a && a !== document.body && !a.closest('[data-testid=tour-viewer]')) tourOpenerRef.current = a;
+      setTourScene(readTourHash());
+      setDataRoute(window.location.hash === '#/data');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  // While the tour is open, the page behind it is inert: no Tab stops, clicks or
+  // screen-reader reading under the full-screen dialog.
+  // Layout effect so inert is lifted in the same commit, before closeTour's rAF focus.
+  useLayoutEffect(() => {
+    const els = [document.querySelector('header'), document.querySelector('main')].filter(Boolean) as HTMLElement[];
+    els.forEach((el) => { if (tourScene) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+    return () => els.forEach((el) => el.removeAttribute('inert'));
+  }, [tourScene]);
+  // The Spatial Studio route stays set while a full-screen tour opened from it is up,
+  // so closing the tour returns to the same stop (and the studio isn't unmounted).
+  const studioRef = useRef<StudioRoute | null>(null);
+  const openTour = useCallback((sceneId: string) => {
+    tourOpenerRef.current = document.activeElement as HTMLElement | null;
+    window.location.hash = `#/tour/${sceneId}`;
+  }, []);
+  const closeTour = useCallback(() => {
+    const back = studioRef.current;
+    const hash = back?.planId ? studioHash(back.planId, back.poiId) : '';
+    history.pushState(null, '', window.location.pathname + window.location.search + hash);
+    setTourScene(null);
+    requestAnimationFrame(() => tourOpenerRef.current?.focus?.());
+  }, []);
+  const [mode, setMode] = useState<'checklist' | 'walk'>('checklist');
+  // Spatial Studio route: #/studio/<planId>/<poiId>. ?poi=<id> on first load also opens it.
+  const [studio, setStudio] = useState<StudioRoute | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const poi = params.get('poi');
+    const fromHash = parseStudioHash(window.location.hash);
+    if (poi) {
+      const plan = PLANS.find((p) => p.id === fromHash?.planId && p.pois.some((q) => q.id === poi)) ?? PLANS.find((p) => p.pois.some((q) => q.id === poi));
+      if (plan) {
+        params.delete('poi');
+        const qs = params.toString();
+        history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${studioHash(plan.id, poi)}`);
+        return { planId: plan.id, poiId: poi };
+      }
+    }
+    return fromHash;
+  });
+  useEffect(() => {
+    const sync = () => {
+      const hash = window.location.hash;
+      const route = parseStudioHash(hash);
+      // A tour opened from inside the studio (header Tour button or the panel link):
+      // keep the studio route, and remember what opened it for focus on close.
+      if (!route && /^#\/tour\//.test(hash) && studioRef.current) return;
+      setStudio(route);
+    };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
+  }, []);
+  const goStudio = useCallback((planId: string, poiId: string | null, replace = false) => {
+    const url = `${window.location.pathname}${window.location.search}${studioHash(planId, poiId)}`;
+    if (replace) history.replaceState(null, '', url);
+    else if (window.location.hash !== studioHash(planId, poiId)) history.pushState(null, '', url);
+    setStudio({ planId, poiId });
+  }, []);
+  studioRef.current = studio;
+  const view: 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
+  const chooseView = (v: 'checklist' | 'walk' | 'studio') => {
+    if (v === 'studio') {
+      if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
+      return;
+    }
+    if (studio) {
+      history.pushState(null, '', window.location.pathname + window.location.search);
+      setStudio(null);
+    }
+    setMode(v);
+  };
+  const detailRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        const res = await fetch(TOUR_API);
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { data?: TourState };
+        if (!dead && body.data) {
+          setProgress(overlayLocal(normalizeTourState(body.data), readLocalProgress()));
+          setBridge('linked');
+        }
+      } catch {
+        if (!dead) setBridge('offline');
+      }
+      try {
+        const res = await fetch(STATE_API);
+        if (res.ok) {
+          const body = (await res.json()) as { data?: { rooms?: Array<{ building?: string; roomNumber?: string; status?: string }> } };
+          const rooms = body.data?.rooms ?? [];
+          if (!dead) {
+            const map: Record<string, string> = {};
+            for (const r of rooms) if (r.building && r.roomNumber) map[`${r.building}-${r.roomNumber}`] = r.status ?? '';
+            setRoomStatus(map);
+          }
+        }
+      } catch {
+        /* fallback silently */
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, []);
+
+  const floorsOf = useCallback((b: TourBuilding) => TOUR_FLOORS.filter((f) => f.building === b), []);
+  const buildingFloors = floorsOf(building);
+  const maxLevel = Math.max(...buildingFloors.map((f) => f.level));
+  const effLevel = Math.min(level, maxLevel);
+  const floor: TourFloor = buildingFloors.find((f) => f.level === effLevel) ?? buildingFloors[0];
+
+  const items = useMemo(() => [...floor.units, ...floor.spaces, ...floor.vertical], [floor]);
+  const selected: TourItem | null = items.find((i) => i.id === selectedId) ?? null;
+
+  const modelDone = useCallback(
+    (item: TourItem) => item.kind === 'unit' && (roomStatus[`${floor.building}-${item.id}`] === 'rendered_uploaded' || Boolean(PACKS[item.id]?.glbFile)),
+    [floor.building, roomStatus],
+  );
+
+  const buildingTotals = useCallback(
+    (b: TourBuilding) => {
+      let done = 0;
+      let total = 0;
+      for (const f of floorsOf(b)) {
+        for (const item of [...f.units, ...f.spaces, ...f.vertical]) {
+          total += 1;
+          const md = item.kind === 'unit' && (roomStatus[`${b}-${item.id}`] === 'rendered_uploaded' || Boolean(PACKS[item.id]?.glbFile));
+          if (itemComplete(item, f.level, progress.items[item.id], md) || progress.items[item.id]?.skip) done += 1;
+        }
+      }
+      return { done, total };
+    },
+    [floorsOf, progress, roomStatus],
+  );
+
+  const ensureKey = useCallback((): string => {
+    try {
+      const saved = localStorage.getItem(EDIT_KEY_STORAGE) ?? '';
+      if (saved.length >= 24) return saved;
+    } catch {
+      /* storage blocked */
+    }
+    if (!showEditControls) return '';
+    const typed = (window.prompt('Paste the editor key to save updates:') || '').trim();
+    if (typed.length >= 24) {
+      try {
+        localStorage.setItem(EDIT_KEY_STORAGE, typed);
+      } catch {
+        /* kept for this visit only */
+      }
+      setHasKey(true);
+    }
+    return typed;
+  }, [showEditControls]);
+
+  const save = useCallback(
+    async (update: TourUpdate) => {
+      setProgress((s) => mergeTourUpdate(s, update));
+      const keepLocal = () => writeLocalProgress(mergeTourUpdate(readLocalProgress(), update));
+      const key = ensureKey();
+      if (key.length < 24) {
+        keepLocal();
+        if (showEditControls) setSaveMsg('Saved on this device only.');
+        return;
+      }
+      try {
+        const res = await fetch(TOUR_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Edit-Key': key },
+          body: JSON.stringify(update),
+        });
+        if (res.status === 401) {
+          keepLocal();
+          setSaveMsg('Editor key was rejected. Kept on this device only.');
+          return;
+        }
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { data?: TourState };
+        const local = readLocalProgress();
+        delete local.items[update.itemId];
+        writeLocalProgress(local);
+        if (body.data) setProgress(overlayLocal(normalizeTourState(body.data), local));
+        setBridge('linked');
+        setSaveMsg('Saved.');
+      } catch {
+        keepLocal();
+        setSaveMsg('Saved on this device only.');
+      }
+    },
+    [ensureKey, showEditControls],
+  );
+
+  const select = useCallback((id: string, scroll = false) => {
+    setSelectedId(id);
+    if (scroll) {
+      requestAnimationFrame(() => {
+        const el = detailRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const inView = rect.top >= 64 && rect.top < window.innerHeight - 120;
+        if (!inView) {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+        }
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    setSelectedId(null);
+  }, [building, effLevel]);
+
+  const q = query.trim().toLowerCase();
+  const visibleItems = q ? items.filter((i) => itemTitle(i).toLowerCase().includes(q) || (i.planType ?? '').toLowerCase().includes(q)) : items;
+  const groups = KIND_ORDER.map((kind) => ({ kind, list: visibleItems.filter((i) => i.kind === kind) })).filter((g) => g.list.length > 0);
+  const floorChecks = checksFor('floor', floor.level);
+  const floorProgress = progress.items[floorId(floor)];
+
+  if (dataRoute) {
+    return <Suspense fallback={<p role="status">Loading data…</p>}><DataReport /></Suspense>;
+  }
+
+  return (
+    <div className="min-h-dvh bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]">
+      <header className="sticky top-0 z-30 border-b hairline-border bg-[rgb(var(--c-141415)/0.92)] backdrop-blur">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+          <h1 className="text-[1.125rem] font-semibold tracking-[-0.01em]">Victory Village · 3D Tour</h1>
+          <span className="rounded-full border hairline-border-strong px-2.5 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
+            Sail &amp; Surf
+          </span>
+          {showEditControls && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] ${
+                bridge === 'linked'
+                  ? 'border-[rgb(var(--c-4cc38a)/0.5)] text-[rgb(var(--c-6ee7b7))]'
+                  : 'hairline-border-strong text-[rgb(var(--c-a1a1a6))]'
+              }`}
+              role="status"
+            >
+              <span className={`h-2 w-2 rounded-full ${bridge === 'linked' ? 'bg-[rgb(var(--c-4cc38a))]' : 'bg-[rgb(var(--c-f7931a))]'}`} aria-hidden="true" />
+              {bridge === 'linked' ? 'Sync active' : bridge === 'connecting' ? 'Connecting…' : 'Offline mode'}
+            </span>
+          )}
+          <span className="ml-auto flex items-center gap-2">
+            {showEditControls && (
+              <button
+                type="button"
+                onClick={() => {
+                  const typed = (window.prompt('Paste the editor key (stored on this device):') || '').trim();
+                  if (typed.length >= 24) {
+                    try {
+                      localStorage.setItem(EDIT_KEY_STORAGE, typed);
+                    } catch {
+                      /* ignore */
+                    }
+                    setHasKey(true);
+                    setSaveMsg('Editor key saved on this device.');
+                  }
+                }}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                {hasKey ? 'Edit key set' : 'Add edit key'}
+              </button>
+            )}
+            {TOUR.scenes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => openTour(TOUR_STOPS[0]?.sceneId ?? TOUR.scenes[0].id)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.16)] px-3.5 text-[0.8125rem] font-semibold hover:bg-[rgb(var(--c-f59e0b)/0.26)]"
+                data-testid="open-tour-header"
+              >
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                Tour
+              </button>
+            )}
+            <a
+              href={SUITE_HOME}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
+            >
+              Full Directory <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </span>
+        </div>
+      </header>
+
+      <div data-theme={view === 'studio' ? 'studio' : undefined} className={view === 'studio' ? 'min-h-[calc(100dvh-4rem)]' : undefined}>
+      <main className="mx-auto max-w-[1360px] space-y-5 px-4 py-5 sm:px-6">
+        <p className={view === 'studio' ? 'hidden max-w-[52rem] text-[13px] leading-[1.55] text-[var(--st-text-2)] lg:block' : 'max-w-[52rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]'}>
+          Explore Sail and Surf residences at SCAD Victory Village. Select any apartment or common space on the floor map or
+          directory to view its 3D model, floor-plan cutaway, or interactive walkthrough.
+        </p>
+
+        <nav className="flex flex-wrap gap-2" aria-label="Tour views">
+          {(['checklist', 'walk', 'studio'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={view === m}
+              onClick={() => chooseView(m)}
+              data-testid={`view-${m}`}
+              className={view === 'studio' ? 'st-pill' : `min-h-11 rounded-full border px-4 text-[0.875rem] font-medium ${
+                view === m
+                  ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
+                  : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+              }`}
+            >
+              {m === 'checklist' ? 'Floor map & rooms' : m === 'walk' ? 'Floor walkthrough' : 'Spatial Studio'}
+            </button>
+          ))}
+          {view === 'walk' && (
+            <span className="self-center text-[0.75rem] text-[rgb(var(--c-85858b))]">
+              Interactive floor plan — choose a building and floor below to walk the corridors.
+            </span>
+          )}
+        </nav>
+
+        {/* Unmounted while the tour is open so its WASD listeners and canvas don't run under it. */}
+        {view === 'studio' && (
+          <Suspense fallback={<p className="text-[0.875rem]" role="status">Opening Spatial Studio…</p>}>
+            <SpatialStudio planId={studio?.planId ?? null} poiId={studio?.poiId ?? null} go={goStudio} />
+          </Suspense>
+        )}
+
+        {view === 'walk' && !tourScene && (
+          <Suspense fallback={<p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Opening the walkthrough…</p>}>
+            <Walkthrough floor={floor} selectedId={selected?.id ?? null} progress={progress.items} modelDone={modelDone} onSelect={(id) => select(id, true)} />
+          </Suspense>
+        )}
+
+        {view !== 'studio' && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)] lg:items-start">
+          <div className="min-w-0 space-y-5">
+            <section aria-labelledby="picker-title" className="space-y-4">
+              <h2 id="picker-title" className="sr-only">
+                Building and floor
+              </h2>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Building">
+                {BUILDINGS.map((b) => {
+                  const t = buildingTotals(b.id);
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      aria-pressed={building === b.id}
+                      onClick={() => {
+                        setBuilding(b.id);
+                        setLevel(1);
+                      }}
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium ${
+                        building === b.id
+                          ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
+                          : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                      }`}
+                    >
+                      <Building2 className="h-4 w-4" aria-hidden="true" />
+                      {b.label}
+                      <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">
+                        {t.done}/{t.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Floor">
+                {buildingFloors.map((f) => (
+                  <button
+                    key={f.level}
+                    type="button"
+                    aria-pressed={effLevel === f.level}
+                    onClick={() => setLevel(f.level)}
+                    className={`min-h-11 min-w-11 rounded-full border px-3 text-[0.875rem] font-medium ${
+                      effLevel === f.level
+                        ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
+                        : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                    }`}
+                  >
+                    Floor {f.level}
+                  </button>
+                ))}
+                <span className="self-center font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">
+                  ~{floor.widthFt} × {floor.depthFt} ft
+                </span>
+              </div>
+
+              <FloorMap floor={floor} selectedId={selected?.id ?? null} progress={progress.items} modelDone={modelDone} onSelect={(id) => select(id, true)} />
+            </section>
+
+            <section aria-labelledby="list-title" className="space-y-3">
+              <h2 id="list-title" className="text-[1rem] font-semibold">
+                {building === 'sail' ? 'Sail' : 'Surf'} Floor {floor.level} — {items.length} spaces
+              </h2>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgb(var(--c-85858b))]" aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find a room or space…"
+                  aria-label="Find a room or space"
+                  className="min-h-11 w-full rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-19191b))] pl-9 pr-3 text-[0.875rem] text-[rgb(var(--c-ededed))] placeholder:text-[rgb(var(--c-85858b))]"
+                />
+              </div>
+              {saveMsg && (
+                <p role="status" className="text-[0.8125rem] text-[rgb(var(--c-e9b44c))]">
+                  {saveMsg}
+                </p>
+              )}
+              {groups.map((g) => {
+                const doneCount = g.list.filter((i) => itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip).length;
+                return (
+                  <div key={g.kind}>
+                    <h3 className="mb-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-a1a1a6))]">
+                      {KIND_LABEL[g.kind]} <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">{doneCount}/{g.list.length}</span>
+                    </h3>
+                    <ul className="divide-y divide-[rgb(var(--c-ededed)/0.07)] rounded-[10px] border hairline-border bg-[rgb(var(--c-19191b))]">
+                      {g.list.map((item) => {
+                        const p = progress.items[item.id];
+                        const complete = itemComplete(item, floor.level, p, modelDone(item));
+                        const isSel = selected?.id === item.id;
+                        const splatScene = item.kind === 'unit' ? sceneForRoom(`${floor.building}-${item.id}`) : undefined;
+                        const badge = scanBadge(splatScene?.kind);
+                        const hasGlb = item.kind === 'unit' && Boolean(PACKS[item.id]?.glbFile);
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              aria-pressed={isSel}
+                              onClick={() => select(item.id, true)}
+                              className={`flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.875rem] ${isSel ? 'bg-[rgb(var(--c-f59e0b)/0.14)] ring-1 ring-inset ring-[rgb(var(--c-f59e0b)/0.5)]' : 'hover:bg-[rgb(var(--c-232325))]'}`}
+                            >
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${complete || p?.skip ? 'border-[rgb(var(--c-4cc38a))] bg-[rgb(var(--c-4cc38a)/0.18)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border-strong text-transparent'}`}
+                                aria-hidden="true"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">
+                                {itemTitle(item)}
+                                {item.kind === 'unit' && item.planType ? <span className="text-[rgb(var(--c-85858b))]"> · {describePlanType(item.planType)}</span> : null}
+                                {p?.skip ? <span className="text-[rgb(var(--c-85858b))]"> · skipped</span> : null}
+                              </span>
+                              {badge ? (
+                                <span title={splatScene?.kind === 'demo' ? 'Demo splat — not a capture of this room' : 'Real scan of this room'} className="shrink-0 rounded-full border border-[rgb(var(--c-f59e0b)/0.45)] px-2 py-0.5 font-mono text-[0.6875rem] text-[rgb(var(--c-e9b44c))]">
+                                  {badge}
+                                </span>
+                              ) : hasGlb ? (
+                                <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
+                              ) : item.kind === 'unit' ? (
+                                <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-85858b))]">COMING</span>
+                              ) : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+              {groups.length === 0 && <p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Nothing matches “{query}” on this floor.</p>}
+            </section>
+          </div>
+
+          <aside className="min-w-0 max-w-full lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+            {selected ? (
+              <section
+                ref={detailRef}
+                aria-labelledby="detail-title"
+                className="scroll-mt-24 rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <h2 id="detail-title" tabIndex={-1} className="text-[1.25rem] font-semibold tracking-[-0.01em]">
+                        {itemTitle(selected)}
+                      </h2>
+                      <span className="rounded-full border hairline-border-strong px-2 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
+                        {KIND_LABEL[selected.kind]}
+                      </span>
+                    </div>
+                    {selected.kind === 'unit' && selected.planType && (
+                      <p className="mt-0.5 text-[0.8125rem] text-[rgb(var(--c-85858b))]">{describePlanType(selected.planType)}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(null)}
+                    aria-label="Close room panel"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))] hover:text-[rgb(var(--c-ededed))]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="mt-4">
+                  <RoomVisual key={`${floor.building}-${floor.level}:${selected.id}`} item={selected} floor={floor} />
+                </div>
+
+                {showEditControls && (
+                  <div className="mt-4 space-y-1.5 border-t hairline-border pt-3">
+                    {selected.kind === 'unit' && (
+                      <p className="flex min-h-11 items-center gap-2.5 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]" aria-label={`${MODEL_CHECK.label}: ${modelDone(selected) ? 'done' : 'not done'}`}>
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${modelDone(selected) ? 'border-[rgb(var(--c-4cc38a))] bg-[rgb(var(--c-4cc38a)/0.18)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border-strong text-transparent'}`}
+                          aria-hidden="true"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                        {MODEL_CHECK.label}
+                        <span className="text-[0.75rem] text-[rgb(var(--c-85858b))]">({modelDone(selected) ? '3D model published' : 'pending'})</span>
+                      </p>
+                    )}
+                    {checksFor(selected.kind, floor.level).map((c) => {
+                      const on = progress.items[selected.id]?.checks[c.key] === true;
+                      return (
+                        <label key={c.key} className="flex min-h-11 items-center gap-2.5 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                            checked={on}
+                            onChange={(e) => void save({ itemId: selected.id, checks: { [c.key]: e.target.checked } })}
+                          />
+                          {c.label}
+                        </label>
+                      );
+                    })}
+                    {canSkip(selected.id) && (
+                      <label className="flex min-h-11 items-center gap-2.5 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                          checked={progress.items[selected.id]?.skip === true}
+                          onChange={(e) => void save({ itemId: selected.id, skip: e.target.checked })}
+                        />
+                        {SKIP_LABEL}
+                      </label>
+                    )}
+                    <div className="pt-2">
+                      <p className="mb-1 text-[0.75rem] font-medium text-[rgb(var(--c-85858b))]">Floor progress</p>
+                      {floorChecks.map((c) => {
+                        const on = floorProgress?.checks[c.key] === true;
+                        return (
+                          <label key={c.key} className="flex min-h-11 items-center gap-2.5 text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 shrink-0 accent-[#f59e0b]"
+                              checked={on}
+                              onChange={(e) => void save({ itemId: floorId(floor), checks: { [c.key]: e.target.checked } })}
+                            />
+                            {c.label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <div
+                ref={detailRef}
+                className="rounded-[14px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-6 text-center"
+              >
+                <p className="text-[0.9375rem] font-medium text-[rgb(var(--c-ededed))]">Select a room or space</p>
+                <p className="mt-1 text-[0.8125rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]">
+                  Tap any apartment on the floor map or directory to open its 3D model, floor-plan cutaway, or photoreal capture here.
+                </p>
+              </div>
+            )}
+          </aside>
+        </div>
+        )}
+
+        <footer className="pb-6 text-[0.75rem] leading-relaxed text-[rgb(var(--c-85858b))]">
+          SCAD Victory Village · Sail &amp; Surf 3D Tour. Floor-plan positions and room dimensions are derived from architectural drawings for reference.
+        </footer>
+      </main>
+      </div>
+      {tourScene && (
+        <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-[#1f2a37] text-white" role="status">Opening tour…</div>}>
+          <TourViewer key={tourScene === null ? 'x' : 'tour'} initialSceneId={tourScene} initialStopId={window.location.hash.split('/')[3]} onClose={closeTour} />
+        </Suspense>
+      )}
+    </div>
+  );
+}

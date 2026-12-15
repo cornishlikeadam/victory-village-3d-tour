@@ -1,0 +1,16 @@
+.vercel
+node_modules
+dist
+.DS_Store
+*.local
+.env*
+# Gaussian splats are hosted on R2/Vercel Blob, never in git (see README)
+*.spz
+*.sog
+*.ply
+*.splat
+*.ksplat
+*.rad
+# local capture-processing pipeline (81 MB, has .ply fixtures)
+vendor/
+splat-projects/

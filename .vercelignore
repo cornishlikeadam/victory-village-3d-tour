@@ -1,0 +1,12 @@
+vendor/
+*.ply
+*.spz
+*.splat
+splat-projects/
+node_modules
+dist
+.git
+*.sog
+*.ksplat
+*.rad
+.env*

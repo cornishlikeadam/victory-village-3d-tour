@@ -1,0 +1,4 @@
+{
+  "$comment": "Room keys (building-roomNumber) whose walkthrough film is hosted at <suite>/films/<key>.mp4. Add a key only after the file is live: unlisted rooms show the 'film coming' note and make no request. A HEAD check on 2026-12-15 found none of the 393 tour rooms hosted (all 404).",
+  "rooms": []
+}

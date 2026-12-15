@@ -1,0 +1,70 @@
+# Layer 0 report — Spatial Studio verification
+
+Date: 15 Dec 2026. Site: https://victory-village-3d-tour.vercel.app
+(final deploy `victory-village-3d-tour-7asvq9vdr-cornishlikeadams-projects.vercel.app`,
+rollback: `victory-village-3d-tour-6biv7axtm-cornishlikeadams-projects.vercel.app`).
+Repo: `~/.t3/scratch/victory-village-3d-tour`, branch `main`, no commits, no git remote.
+All production checks below are read-only (GET only; the integrity harness aborts and
+counts every non-GET request). Nothing was written to production data.
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Mobile overflow | PASS | integrity harness at 390×844: zero horizontal scroll, joystick on screen; screenshots `i1-phone-room-panel.png`, `i1-phone-walk-inside.png` |
+| 2 | splats.json | PASS | `src/data/splats.json` + validator `src/lib/splatRegistry.ts`; bad-entry tests pass (`npm test` 15/15); `git ls-files \| grep -Ei '\.(spz\|sog\|ply\|splat\|ksplat\|rad)$'` prints nothing; one JSON entry opens a viewer with no code change (tested) |
+| 3 | Floor-plan / POI data | PASS (updated) | `src/data/floorplans.json` now uses the real traced plans supplied 15 Dec: `sail-2106` traced from the 7 Dec Polycam LiDAR scan, `sail-2107`/`sail-l1-west-wing` traced from sheet A02-01e. Traced room ids normalized to lowercase; the `counter` POI has null x/y (listed as a stop, not drawn) and the validator accepts that explicitly. 2106 has 6 drawn POIs + 1 unplaced. "Counter / Wall Art" remains labeled unplaced — no Victory source for its position |
+| 4 | Spatial Studio page | PASS | `#/studio/<planId>/<poiId>` survives reload (integrity: `sail-2107/bath-107a` → "Unit 107E bath A" at both sizes); screenshots `i4-studio-desktop-stop1.png`, `i4-studio-phone-stop1.png` |
+| 5 | Tokens | PASS | computed styles + contrast checked in the studio run; amber-on-tint text uses `#92400E` (6.04:1) |
+| 6 | Interactive plan + tour | PASS | keyboard Tab/Enter/Arrows, autoplay off by default (studio harness, 0 axe violations) |
+| 7 | View in 3D | PASS | modal on desktop, full-screen sheet on mobile, Esc closes, focus returns; demo label visible on 2107/2109/2111 |
+| 8 | Accessibility | PASS | axe: 0 serious/critical at 1440×900 and 390×844 (studio harness) |
+| 9 | Existing features intact | PASS | integrity: 2106 GLB opens, 2107 demo splat opens with "Demo, not a capture of this room", 2114 shows "Model coming"; counts match `/api/state` per floor (Sail 176, Surf 217 spaces) |
+| 10 | Verification run | PASS | integrity harness against the final deploy: **14/14 PASS**, zero console errors, zero failed requests, zero production writes. Screenshots in this folder |
+
+## Fixes made in this pass (the interrupted Layer 0 run, finished)
+
+1. **Honest demo labeling:** the room list badge said PHOTOREAL for every splat
+   room. It now reads DEMO for `kind: "demo"` rooms (2107/2109/2111) and
+   PHOTOREAL only for real captures (2106).
+2. **Real scan live:** `sail-2106` loads the owner's Polycam scan converted to
+   `.spz`, self-hosted on Vercel Blob (`tour-scans/sail-2106/…-v1.spz`, 7.08 MB),
+   starting inside at 1.6 m eye height with walk bounds sized to the unit.
+   The butterfly demo is mirrored to `tour-scans/demo/` — nothing loads from
+   sparkjs.dev (verified: 0 occurrences in the live bundle; `npm run
+   check:splat-url` OK for both files, Range requests return 206).
+3. **Real camera stops:** 2106 now has 6 stops (Entrance, Living, Bedroom A,
+   Bedroom B, Bath A, Bath B) with poses from the traced plan, plus a
+   `?authoring=1` "Copy pose" tool in the viewer (absent without the query).
+   Reset flies back to the stop you opened ("Reset to this stop"), falling
+   back to the scene start view. Stop thumbnails use the room's real
+   dollhouse render (the earlier `/stops/*.jpg` paths 404'd).
+4. **Black first frame fixed:** opening 2106 reached "ready" but presented a
+   black canvas until the visitor touched the view (Spark finishes its upload
+   after `initialized`; the demand frameloop then idled). Bounded redraws at
+   300/800/1500 ms after load settle it. Verified live: interior visible on
+   open, 0 console errors (`sail-2106-real-scan-live.png`).
+5. **Mobile polish:** tour/list controls raised to ≥44px (`min-h-11`/`h-11
+   w-11`); phone plan labels show only the selected stop (no overlap);
+   full-screen tour on phones via "Open full-screen tour".
+6. **Films gated:** no room has a hosted film (all 404 on 15 Dec), so the film
+   slot now only renders for rooms listed in `src/data/films.json` (empty) —
+   no failing requests.
+7. Docs: `docs/splat-hosting.md` written (was referenced but missing);
+   README pilot status updated.
+
+Note on the pilot harness (`/tmp/pwwalk/pilot.mjs`, not in this repo): its
+"idle draw calls = 0 in 4 s" assertion now measures during the 1.5 s settle
+redraws after a real scan loads, so it can report 1 draw where the demo
+reported 0. The focused live check above (ready + visible + 0 errors) is the
+accurate signal; the harness assertion should wait out the settle window.
+
+## Carry-overs (mapped to layers)
+
+- **Layer 1:** `docs/data-model.md`, room adapter, `check:data` script — not done.
+- **Layer 2:** dimension lines, POI collision beyond phone-selected-label, plan drawer — partially done in the studio run.
+- **Layer 3:** panel Details link, tour/explore toggle — not done.
+- **Layer 4:** waypoint spline flights, hotspot distance fade, loader timeout/Retry variants, minimap cone — pose tool + stops done; rest not done.
+- **Layer 5:** bottom sheet snap points, perf budget run — 44px targets + mobile gate done; sheet not done.
+- **Layer 6:** Reports tab / metrics — not done. Empty-state files (`maintenance.json`) not created.
+- Real per-stop thumbnail crops (from splat screenshots) and more real scans
+  (one per Sail/Surf room type) are capture work, not code: drop a `.spz` on
+  Blob, add one `splats.json` entry, flip `kind` to `capture`.

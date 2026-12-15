@@ -1,0 +1,887 @@
+{
+  "$comment": "Studio floor plans. sail-2106 is traced from the LiDAR scan; sail-2107 and sail-l1-west-wing are traced from SCAD/Forum Studio sheet A02-01e (owner: do not publish without confirmation). POIs with x/y null are listed as stops but not drawn.",
+  "plans": [
+    {
+      "id": "sail-2106",
+      "title": "Room 2106",
+      "subtitle": "4-bed suite, 2 double bedrooms \u00b7 Sail, Floor 1 \u00b7 scanned",
+      "building": "sail",
+      "level": 1,
+      "viewBox": "0 0 402 372",
+      "unit": "ft",
+      "scale": 0.1,
+      "note": "Schematic reconstructed from the 7 Dec 2026 Polycam LiDAR scan. Door openings and dimensions are approximate.",
+      "source": {
+        "file": "Sail_2106_raw/12_7_2026-ply.zip",
+        "kind": "scan",
+        "captured": "2026-12-07",
+        "device": "Polycam LiDAR",
+        "method": "wall lines read from a 1 cm density slice of the point cloud, 0.4\u20133.0 m above the floor"
+      },
+      "walls": [
+        {
+          "d": "M40.0 40.0 H146.6 V213.9 H40.0 Z"
+        },
+        {
+          "d": "M149.9 40.0 H246.7 V253.3 H149.9 Z"
+        },
+        {
+          "d": "M256.5 40.0 H361.5 V215.5 H256.5 Z"
+        },
+        {
+          "d": "M166.3 253.3 H231.9 V332.0 H166.3 Z"
+        },
+        {
+          "d": "M67.9 240.1 H141.7 V317.2 H67.9 Z"
+        },
+        {
+          "d": "M259.8 254.9 H330.4 V320.5 H259.8 Z"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "bed-a",
+          "label": "Bedroom A",
+          "d": "M40.0 40.0 H146.6 V213.9 H40.0 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        },
+        {
+          "id": "living",
+          "label": "Living",
+          "d": "M149.9 40.0 H246.7 V253.3 H149.9 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        },
+        {
+          "id": "bed-b",
+          "label": "Bedroom B",
+          "d": "M256.5 40.0 H361.5 V215.5 H256.5 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        },
+        {
+          "id": "hall",
+          "label": "Entry hall",
+          "d": "M166.3 253.3 H231.9 V332.0 H166.3 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        },
+        {
+          "id": "bath-1",
+          "label": "Bath A",
+          "d": "M67.9 240.1 H141.7 V317.2 H67.9 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        },
+        {
+          "id": "bath-2",
+          "label": "Bath B",
+          "d": "M259.8 254.9 H330.4 V320.5 H259.8 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "scan"
+        }
+      ],
+      "windows": [
+        {
+          "id": "w-bed-a",
+          "x1": 81.0,
+          "y1": 40,
+          "x2": 107.3,
+          "y2": 40
+        },
+        {
+          "id": "w-living",
+          "x1": 186.0,
+          "y1": 40,
+          "x2": 212.2,
+          "y2": 40
+        },
+        {
+          "id": "w-bed-b",
+          "x1": 294.3,
+          "y1": 40,
+          "x2": 320.5,
+          "y2": 40
+        }
+      ],
+      "fixtures": [],
+      "pois": [
+        {
+          "id": "entrance",
+          "order": 1,
+          "type": "entrance",
+          "label": "Suite entrance",
+          "x": 199.1,
+          "y": 327.1,
+          "confidence": "scan",
+          "description": "Suite door at the south end of the entry hall, off the corridor. The hall runs north between the two bathrooms into the living room.",
+          "thumbnail": null,
+          "roomId": "hall",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-entrance"
+          }
+        },
+        {
+          "id": "living",
+          "order": 2,
+          "type": "amenity",
+          "label": "Living room",
+          "x": 199.1,
+          "y": 140.1,
+          "confidence": "scan",
+          "description": "Shared living room between the two bedrooms, with the sofa on the north wall under the window.",
+          "thumbnail": null,
+          "roomId": "living",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-living"
+          }
+        },
+        {
+          "id": "bedroom-a",
+          "order": 3,
+          "type": "window",
+          "label": "Bedroom A",
+          "x": 94.1,
+          "y": 87.6,
+          "confidence": "scan",
+          "description": "West double bedroom: two beds and one north window.",
+          "thumbnail": null,
+          "roomId": "bed-a",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-bedrooms"
+          }
+        },
+        {
+          "id": "bedroom-b",
+          "order": 4,
+          "type": "window",
+          "label": "Bedroom B",
+          "x": 307.4,
+          "y": 123.7,
+          "confidence": "scan",
+          "description": "East double bedroom: one north window, dressers on the east wall.",
+          "thumbnail": null,
+          "roomId": "bed-b",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-bedroom-b"
+          }
+        },
+        {
+          "id": "bath-a",
+          "order": 5,
+          "type": "bathroom",
+          "label": "Bath A",
+          "x": 100.7,
+          "y": 277.9,
+          "confidence": "scan",
+          "description": "West bathroom off the entry hall: vanity and toilet.",
+          "thumbnail": null,
+          "roomId": "bath-1",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-bath-a"
+          }
+        },
+        {
+          "id": "bath-b",
+          "order": 6,
+          "type": "bathroom",
+          "label": "Bath B",
+          "x": 297.5,
+          "y": 284.4,
+          "confidence": "scan",
+          "description": "East bathroom off the entry hall: vanity and toilet.",
+          "thumbnail": null,
+          "roomId": "bath-2",
+          "view3d": {
+            "sceneId": "sail-2106",
+            "hotspotId": "hs-2106-bath-b"
+          }
+        },
+        {
+          "id": "counter",
+          "order": 7,
+          "type": "counter",
+          "label": "Counter / wall art",
+          "x": null,
+          "y": null,
+          "confidence": "not-on-drawing",
+          "description": "No counter or wall art is labeled on sheet A02-01e, and none was identified in the 2106 scan. Not placed.",
+          "thumbnail": null
+        }
+      ]
+    },
+    {
+      "id": "sail-2107",
+      "title": "Room 2107",
+      "subtitle": "4-bed suite, 2 double bedrooms \u00b7 Sail, Floor 1 \u00b7 traced plan",
+      "building": "sail",
+      "level": 1,
+      "viewBox": "0 0 409 358",
+      "unit": "ft",
+      "scale": 0.1,
+      "note": "Redrawn schematic from the supplied studio plan. Suite interiors are approximate.",
+      "source": {
+        "file": "victory-cds.pdf",
+        "project": "SCAD Victory Drive Student Housing CDs, Forum Studio, 100% CD 2019-08-28",
+        "sheet": "A02-01e East Building Level 1 (201 West Victory)",
+        "page": 2,
+        "scale": "3/32\"=1'-0\" (1 ft = 6.75 pt; 1 pt = 0.14815 ft)",
+        "region_pt": {
+          "x0": 520,
+          "y0": 700,
+          "x1": 1410,
+          "y1": 1150
+        },
+        "owner": "SCAD / Forum Studio drawings - do not publish without confirmation"
+      },
+      "walls": [
+        {
+          "d": "M40 40 L369 40 L369 318 L40 318 Z"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "unit-107e",
+          "label": "Unit 107E (site sail-2107)",
+          "d": "M40 40 L369 40 L369 318 L40 318 Z",
+          "siteRoomId": "sail-2107",
+          "approx": true
+        },
+        {
+          "id": "unit-107e-bed-a",
+          "label": "Bedroom A",
+          "d": "M44 65 L199 65 L199 180 L44 180 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bed-b",
+          "label": "Bedroom B",
+          "d": "M209 65 L364 65 L364 180 L209 180 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-living",
+          "label": "Shared Living",
+          "d": "M129 193 L279 193 L279 313 L129 313 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bath-1",
+          "label": "Bath A",
+          "d": "M44 259 L124 259 L124 313 L44 313 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bath-2",
+          "label": "Bath B",
+          "d": "M284 259 L364 259 L364 313 L284 313 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        }
+      ],
+      "windows": [
+        {
+          "id": "win-3",
+          "tag": "MW-02",
+          "x1": 62,
+          "y1": 40,
+          "x2": 112,
+          "y2": 40,
+          "approx": true
+        },
+        {
+          "id": "win-4",
+          "tag": "MW-04",
+          "x1": 169,
+          "y1": 40,
+          "x2": 219,
+          "y2": 40,
+          "approx": true
+        },
+        {
+          "id": "win-5",
+          "tag": "MW-02",
+          "x1": 289,
+          "y1": 40,
+          "x2": 339,
+          "y2": 40,
+          "approx": true
+        }
+      ],
+      "pois": [
+        {
+          "id": "entrance",
+          "order": 1,
+          "type": "entrance",
+          "label": "Entrance (suite door from Corridor 112)",
+          "x": 204,
+          "y": 318,
+          "confidence": "inferred",
+          "description": "Door position not traced; assumed on the corridor wall near the living room. Verify on the scan.",
+          "thumbnail": null,
+          "view3d": {
+            "sceneId": "sail-2107",
+            "hotspotId": null,
+            "cameraPose": null
+          }
+        },
+        {
+          "id": "bath-107a",
+          "order": 2,
+          "type": "bathroom",
+          "label": "Unit 107E bath A",
+          "x": 92,
+          "y": 286,
+          "confidence": "schematic",
+          "description": "Suite bathroom A, 8'0\" x 5'4\", shower stall (room data, /api/state).",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "bath-107b",
+          "order": 3,
+          "type": "bathroom",
+          "label": "Unit 107E bath B",
+          "x": 323,
+          "y": 286,
+          "confidence": "schematic",
+          "description": "Suite bathroom B, 8'0\" x 5'4\", shower stall (room data, /api/state).",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "window-107",
+          "order": 4,
+          "type": "window",
+          "label": "Suite windows (MW-02/04)",
+          "x": 201,
+          "y": 43,
+          "confidence": "confirmed-label",
+          "description": "Window tags MW-02 and MW-04 on the sheet. Room data: each double bedroom has a 64 in double-wide window; the living room a 48 in window.",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "counter",
+          "order": 5,
+          "type": "counter",
+          "label": "Counter / Wall Art",
+          "x": null,
+          "y": null,
+          "confidence": "not-on-drawing",
+          "description": "No counter, desk or wall-art item is labeled on A02-01e. Place from the 3D scan / site visit, not from this plan.",
+          "thumbnail": null,
+          "view3d": null
+        }
+      ]
+    },
+    {
+      "id": "sail-l1-west-wing",
+      "title": "Sail Level 1 - Lobby and suites",
+      "subtitle": "Lobby 101, vestibule, 106E (site 2106) and 107E (site 2107)",
+      "building": "sail",
+      "level": 1,
+      "viewBox": "0 0 1318 667",
+      "unit": "ft",
+      "scale": 0.1,
+      "note": "Redrawn schematic from the supplied studio plan. Suite interiors are approximate.",
+      "source": {
+        "file": "victory-cds.pdf",
+        "project": "SCAD Victory Drive Student Housing CDs, Forum Studio, 100% CD 2019-08-28",
+        "sheet": "A02-01e East Building Level 1 (201 West Victory)",
+        "page": 2,
+        "scale": "3/32\"=1'-0\" (1 ft = 6.75 pt; 1 pt = 0.14815 ft)",
+        "region_pt": {
+          "x0": 520,
+          "y0": 700,
+          "x1": 1410,
+          "y1": 1150
+        },
+        "owner": "SCAD / Forum Studio drawings - do not publish without confirmation"
+      },
+      "walls": [
+        {
+          "d": "M21 295 L367 295 L367 652 L21 652 Z"
+        },
+        {
+          "d": "M566 407 L682 407 L682 600 L566 600 Z"
+        },
+        {
+          "d": "M373 397 L483 397 L483 607 L373 607 Z"
+        },
+        {
+          "d": "M487 397 L563 397 L563 591 L487 591 Z"
+        },
+        {
+          "d": "M0 27 L256 27 L256 290 L0 290 Z"
+        },
+        {
+          "d": "M258 40 L387 40 L387 160 L258 160 Z"
+        },
+        {
+          "d": "M387 40 L499 40 L499 160 L387 160 Z"
+        },
+        {
+          "d": "M499 40 L613 40 L613 164 L499 164 Z"
+        },
+        {
+          "d": "M474 164 L564 164 L564 224 L474 224 Z"
+        },
+        {
+          "d": "M470 227 L564 227 L564 317 L470 317 Z"
+        },
+        {
+          "d": "M391 207 L461 207 L461 276 L391 276 Z"
+        },
+        {
+          "d": "M388 278 L470 278 L470 326 L388 326 Z"
+        },
+        {
+          "d": "M333 327 L618 327 L618 397 L333 397 Z"
+        },
+        {
+          "d": "M618 327 L1304 327 L1304 394 L618 394 Z"
+        },
+        {
+          "d": "M496 662 L593 662 L593 767 L496 767 Z"
+        },
+        {
+          "d": "M624 49 L963 49 L963 327 L624 327 Z"
+        },
+        {
+          "d": "M970 49 L1299 49 L1299 327 L970 327 Z"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "lobby-101",
+          "label": "Lobby 101",
+          "d": "M21 295 L367 295 L367 652 L21 652 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "vestibule-100",
+          "label": "Vestibule 100",
+          "d": "M566 407 L682 407 L682 600 L566 600 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "stair-1s1",
+          "label": "Stairwell 1S1",
+          "d": "M373 397 L483 397 L483 607 L373 607 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "elevator-1e1",
+          "label": "Elevator 1E1",
+          "d": "M487 397 L563 397 L563 591 L487 591 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "conference-102",
+          "label": "Conference 102",
+          "d": "M0 27 L256 27 L256 290 L0 290 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "workroom-103",
+          "label": "Workroom 103",
+          "d": "M258 40 L387 40 L387 160 L258 160 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "office-107",
+          "label": "Office 107",
+          "d": "M387 40 L499 40 L499 160 L387 160 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "vending-108",
+          "label": "Vending 108",
+          "d": "M499 40 L613 40 L613 164 L499 164 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "jan-109",
+          "label": "Janitor 109",
+          "d": "M474 164 L564 164 L564 224 L474 224 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "trash-110",
+          "label": "Trash 110",
+          "d": "M470 227 L564 227 L564 317 L470 317 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "rr-106",
+          "label": "Restroom 106",
+          "d": "M391 207 L461 207 L461 276 L391 276 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "df-104",
+          "label": "Drinking fountain alcove 104",
+          "d": "M388 278 L470 278 L470 326 L388 326 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "corridor-105",
+          "label": "Corridor 105",
+          "d": "M333 327 L618 327 L618 397 L333 397 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "corridor-112",
+          "label": "Corridor 112",
+          "d": "M618 327 L1304 327 L1304 394 L618 394 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "mdf-132",
+          "label": "MDF 132",
+          "d": "M496 662 L593 662 L593 767 L496 767 Z",
+          "siteRoomId": null,
+          "approx": true
+        },
+        {
+          "id": "unit-106e",
+          "label": "Unit 106E (site sail-2106)",
+          "d": "M624 49 L963 49 L963 327 L624 327 Z",
+          "siteRoomId": "sail-2106",
+          "approx": true
+        },
+        {
+          "id": "unit-107e",
+          "label": "Unit 107E (site sail-2107)",
+          "d": "M970 49 L1299 49 L1299 327 L970 327 Z",
+          "siteRoomId": "sail-2107",
+          "approx": true
+        },
+        {
+          "id": "unit-106e-bed-a",
+          "label": "Bedroom A",
+          "d": "M628 74 L783 74 L783 189 L628 189 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-106e-bed-b",
+          "label": "Bedroom B",
+          "d": "M804 74 L958 74 L958 189 L804 189 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-106e-living",
+          "label": "Shared Living",
+          "d": "M718 202 L868 202 L868 322 L718 322 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-106e-bath-1",
+          "label": "Bath A",
+          "d": "M628 268 L708 268 L708 322 L628 322 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-106e-bath-2",
+          "label": "Bath B",
+          "d": "M878 268 L958 268 L958 322 L878 322 Z",
+          "siteRoomId": "sail-2106",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bed-a",
+          "label": "Bedroom A",
+          "d": "M975 74 L1130 74 L1130 189 L975 189 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bed-b",
+          "label": "Bedroom B",
+          "d": "M1140 74 L1295 74 L1295 189 L1140 189 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-living",
+          "label": "Shared Living",
+          "d": "M1060 202 L1210 202 L1210 322 L1060 322 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bath-1",
+          "label": "Bath A",
+          "d": "M975 268 L1055 268 L1055 322 L975 322 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        },
+        {
+          "id": "unit-107e-bath-2",
+          "label": "Bath B",
+          "d": "M1215 268 L1295 268 L1295 322 L1215 322 Z",
+          "siteRoomId": "sail-2107",
+          "confidence": "schematic"
+        }
+      ],
+      "windows": [
+        {
+          "id": "win-0",
+          "tag": "MW-02",
+          "x1": 652,
+          "y1": 49,
+          "x2": 702,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-1",
+          "tag": "MW-04",
+          "x1": 759,
+          "y1": 49,
+          "x2": 809,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-2",
+          "tag": "MW-02",
+          "x1": 879,
+          "y1": 49,
+          "x2": 929,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-3",
+          "tag": "MW-02",
+          "x1": 993,
+          "y1": 49,
+          "x2": 1043,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-4",
+          "tag": "MW-04",
+          "x1": 1099,
+          "y1": 49,
+          "x2": 1149,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-5",
+          "tag": "MW-02",
+          "x1": 1219,
+          "y1": 49,
+          "x2": 1269,
+          "y2": 49,
+          "approx": true
+        },
+        {
+          "id": "win-6",
+          "tag": "MW-05",
+          "x1": 313,
+          "y1": 40,
+          "x2": 363,
+          "y2": 40,
+          "approx": true
+        },
+        {
+          "id": "win-7",
+          "tag": "MW-06",
+          "x1": 425,
+          "y1": 40,
+          "x2": 475,
+          "y2": 40,
+          "approx": true
+        },
+        {
+          "id": "win-8",
+          "tag": "MW-05",
+          "x1": 539,
+          "y1": 40,
+          "x2": 589,
+          "y2": 40,
+          "approx": true
+        }
+      ],
+      "pois": [
+        {
+          "id": "entrance",
+          "order": 1,
+          "type": "entrance",
+          "label": "Entrance",
+          "x": 21,
+          "y": 489,
+          "confidence": "inferred",
+          "description": "Lobby door tag 101 / SF-114 on west storefront. Which door is the primary public entry is not stated on the sheet; Vestibule 100 (doors 100A/100B) is the other candidate.",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "vestibule",
+          "order": 2,
+          "type": "entrance",
+          "label": "Vestibule",
+          "x": 622,
+          "y": 507,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "lobby",
+          "order": 3,
+          "type": "other",
+          "label": "Lobby",
+          "x": 198,
+          "y": 465,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "elevator",
+          "order": 4,
+          "type": "elevator",
+          "label": "Elevator 1E1",
+          "x": 527,
+          "y": 442,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "stairs",
+          "order": 5,
+          "type": "stair",
+          "label": "Stair 1S1",
+          "x": 422,
+          "y": 442,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "restroom",
+          "order": 6,
+          "type": "bathroom",
+          "label": "Restroom 106",
+          "x": 425,
+          "y": 242,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "bath-107a",
+          "order": 7,
+          "type": "bathroom",
+          "label": "Unit 107E bath A",
+          "x": 1022,
+          "y": 295,
+          "confidence": "schematic",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "bath-107b",
+          "order": 8,
+          "type": "bathroom",
+          "label": "Unit 107E bath B",
+          "x": 1253,
+          "y": 295,
+          "confidence": "schematic",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "vending",
+          "order": 9,
+          "type": "amenity",
+          "label": "Vending 108",
+          "x": 556,
+          "y": 104,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "conference",
+          "order": 10,
+          "type": "other",
+          "label": "Conference 102",
+          "x": 147,
+          "y": 197,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "window-107",
+          "order": 11,
+          "type": "window",
+          "label": "Suite windows (MW-02/04)",
+          "x": 1132,
+          "y": 52,
+          "confidence": "confirmed-label",
+          "description": "",
+          "thumbnail": null,
+          "view3d": null
+        },
+        {
+          "id": "counter",
+          "order": 12,
+          "type": "counter",
+          "label": "Counter / Wall Art",
+          "x": null,
+          "y": null,
+          "confidence": "not-on-drawing",
+          "description": "No counter, desk or wall-art item is labeled on A02-01e. Place from the 3D scan / site visit, not from this plan.",
+          "thumbnail": null,
+          "view3d": null
+        }
+      ]
+    }
+  ]
+}

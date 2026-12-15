@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "sail-2106",
+      "roomKey": "sail-2106",
+      "title": "Room 2106 \u2013 4-bed apartment (scanned)",
+      "cameraHeight": 1.6,
+      "bounds": {
+        "min": [
+          -4.7,
+          0.2,
+          -3.9
+        ],
+        "max": [
+          4.8,
+          3.3,
+          4.7
+        ]
+      },
+      "startStopId": "hs-2106-entrance",
+      "orbitCenter": [
+        0,
+        1.6,
+        0
+      ],
+      "orbitRadius": 1.1,
+      "navigation": {
+        "origin": [
+          -4.7,
+          -3.9
+        ],
+        "cellSize": 0.2,
+        "rows": [
+          "www#######wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww....",
+          "###########wwwwwwwwwww##www##.ww########...w....",
+          "#####.....#####www###########.ww########...w....",
+          "#####.....#####ww############.ww######.....ww...",
+          "#####.....#####ww############.ww#####......www..",
+          "#####.....#####ww######.......ww#####......wwwww",
+          "#####.....#####ww###..........ww######.......www",
+          "#####.....####..w.............ww######......#www",
+          "#####.....####....##..........ww######......wwww",
+          "#####.....####....##..........ww######......#www",
+          "#####.....####ww####.........#www#####.......##w",
+          "...........###ww####.........#www##.............",
+          "ww#..........#www###.........#www#............##",
+          "###.........##www###..........www#...........###",
+          "w##.........##www###.........#www#...........#ww",
+          "w##.........##www##..........#www##..........#ww",
+          "w#..........##www##..........#www###.........###",
+          "............##www............#www###.........###",
+          "............##ww##...........##ww###.........###",
+          ".............#ww##.............ww###........####",
+          ".............www##.............ww..........#####",
+          "............wwww...............www.........#####",
+          "............wwww...............www.........#####",
+          "............wwwww..............www.........#####",
+          ".......#w...wwwww..............www.........#####",
+          "wwwwww#ww#..wwww...............www.........#####",
+          "wwwwwwwww.....ww...............www...ww....#####",
+          "wwwwwwwww.....ww................w....www...#####",
+          "wwww....w............................www.#######",
+          "wwwwwwwww.............................ww.##wwwww",
+          "#......www............................wwwwwwwwww",
+          ".......www....w..##..................wwwwwwwwwww",
+          "..............wwwww.......wwwwwwww....wwwwwww.ww",
+          "..##..........wwwwww......www....w....wwwww.www.",
+          "..ww..........wwwww#......ww.....w..............",
+          "wwww..........wwwww#.......w#....w..............",
+          "..ww..........w.www#.......w#...ww..........wwww",
+          "...w.#......##w.www#.......ww...w..........ww...",
+          "...w###..#####w.www#.......ww#..w#####...#.w....",
+          "...w###..#####w.www#.......ww...w#####..##ww....",
+          "...w###.######w.www##......ww...w#####..###ww...",
+          "...wwwwwwwwwwww.www#.......ww...w##wwwwwwwwww...",
+          "...wwwwwww#w#ww.www#......www...w#wwwwwwwwww...."
+        ]
+      }
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hs-2106-living",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Living room",
+      "description": "Shared living room between the two bedrooms, with the sofa on the north wall under the window.",
+      "icon": "sofa",
+      "position": [
+        -0.0006,
+        1.0,
+        -0.999
+      ],
+      "cameraPose": {
+        "position": [
+          0.5,
+          1.6,
+          2.0
+        ],
+        "target": [
+          -0.8,
+          1.0,
+          -3.8
+        ]
+      }
+    },
+    {
+      "id": "hs-2106-bedrooms",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Bedroom A",
+      "description": "West double bedroom: two beds and one north window.",
+      "icon": "bed",
+      "position": [
+        -3.201,
+        1.0,
+        -2.5992
+      ],
+      "cameraPose": {
+        "position": [
+          -3.2,
+          1.6,
+          0.5
+        ],
+        "target": [
+          -3.2,
+          1.2,
+          -3.5
+        ]
+      }
+    },
+    {
+      "id": "hs-2106-entrance",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Entrance",
+      "description": "Suite door at the south end of the entry hall, off the corridor. The hall runs north between the two bathrooms into the living room.",
+      "icon": "door",
+      "position": [
+        -0.0006,
+        1.0,
+        4.7008
+      ],
+      "cameraPose": {
+        "position": [
+          0,
+          1.6,
+          4.3
+        ],
+        "target": [
+          0,
+          1.3,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hs-2106-bedroom-b",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Bedroom B",
+      "description": "East double bedroom: one north window, dressers on the east wall.",
+      "icon": "bed",
+      "position": [
+        3.3004,
+        1.0,
+        -1.4988
+      ],
+      "cameraPose": {
+        "position": [
+          3.3,
+          1.6,
+          0.5
+        ],
+        "target": [
+          3.3,
+          1.2,
+          -3.5
+        ]
+      }
+    },
+    {
+      "id": "hs-2106-bath-a",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Bath A",
+      "description": "West bathroom off the entry hall: vanity and toilet.",
+      "icon": "bath",
+      "position": [
+        -2.9999,
+        1.0,
+        3.2012
+      ],
+      "cameraPose": {
+        "position": [
+          -1.3,
+          1.6,
+          2.0
+        ],
+        "target": [
+          -3.5,
+          1.0,
+          3.5
+        ]
+      }
+    },
+    {
+      "id": "hs-2106-bath-b",
+      "sceneId": "sail-2106",
+      "title": "2106 \u00b7 Bath B",
+      "description": "East bathroom off the entry hall: vanity and toilet.",
+      "icon": "bath",
+      "position": [
+        2.9986,
+        1.0,
+        3.3993
+      ],
+      "cameraPose": {
+        "position": [
+          1.6,
+          1.6,
+          2.0
+        ],
+        "target": [
+          3.5,
+          1.0,
+          3.5
+        ]
+      }
+    }
+  ],
+  "floorplan": {
+    "imageUrl": null,
+    "alignments": {
+      "sail-2106": {
+        "planId": "sail-2106",
+        "scale": 0.08161293271176924,
+        "scaleY": 0.08819462083368612,
+        "offsetX": 0.49532521121426987,
+        "offsetZ": 0.46471509609685885,
+        "rotation": 0
+      }
+    }
+  },
+  "guidedStops": [
+    "hs-2106-entrance",
+    "hs-2106-living",
+    "hs-2106-bedrooms",
+    "hs-2106-bedroom-b",
+    "hs-2106-bath-a"
+  ]
+}

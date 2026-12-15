@@ -1,0 +1,250 @@
+# Victory Village 3D Tour
+
+Interactive 3D tour site for SCAD Victory Village (Sail & Surf): floor-plan
+maps, Gaussian splat captures, 3D apartment dollhouse models, and corridor
+walkthroughs.
+
+- **Data:** `src/data/tour3dPlan.ts` (architectural plan plates),
+  `src/data/renderPacks.json` (room renders & GLB registry),
+  `src/data/splats.json` (splat registry keyed by room id; validated by
+  `src/lib/splatRegistry.ts`), `src/data/tour.json` (immersive tour scenes,
+  hotspots, minimap alignment; `src/lib/tourData.ts`) and
+  `src/data/floorplans.studio.json` (Spatial Studio plans and POIs;
+  `src/lib/floorplans.ts`). All three are validated at load and in `npm test`.
+- **Spatial Studio:** the third tab. `#/studio/<planId>/<poiId>` (e.g.
+  `#/studio/sail-2107/living`) or `?poi=<poiId>` deep-links a stop.
+  A light-themed vector floor plan with a guided stop-by-stop tour; each stop
+  can open the 3D view (splat, else GLB, else the dollhouse image).
+- **Full-screen tour:** `#/tour/<sceneId>` (e.g. `#/tour/sail-2106`) opens the
+  viewer; the header **Tour** button and each room's "Open full-screen tour"
+  link go there.
+- **Mobile-first:** viewers lazy-load only when a room opens, with `dpr: 1`,
+  reduced LOD scale on mobile/touch, on-demand rendering (`frameloop="demand"`),
+  and a "Load photoreal (X MB)" tap gate on phones, splats over 30 MB, and
+  Save-Data connections.
+
+## Run / build / test
+
+```sh
+npm install
+npm run dev     # http://localhost:3457
+npm test
+npm run build
+```
+
+## Hosting splats (Cloudflare R2 or Vercel Blob)
+
+Splat files never go in git or `public/`: `.gitignore` blocks `*.spz *.sog
+*.ply *.splat *.ksplat *.rad`, and this must print nothing:
+
+```sh
+git ls-files | grep -Ei '\.(spz|sog|ply|splat|ksplat|rad)$'
+```
+
+Export each capture as `.spz` (about 10x smaller than `.ply`) or `.sog`, upload
+it, and put the resulting `https://` URL in `src/data/splats.json`.
+
+> **Pilot status (15 Dec 2026):** the only splat entry is `sail-2106`, a real
+> capture — a Polycam LiDAR scan (7 Dec 2026) converted to `.spz` and hosted on
+> Vercel Blob under `tour-scans/sail-2106/`, with `"kind": "capture"`. Demo
+> splats were removed at the owner's request: rooms without a real capture
+> (2107/2109/2111 and all others) show their actual GLB 3D model instead of a
+> placeholder splat. Nothing loads from sparkjs.dev. Add a capture by adding
+> one `splats.json` entry (see `docs/splat-hosting.md`). 2106 also carries
+> `scanGlb`, the textured Polycam mesh used for its Walk-inside view.
+
+### 1. Upload with versioned filenames
+
+Name every upload `<building>-<room>-v<N>.<ext>` (e.g. `sail-2106-v1.spz`) and
+never overwrite a name: re-captures get `-v2`. That lets every file be cached
+as immutable forever.
+
+- **Cloudflare R2** (Wrangler):
+  ```sh
+  npx wrangler r2 object put victory-village-splats/sail-2106-v1.spz \
+    --file ./sail-2106-v1.spz \
+    --content-type application/octet-stream \
+    --cache-control "public, max-age=31536000, immutable" --remote
+  ```
+  Then serve the bucket from a custom domain or the `r2.dev` public URL.
+- **Vercel Blob** (`put()` from `@vercel/blob`, run from a Node script with
+  `BLOB_READ_WRITE_TOKEN` set):
+  ```js
+  import { put } from '@vercel/blob';
+  import { readFile } from 'node:fs/promises';
+  const { url } = await put('splats/sail-2106-v1.spz', await readFile('./sail-2106-v1.spz'), {
+    access: 'public',
+    addRandomSuffix: false,
+    contentType: 'application/octet-stream',
+    cacheControlMaxAge: 31536000, // Blob's default is one month; versioned names make a year safe
+  });
+  console.log(url);
+  ```
+  Blob public URLs already send `Access-Control-Allow-Origin: *` and support
+  `Range`. Blob sets `max-age` from `cacheControlMaxAge` but does not add
+  `immutable`. The versioned filename is what makes long caching safe.
+
+### 2. Required headers (check with `curl -I`)
+
+R2 bucket CORS policy (Settings, CORS policy):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://victory-village-3d-tour.vercel.app",
+      "http://localhost:3457"
+    ],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["Range", "Content-Type"],
+    "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
+    "MaxAgeSeconds": 86400
+  }
+]
+```
+
+```sh
+curl -sI -H 'Origin: https://victory-village-3d-tour.vercel.app' -H 'Range: bytes=0-99' \
+  https://<your-host>/sail-2106-v1.spz
+```
+
+The response must include:
+
+- `HTTP/2 206` (Range honored) and `Accept-Ranges: bytes`. `.rad` paged
+  streaming needs Range. The loader's "X of Y MB" readout needs
+  `Content-Length` exposed to the page.
+- `Access-Control-Allow-Origin: https://victory-village-3d-tour.vercel.app`
+  (or `*`).
+- `Cache-Control: public, max-age=31536000, immutable` (R2). On Vercel Blob,
+  expect `max-age=31536000` without `immutable`. That's fine with versioned
+  names.
+
+URL rules (enforced by `src/lib/splatUrl.ts`, tested in
+`tests/splatUrl.test.mjs`): absolute `https://` URLs are used unchanged,
+relative paths are prefixed with the suite origin, `http:` and other schemes
+are rejected, and the extension must be `spz`, `sog`, `ply`, `ksplat`, `splat`
+or `rad`.
+
+### 3. Register the splat (edit `src/data/splats.json` only)
+
+One entry per room, keyed by room id. This alone makes the room's
+"Open full-screen tour" link and the Spatial Studio "View in 3D" open the splat:
+
+```json
+"sail-2112": {
+  "url": "https://<your-host>/sail-2112-v1.spz",
+  "format": "spz",
+  "label": "Captured Dec 2026",
+  "kind": "capture",
+  "sizeMB": 18.4,
+  "poster": "/renders/sail-2112/Sail_2112_Dollhouse_3D.jpg",
+  "rotation": [0, 0, 0],
+  "startCamera": { "position": [0, 1.6, 1.5], "target": [0, 1.6, 0], "fov": 65 }
+}
+```
+
+- `format` must match the URL's extension.
+- `rotation` is in degrees (X, Y, Z). Most phone captures need `[180, 0, 0]`.
+  Viewers can also use **Flip upside-down**, which is remembered per scene in
+  their browser. Fix the data once you know the right value.
+- `sizeMB` drives the "Load photoreal (X MB)" gate: splats over 30 MB, phones
+  and Save-Data connections wait for a tap.
+- `label` shows under the title: in amber for `"kind": "demo"`, in grey for
+  captures. A demo entry is rejected unless its `label` says it is not a
+  capture of the room (e.g. "Demo, not a capture of this room").
+- `poster` (a JPG) is the backdrop for the loader and the fallback image when
+  photoreal can't load. If the room has an entry in `src/data/renderPacks.json`,
+  that pack's dollhouse JPG is used instead, and the fallback also offers
+  **Open 3D model** (the pack's GLB). With no poster and no pack, the fallback
+  says "No preview image exists for this room yet". It is never blank.
+
+Optionally add a scene to `src/data/tour.json` to give it a title, walk bounds
+and hotspots (without one, the room gets a default scene titled "Room 2112"):
+
+```json
+{
+  "id": "sail-2112",
+  "roomKey": "sail-2112",
+  "title": "Room 2112 – 4-bed apartment",
+  "cameraHeight": 1.6,
+  "bounds": { "min": [-3, 0, -4], "max": [3, 2.6, 4] }
+}
+```
+
+- `cameraHeight` is the eye height in splat units (about 1.6 for a
+  metric-scale capture). `bounds` is the box the walk camera can't leave.
+
+### 4. Add hotspots (tour stops)
+
+Each hotspot is a labeled 3D marker and a stop in the Next/Previous order and
+the thumbnail strip, in array order:
+
+```json
+{
+  "id": "hs-2112-kitchen",
+  "sceneId": "sail-2112",
+  "title": "2112 · Kitchen",
+  "description": "Galley kitchen with full-size fridge.",
+  "icon": "kitchen",
+  "position": [1.2, 1.4, -0.5],
+  "cameraPose": { "position": [0.4, 1.6, 0.8], "target": [1.2, 1.4, -0.5] },
+  "thumbnail": "/renders/sail-2112/Sail_2112_Dollhouse_3D.jpg"
+}
+```
+
+`icon` is one of `door bed sofa bath kitchen stairs info`. Use the same
+coordinates as the splat (the units of `startCamera`). `position` is where the
+marker floats, and `cameraPose` is where the camera flies to when the hotspot
+is clicked.
+
+### 5. Place the scene on the floor-plan minimap
+
+Add `floorplan.alignments["sail-2112"] = { "scale": 0.03, "offsetX": …,
+"offsetZ": …, "rotation": 0 }`. Plan coordinates are 0–1 across the plate;
+the offsets are the room's position from `src/data/tour3dPlan.ts`. Set
+`floorplan.imageUrl` to an `https://` (or `/path`) plan image to replace the
+schematic.
+
+Run `npm test`. The validators name the exact field and entry if anything is
+wrong (e.g. `splats.json "sail-2112": "format" is "ply" but the url ends in
+.spz`, or `tour.json hotspots[3] "hs-x": sceneId "sail-9999" is not a scene in
+tour.json`). Bad entries are dropped at runtime and logged as `[splats] …`,
+`[tour] …` or `[floorplans] …` instead of breaking the page.
+
+### 6. Spatial Studio plans and stops (edit `src/data/floorplans.studio.json` only)
+
+Each plan is drawn from data: `walls`, `rooms` (filled, labeled), `windows`,
+optional `fixtures` (light outlines) and `pois`, all in the plan's `viewBox`
+units (`scale` real units per plan unit). Say where it came from in `note`
+(the pilot says "Schematic from plans, not surveyed"). A stop:
+
+```json
+{
+  "id": "kitchen-counter", "order": 2, "type": "counter", "label": "Kitchen counter",
+  "x": 500, "y": 124, "description": "Single-run kitchen on the back wall.",
+  "thumbnail": null, "roomId": "kitchen",
+  "view3d": { "sceneId": "sail-2107", "hotspotId": null,
+              "cameraPose": { "position": [0.7, 0.35, 0.9], "target": [0, 0.2, 0] } }
+}
+```
+
+`type` is one of `entrance counter art window bathroom amenity stair elevator
+other`. Stops run in `order`. `roomId` (optional) is the room tinted when the
+stop is selected; without it, the room under (x, y) is used. `view3d` is
+optional: its `cameraPose` is in the splat's own coordinates; without one, the
+named tour `hotspotId`'s pose or the scene's start camera is used. If the room
+has no splat, GLB or dollhouse image, the stop shows "Model coming".
+
+### Capture checklist (per room)
+
+- Lights all on, blinds in one fixed position, and nothing changes during the
+  capture: no people walking through, no doors opening or closing.
+- Phone at chest height, slow continuous walk along one route (about 1 step
+  per second), with overlapping passes at two heights in each room.
+- Pause 2–3 s at every doorway and turn slowly so rooms connect cleanly.
+- Avoid or cover mirrors and big glossy surfaces; don't point straight at
+  windows with the sun in them.
+- Note the room number and date, and record the capture video too (it's the
+  backup for re-processing).
+- Export `.spz` and upload it as `<building>-<room>-v1.spz`. Don't email it or
+  put it in git.
