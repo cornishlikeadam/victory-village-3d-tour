@@ -108,3 +108,34 @@ discoverable 3D everywhere it exists —
 - Spatial Studio "View in 3D" resolves GLB before splat (test added).
 The splat tour remains available for the one scanned room via that link and
 the header Tour button. Evidence: `sail-2106-blender-first-live.png` (0 errors).
+
+## Addendum 3 — Reference-tour framing pass (15 Dec evening, local, NOT deployed)
+
+Owner: tour should perform like the Real Horizons reference; splat looked
+splotchy and the frame of reference inaccurate.
+
+**Splat encoding (diagnosed, experiments rejected):** Spark's `.splat`
+decoder treats scale as a direct float. v2 (log-scales −3.1) rendered
+invisible; v3 (direct 0.045) rendered as fog; v8 (direct 0.02, alpha 200)
+still foggy near the camera; v6/v9 (PLY route) timed out loading in the
+viewer despite decoding cleanly in Node. V9 voxel-smoothed (267k gaussians)
+rendered but lost furniture detail vs v1 (867k points). **Decision: v1
+stays live** — it is the most readable rendering of this point cloud.
+Reference-grade quality still requires a trained-GS capture (Scaniverse/
+Luma `.spz`) per room type; the viewer accepts it with one data entry.
+
+**Frame of reference (fixed and verified locally):**
+- Tour now opens on the **Living room** stop (was Entrance inside the narrow
+  hall): `startStopId` + scene `startCamera` set to the Living pose exactly
+  (validator: opening stop and start camera must agree).
+- Bedroom B camera moved to a diagonal corner view (both beds + wardrobes in
+  frame, marker on the far bed, minimap cone matches); Bedroom A kept its
+  proven pose after a diagonal variant landed inside a wardrobe (validator
+  also rejected that cell as occupied).
+- Evidence: `tour2106-opening-living.png`, `tour2106-bedroom-a.png`,
+  `tour2106-bedroom-b.png` — minimap cone/room highlight match each view.
+
+**Verification (local preview, not production):** `npm test` 15/15,
+`validate:spatial` pass (3 plans, 1 scene, 6 poses, 5 guided stops), build
+clean, headless screenshots above with 0 console errors.
+**Deploy: waiting on owner approval** (see dashboard).

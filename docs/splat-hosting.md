@@ -60,3 +60,12 @@ The textured Polycam mesh (OBJ+textures → 1.8 MB GLB, hosted at
 `tour-scans/sail-2106/sail-2106-scan-textured-v1.glb`) was evaluated for
 Walk-inside and rejected: viewed from inside it is fragmented surface
 patches, worse than the dollhouse GLB. It remains hosted for reference.
+
+## Encoding experiments (15 Dec 2026, do not repeat blindly)
+
+- `.splat` scale field is a **direct float** in Spark's decoder (not log):
+  log-scales (−3.1) rendered invisible; direct 0.045 rendered as fog.
+- PLY-route encodes (standard gaussian PLY → SPZ) timed out loading in the
+  viewer (30 s loader timeout at 0%) despite decoding cleanly in Node.
+- Voxel-averaged 3 cm points (267k gaussians) lost furniture detail vs the
+  867k-point v1. **v1 remains the live file** until a trained capture arrives.
