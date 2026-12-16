@@ -55,6 +55,65 @@ export function DataReport() {
             </p>
           </section>
         )}
+        <section aria-labelledby="fair-heading" className="rounded-xl border border-[var(--st-hair)] bg-[var(--st-surface)] p-4">
+          <h2 id="fair-heading" className="text-lg font-semibold">Fair speed check — production vs reference tour (16 Dec 2026)</h2>
+          <p className="mt-1 text-sm text-[var(--st-text-2)]">
+            Cold-cache fresh contexts, 3 runs each, median reported, same machine and network.
+            Desktop 1440×900 unthrottled; phone 390×844 with 1.6 Mbps / 150 ms throttling (QUIC disabled).
+            First pixels: our in-page first-frame timer vs their screencast brightness jump.
+            Our mobile figure includes the one-tap Load-scan gate under throttling.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr>{['', 'First pixels', 'Total transferred', 'Requests', 'Flight', 'FPS (page)'].map((n) => <th key={n} scope="col" className="p-2 font-medium">{n}</th>)}</tr></thead>
+              <tbody>
+                <tr className="border-t border-[var(--st-hair)]">
+                  <td className="p-2 font-medium" colSpan={6}>Ours — victory-village-3d-tour.vercel.app (Sail 2106)</td>
+                </tr>
+                <tr>
+                  <td className="p-2">Desktop</td>
+                  <td className="p-2 tabular-nums">3.04 s</td>
+                  <td className="p-2 tabular-nums">7.35 MB</td>
+                  <td className="p-2 tabular-nums">19</td>
+                  <td className="p-2 tabular-nums">1.38 s</td>
+                  <td className="p-2 tabular-nums">60</td>
+                </tr>
+                <tr>
+                  <td className="p-2">Phone (4G throttle)</td>
+                  <td className="p-2 tabular-nums">37.3 s</td>
+                  <td className="p-2 tabular-nums">7.35 MB</td>
+                  <td className="p-2 tabular-nums">18</td>
+                  <td className="p-2 tabular-nums">~1.3 s</td>
+                  <td className="p-2 tabular-nums">60</td>
+                </tr>
+                <tr className="border-t border-[var(--st-hair)]">
+                  <td className="p-2 font-medium" colSpan={6}>Reference tour — studio.realhorizons.ai (Blue Tokai)</td>
+                </tr>
+                <tr>
+                  <td className="p-2">Desktop</td>
+                  <td className="p-2 tabular-nums">3.64 s</td>
+                  <td className="p-2 tabular-nums">20.37 MB</td>
+                  <td className="p-2 tabular-nums">163</td>
+                  <td className="p-2 tabular-nums">2.05 s</td>
+                  <td className="p-2 tabular-nums">60</td>
+                </tr>
+                <tr>
+                  <td className="p-2">Phone (4G throttle)</td>
+                  <td className="p-2 tabular-nums">88.7 s</td>
+                  <td className="p-2 tabular-nums">19.33 MB</td>
+                  <td className="p-2 tabular-nums">162</td>
+                  <td className="p-2 tabular-nums">2.05 s</td>
+                  <td className="p-2 tabular-nums">60</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-sm text-[var(--st-text-2)]">
+            Their mobile loader stays black until the 16.5 MB splat finishes downloading (no progressive paint);
+            ours loads the whole 7.08 MB scan before first frame, hence 37 s at 1.6 Mbps. FPS here counts page
+            frames over 5 s idle (not GPU render frames).
+          </p>
+        </section>
         <div className="overflow-x-auto rounded-xl border border-[var(--st-hair)] bg-[var(--st-surface)]">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Capture status, verification and performance by room</caption>

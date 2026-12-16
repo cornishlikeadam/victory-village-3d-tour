@@ -5,31 +5,33 @@ Clean-room reconstruction proof for the Sail 2106 unit tour, built from
 words, from evidence only). Nothing here copies their code, CSS, shaders, scan files, images, fonts,
 logos or copy text. Ours is original code in our stack (Vite + React + react-three-fiber + Spark).
 
-## How ours was measured (same harness family as the reference capture)
+## How ours was measured
 
-- Playwright 1.66, headed Google Chrome 159, desktop 1440x900 DPR 1 and mobile emulation 390x844
-  DPR 3 (Safari UA, touch), exactly like Phase 1 runs 2-5 (`rh-capture/run2.mjs` to `run5.mjs`).
-- Ours was served from the production build (`npm run build` output) on a local static server, so
-  network latency is ~0 ms. That flatters first-frame numbers; it is disclosed wherever used.
-  Theirs was measured live in production. Byte counts and code paths are unaffected by this.
-- Screenshots: ours are committed in `docs/evidence/unit-tour/ours-*.png`. Theirs stay in the
-  gitignored `docs/evidence/realhorizons/` (local evidence copies only, never committed).
-- Flight timing: CDP screencast frame-diff (mean absolute grey delta per frame), same method as
-  the reference measurements in SPEC section 4.3.
-- FPS: rAF frame counts over 5 s in-page (measures page frames, not GPU render frames).
+Original pass (screenshots below): Playwright 1.66, headed Google Chrome 159, desktop 1440x900
+DPR 1 and mobile emulation 390x844 DPR 3, served from the local production build. Those
+localhost first-frame numbers (2.56 s desktop) are superseded by the fair production runs.
+
+Fair runs (16 Dec 2026, table above): both sites live on their production URLs, same machine and
+network, fresh browser contexts (cold cache), 3 runs each, medians reported. Desktop 1440x900
+unthrottled; phone 390x844 DPR 3 with CDP network throttling at 1.6 Mbps down / 150 ms RTT and
+QUIC disabled (their assets ride HTTP/3, which otherwise bypasses throttling — verified: with
+QUIC on, their mobile "ready" falsely fired at 10.5 s before the splat request even started).
+First pixels: ours = in-page first-frame timer; theirs = screencast brightness jump from the
+black loader (Phase 1 method). Bytes from response headers/bodies; flights by screencast
+frame-diff; FPS = rAF page frames over 5 s idle. Discarded definitions (DOM ready-state polls
+that false-fired, documented in `docs/HANDOFF.md`) are not used anywhere in the table.
+The same numbers appear in the app at `#/data` ("Fair speed check").
 
 ## Comparison table
 
-| Metric | Reference (measured live) | Ours (this build) | Verdict |
+| Metric | Reference (measured live) | Ours (production, fair runs 2026-12-16) | Verdict |
 |---|---|---|---|
-| First splat pixels after `goto` | 5.10 s desktop, 4.83 s mobile (SPEC s7) | 2.56 s desktop from the viewer's own first-frame timer; 2.75 s on mobile measured from the Load-scan tap (our mobile gate, below) | Faster, but ours is localhost-served and our timer starts at viewer mount. Directional only. |
-| Page load (FCP) | 2.63-2.77 s | 0.44 s local (TTFB 2 ms on localhost) | Not comparable over real network; bundled JSON (no RPC) removes their ~1.4 s Supabase stall structurally. |
-| Scene payload | 16.52 MB single `.sog` (84% of 19.65 MB total), 163 requests | 7.08 MB `.spz` (867,232 splats, `splats.json`); 19 requests on the tour route | 57% lighter scan; ~8x fewer requests. |
-| JS on route | ~1.61 MB transferred (125 script requests) | Build gzip: index 78 KB + fiber 225 KB + TourViewer chunk 963 KB = ~1.27 MB gzip; uncompressed content-length sum 4.04 MB locally | Slightly lighter transferred; still chunky because Spark ships in the tour chunk. |
-| Total bytes (route) | ~19.65 MB desktop, >=18.61 MB mobile | ~11.2 MB (splat 7.08 + JS/CSS/fonts/images ~4.1 MB uncompressed) | ~43% lighter overall. |
-| FPS desktop idle / drag | 60.08 / 60.07 | 60.2 / 60.1 | Parity (both vsync-capped). |
-| FPS mobile emulation | 30.0 unthrottled, 29.1 at 4x CPU throttle (SPEC s7; suspect a cap) | 60.2 unthrottled, 60.1 at 4x CPU throttle | Ours uncapped in emulation on this GPU; real low-end phones will differ. Our DPR governor (step 0.25, <35 down / >55 up) targets 50+ fps. |
-| Manual flight to a stop | ~2.1-2.2 s, symmetric ease-in-out, peak speed ~1.15 s (SPEC s4.3) | Measured motion 0.05-1.37 s (peak 0.74 s) for Entrance/Living -> Bedroom A via strip; matches their distance-scaled variant (700 ms + 120 ms/unit, clamp 900-1600 ms) | Faster by design (their own fast variant). |
+| First splat pixels, desktop | 3.64 s median of 3 (screencast brightness jump; runs 3.24–3.64 s) | 3.04 s median in-page first-frame timer (ready wall 4.06 s) | Slightly faster |
+| First splat pixels, phone 4G (1.6 Mbps) | 88.7 s median (loader black until the 16.5 MB `.sog` finishes; no progressive paint) | 37.3 s median to ready, incl. ~6.9 s to the Load-scan gate tap under throttle; whole 7.08 MB scan loads before first frame | 2.4× faster; dominated by scan size |
+| Scene payload | 16.52 MB single `.sog`; totals 20.37 MB desktop / 19.33 MB mobile, 163/162 requests | 7.08 MB single `.spz` (867,232 splats); totals 7.35 MB both configs, 19/18 requests | ~64% lighter; ~9× fewer requests |
+| JS on route | ~1.61 MB transferred (125 script requests) | Build gzip ~1.27 MB (index 78 KB + fiber 225 KB + TourViewer 963 KB) inside the 7.35 MB total above | Lighter transferred; Spark dominates our tour chunk |
+| FPS (page rAF, 5 s idle) | 60.1 desktop / 60.1 phone in these runs (Phase 1 read 30 on mobile emulation under autoplay conditions) | 60.2 desktop / 60.2 phone | Parity at vsync; rAF counts page frames, not GPU frames |
+| Manual flight to a stop | 2.05 s median both configs (screencast frame-diff motion span) | 1.38 s median desktop; ~1.3 s single-run phone profile | Faster by design (their own distance-scaled variant, 900–1600 ms) |
 | Autoplay flight formula | 2100 ms + 220 ms/unit, clamp 2100-5400 ms; 65% linear + 35% quartic ease; ~7.5 s stop-to-stop | Same formula (`src/lib/tourData.ts` `autoplayFlightMs`, `autoplayEase`), dwell 5 s, **off by default**; active card tracks the stop (theirs did not) | Parity on motion; quieter and consistent. |
 | Camera FOV | 83 deg (tour data) | 70 deg (per-scan `startCamera.fov` in `splats.json`) | Different scan framing, kept per-scan. |
 | Eye height | 2.15 (scene units) third-person / collision-based | 1.6 m first-person walk (`cameraHeight`), grid collision from the LiDAR slice | Deliberate (SPEC s8.5): first-person only, no avatar. |
