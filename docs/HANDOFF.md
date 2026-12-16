@@ -22,7 +22,7 @@ second session; no reference (Real Horizons) code/assets/branding; no personal b
 | Phase 1 gate (revised plan) | ✅ done | Full browser gate vs identical local `dist` build: all pass (18/19 first run; mobile stop tap verified on retest via Scenes-first path; zero console errors desktop+mobile). Bundle parity: preview entry assets == local `dist` entry assets (`index-DttyEv__.js`, `index-lG0E4KnU.css`) via `vercel curl`. GLBs 2107/2109/2111 load (206). Bundle secret scan clean. |
 | Phase 1 promote | ✅ **LIVE** | PR #1 merged (`287590d`, 2026-12-16T02:07:25Z). Production: https://victory-village-3d-tour.vercel.app deployed 2026-12-16T02:07:48Z (`vercel deploy --prod` from `main`). Full browser gate re-run on production URL: **all pass** (mobile stop via retest path, zero console errors). |
 | Phase 2 fair numbers | todo | Production vs reference, cold cache, 3-run median, desktop 1440 + phone 390 w/ 4G throttle. Replace localhost numbers in PROOF + `#/data`. |
-| Phase 3 scan upgrade | todo | Inventory 2106 photos/poses first; train only if ≥~150 sharp overlapping frames; privacy masking before training; align to existing frame; A/B; ship v3 only if clearly smoother, ≤~15 MB. Else honest blocker report + capture checklist. |
+| Phase 3 scan upgrade | ⛔ blocked on material | Inventory done: no Polycam frames/poses/video on disk; only 7 real bathroom photos (REVIEW HERE) + ~33 Blender renders. COLMAP/Brush not installed. No training attempted (renders would be fake). Report + 10-minute capture checklist + training/privacy protocol: `docs/SCAN-UPGRADE-CHECKLIST.md`. Chip stays "Point-cloud scan" until a trained splat ships. |
 
 ## Key decisions (and why)
 
