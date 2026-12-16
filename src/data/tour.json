@@ -18,7 +18,7 @@
           4.7
         ]
       },
-      "startStopId": "hs-2106-entrance",
+      "startStopId": "hs-2106-living",
       "orbitCenter": [
         0,
         1.6,
@@ -117,14 +117,14 @@
       ],
       "cameraPose": {
         "position": [
-          -3.2,
+          -4.2,
           1.6,
-          0.5
+          2.4
         ],
         "target": [
-          -3.2,
-          1.2,
-          -3.5
+          -2.4,
+          1.0,
+          -2.8
         ]
       }
     },
@@ -165,14 +165,14 @@
       ],
       "cameraPose": {
         "position": [
-          3.3,
+          3.8,
           1.6,
-          0.5
+          1.2
         ],
         "target": [
-          3.3,
-          1.2,
-          -3.5
+          2.4,
+          1.0,
+          -2.8
         ]
       }
     },
@@ -239,8 +239,8 @@
     }
   },
   "guidedStops": [
-    "hs-2106-entrance",
     "hs-2106-living",
+    "hs-2106-entrance",
     "hs-2106-bedrooms",
     "hs-2106-bedroom-b",
     "hs-2106-bath-a"

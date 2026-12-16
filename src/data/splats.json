@@ -3,7 +3,7 @@
   "sail-2106": {
     "url": "https://5uutrtiymlravrwz.public.blob.vercel-storage.com/tour-scans/sail-2106/sail-2106-polycam-2026-12-07-v1.spz",
     "format": "spz",
-    "label": "Polycam LiDAR \u00b7 point-cloud splats",
+    "label": "Polycam LiDAR scan of 2106, 7 Dec 2026 (point cloud shown as splats)",
     "kind": "capture",
     "sizeMB": 7.08,
     "poster": "/renders/sail-2106/Sail_2106_Dollhouse_3D.jpg",
@@ -14,14 +14,14 @@
     ],
     "startCamera": {
       "position": [
-        0,
+        0.5,
         1.6,
-        4.3
+        2.0
       ],
       "target": [
-        0,
-        1.3,
-        0
+        -0.8,
+        1.0,
+        -3.8
       ],
       "fov": 70
     },
