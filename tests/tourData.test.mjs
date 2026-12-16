@@ -26,6 +26,10 @@ test('shipped splats.json and tour.json validate with no errors', () => {
   assert.match(s2106.url, /tour-scans\/sail-2106\/.+\.spz$/);
   assert.equal(s2106.cameraHeight, 1.6);
   assert.ok(s2106.bounds.max[0] - s2106.bounds.min[0] > 9 && s2106.bounds.max[2] - s2106.bounds.min[2] > 8);
+  assert.equal(s2106.splatKind, 'pointcloud');
+  assert.match(s2106.smoothedUrl, /tour-scans\/sail-2106\/.+-v2-smoothed\.spz$/);
+  assert.ok(s2106.smoothedSizeMB > 0 && s2106.smoothedSplatCount > 0);
+  assert.equal(s2106.smoothing.outliersRemoved, 23265);
   // Nothing loads from Spark's demo site any more.
   for (const sc of tour.scenes) assert.ok(!sc.url.includes('sparkjs.dev'), sc.id);
 });

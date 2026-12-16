@@ -533,11 +533,16 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const lowPower = phone || saveDataOn() || navigator.hardwareConcurrency <= 4 ||
     ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
   const [quality, setQuality] = useState<Quality>(lowPower ? 'fast' : 'sharp');
+  const [splatMode, setSplatMode] = useState<'raw' | 'smoothed'>(() => {
+    const q = new URLSearchParams(window.location.search).get('splat');
+    return q === 'raw' || q === 'smoothed' ? q : scene.smoothedUrl ? 'smoothed' : 'raw';
+  });
   const [mode, setMode] = useState<'walk' | 'orbit'>(() => sceneMode(scene));
   const [openingPose, setOpeningPose] = useState<Pose>(() => initialPose ?? openingStop(scene, initialStopId)?.cameraPose ?? scene.startCamera);
   const [flipped, setFlipped] = useState(() => readFlip(scene.id));
   const [attempt, setAttempt] = useState(0);
-  const gated = phone || scene.sizeMB > 30 || saveDataOn();
+  const activeSizeMB = splatMode === 'smoothed' && scene.smoothedUrl ? (scene.smoothedSizeMB ?? scene.sizeMB) : scene.sizeMB;
+  const gated = phone || activeSizeMB > 30 || saveDataOn();
   const [phase, setPhase] = useState<Phase>(gated ? 'gate' : 'loading');
   const [bytes, setBytes] = useState({ loaded: 0, total: 0 });
   const [error, setError] = useState('');
@@ -591,10 +596,10 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
 
   let url = '';
   let urlError = '';
-  try { url = resolveSplatUrl(scene.url, SUITE_BASE); } catch (e) { urlError = (e as Error).message; }
+  try { url = resolveSplatUrl(splatMode === 'smoothed' && scene.smoothedUrl ? scene.smoothedUrl : scene.url, SUITE_BASE); } catch (e) { urlError = (e as Error).message; }
   const lodScale = quality === 'fast' ? 0.52 : phone ? 0.72 : 1;
   const budget = quality === 'fast' ? (phone ? 180_000 : 350_000) : phone ? 320_000 : undefined;
-  const dpr: number | [number, number] = quality === 'fast' ? (phone ? 0.85 : 1) : phone ? 1 : [1, 1.35];
+  const dpr: number | [number, number] = quality === 'fast' ? (phone ? 0.85 : 1) : phone ? [1, 1.5] : [1, 2];
 
   // Lock page scroll; Esc closes the card first, then the viewer.
   useEffect(() => {
@@ -790,9 +795,11 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   }, [joyVisible]);
   const loadingVisible = !failed && phase !== 'ready';
   const btn = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/55 px-3 text-[0.8125rem] font-medium text-white backdrop-blur hover:bg-black/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400';
-  const totalBytes = bytes.total || scene.sizeMB * 1_000_000;
+  const totalBytes = bytes.total || activeSizeMB * 1_000_000;
   const progressPct = phase === 'preparing' || phase === 'ready' ? 100 : Math.min(100, Math.round(bytes.loaded / totalBytes * 100));
-  const badge = scanBadge(scene.kind);
+  const badge = scene.splatKind === 'pointcloud'
+    ? (splatMode === 'smoothed' ? 'Point-cloud scan (smoothed)' : 'Point-cloud scan (raw)')
+    : scanBadge(scene.kind);
 
   return (
     <>
@@ -812,12 +819,12 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     >
       {/* 3D canvas */}
       {!failed && phase !== 'gate' && (
-        <CanvasBoundary key={`${scene.id}:${attempt}:${quality}`} onError={(m) => { setError(m); setPhase('error'); }}>
+        <CanvasBoundary key={`${scene.id}:${attempt}:${quality}:${splatMode}`} onError={(m) => { setError(m); setPhase('error'); }}>
           <Canvas
-            key={`${scene.id}:${attempt}:${quality}`}
+            key={`${scene.id}:${attempt}:${quality}:${splatMode}`}
             frameloop="demand"
             dpr={dpr}
-            gl={{ antialias: !lowPower, alpha: false, powerPreference: lowPower ? 'default' : 'high-performance' }}
+            gl={{ antialias: true, alpha: false, powerPreference: lowPower ? 'default' : 'high-performance' }}
             camera={{ fov: scene.startCamera.fov, near: 0.05, far: 500, position: scene.startCamera.position }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
             onCreated={({ gl }) => {
@@ -949,7 +956,9 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
           {infoOpen && (
             <div className="max-w-[17rem] px-1 pb-2 text-xs leading-relaxed text-white/85" data-testid="scan-info">
               {scene.kind === 'capture' && scene.capturedOn && <p>Captured <time dateTime={scene.capturedOn}>{scene.capturedOn}</time></p>}
-              {scene.splatCount && <p>{scene.splatCount.toLocaleString('en-US')} splats · {scene.sizeMB.toFixed(2)} MB</p>}
+              {scene.splatCount && (splatMode === 'smoothed' && scene.smoothedUrl
+                ? <p>{(scene.smoothedSplatCount ?? scene.splatCount).toLocaleString('en-US')} splats (smoothed point cloud) · {(scene.smoothedSizeMB ?? scene.sizeMB).toFixed(2)} MB · opacity 0.70</p>
+                : <p>{scene.splatCount.toLocaleString('en-US')} points · {scene.sizeMB.toFixed(2)} MB</p>)}
               {scene.label && <p>{scene.label}</p>}
               <label className="mt-1 block">
                 <span className="sr-only">Scan quality</span>
@@ -971,7 +980,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
         <div className="flex shrink-0 items-start gap-1.5">
           <select aria-label="Choose scan" value={scene.id} onChange={(e) => { const next = sceneById(e.target.value); if (next) openScene(next); }}
             className="h-11 max-w-[5.3rem] rounded-full bg-[#1f2a37]/90 px-2 text-xs text-white sm:max-w-[11rem]">
-            {TOUR.scenes.map((item) => <option key={item.id} value={item.id}>{item.roomKey?.split('-').pop()} · {scanBadge(item.kind)}</option>)}
+            {TOUR.scenes.map((item) => <option key={item.id} value={item.id}>{item.roomKey?.split('-').pop()} · {item.splatKind === 'pointcloud' ? 'Point-cloud' : scanBadge(item.kind)}</option>)}
           </select>
           {typeof document !== 'undefined' && document.fullscreenEnabled && (
             <button type="button" className={btn} onClick={toggleFull} aria-label={isFull ? 'Exit full screen' : 'Full screen'}>
@@ -995,6 +1004,22 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
               <Compass className="h-4 w-4" aria-hidden="true" /> Orbit
             </button>
           </div>
+          {scene.smoothedUrl && (
+            <div className="inline-flex rounded-full bg-black/55 p-0.5 backdrop-blur" role="group" aria-label="Scan version">
+              {(['raw', 'smoothed'] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={splatMode === m} onClick={() => {
+                  if (m === splatMode) return;
+                  if (rigRef.current) setOpeningPose(rigRef.current.pose());
+                  openedAt.current = performance.now();
+                  setFirstFrameMs(undefined);
+                  setSplatMode(m);
+                  setPhase((p) => p === 'gate' ? p : 'loading');
+                }} className={`inline-flex min-h-11 items-center rounded-full px-3 text-[0.8125rem] capitalize ${splatMode === m ? 'bg-white text-black' : 'text-white/80'}`}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          )}
           <button type="button" className={`${btn} justify-start`} onClick={() => moveToPose((savedPose && savedPose.id === activeId ? savedPose.pose : active?.cameraPose) ?? openingPose, true)}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" /> {active ? 'Reset to this stop' : 'Reset to starting view'}
           </button>

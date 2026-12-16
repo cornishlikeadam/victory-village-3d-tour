@@ -139,3 +139,30 @@ Luma `.spz`) per room type; the viewer accepts it with one data entry.
 `validate:spatial` pass (3 plans, 1 scene, 6 poses, 5 guided stops), build
 clean, headless screenshots above with 0 console errors.
 **Deploy: waiting on owner approval** (see dashboard).
+
+## Addendum 4 — Smoothed point-cloud splat + A/B toggle (15 Dec, branch `splat-smoothed-2106`, NOT deployed)
+
+Diagnosis (spec step 1, measured from the files): v1 = uniform scale
+0.0050 m, opacity 0.922, median NN spacing 0.0120 m (scale/spacing 0.42 →
+speckle gaps). The earlier invisible 267k re-encode had **all-zero scales**
+(Spark's `.splat` decoder treats scale as a direct float; log-scale values
+were clamped to 0) — bbox/axes/opacity were identical to v1.
+
+Smoothed file (`...-v2-smoothed.spz`, 5.26 MB on Blob, v1 untouched):
+SOR k=16 dropped 23,265 points (2.68%); footprint crop (traced plan bbox
+inverse-mapped via the tour alignment, +0.15 m, Y −0.1–3.0) dropped 130,468;
+1.5 cm voxel merge → 619,481 gaussians; per-splat scale
+clamp(1.6×NN distance, 0.008–0.03 m), median 0.022 m; opacity 0.70.
+
+Viewer: Raw/Smoothed toggle in the tour secondary controls and in the room
+panel (link carries `?splat=`); default **Smoothed** (clearly better at
+entrance/living/bedroom screenshots). Chip reads "Point-cloud scan
+(smoothed|raw)"; PHOTOREAL reserved for trained captures. DPR caps
+1.5 phone / 2 desktop, antialias on. #/data page documents both versions.
+
+Verification (local preview): screenshots raw vs smoothed × entrance/living/
+bedroom-A × 1440/390 in this folder (`cmp-*` shots copied as `raw-*`/
+`smoothed-*`), 0 console errors both modes/viewports; phone rAF 60 fps
+(headless display-capped, both modes — not a GPU benchmark); tests 21/21,
+`validate:spatial` pass. Committed on branch `splat-smoothed-2106` only;
+**deploy waiting on owner** (dashboard).

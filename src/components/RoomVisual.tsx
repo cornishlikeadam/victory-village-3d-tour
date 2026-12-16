@@ -69,6 +69,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
 
   const defaultMode: 'model' | 'poster' = glbUrl ? 'model' : 'poster';
   const [mode, setMode] = useState<'model' | 'poster' | 'walk'>(defaultMode);
+  const [splatChoice, setSplatChoice] = useState<'raw' | 'smoothed'>('smoothed');
 
   if (item.kind !== 'unit') {
     return (
@@ -175,15 +176,27 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
       )}
 
       {scene && (
-        <a
-          href={`#/tour/${scene.id}`}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-e9b44c))] underline decoration-dotted underline-offset-4 hover:text-[rgb(var(--c-f5c86b))]"
-          data-testid="open-tour"
-        >
-          <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Photoreal scan — open full-screen tour
-          {scene.kind === 'demo' && <span>({scene.label ?? 'Demo, not a capture of this room'})</span>}
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`?splat=${scene.smoothedUrl ? splatChoice : 'raw'}#/tour/${scene.id}`}
+            className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-e9b44c))] underline decoration-dotted underline-offset-4 hover:text-[rgb(var(--c-f5c86b))]"
+            data-testid="open-tour"
+          >
+            <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {scene.splatKind === 'pointcloud' ? 'Point-cloud scan — open full-screen tour' : 'Photoreal scan — open full-screen tour'}
+            {scene.kind === 'demo' && <span>({scene.label ?? 'Demo, not a capture of this room'})</span>}
+          </a>
+          {scene.smoothedUrl && (
+            <span className="inline-flex rounded-full border hairline-border-strong p-0.5" role="group" aria-label="Scan version">
+              {(['raw', 'smoothed'] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={splatChoice === m} onClick={() => setSplatChoice(m)}
+                  className={`min-h-11 rounded-full px-3 text-[0.75rem] font-medium capitalize ${splatChoice === m ? 'bg-[rgb(var(--c-f59e0b)/0.2)] text-[rgb(var(--c-e9b44c))]' : 'text-[rgb(var(--c-a1a1a6))]'}`}>
+                  {m}
+                </button>
+              ))}
+            </span>
+          )}
+        </div>
       )}
 
       <FilmSlot item={item} floor={floor} />
