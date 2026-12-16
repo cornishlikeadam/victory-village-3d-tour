@@ -21,6 +21,14 @@ export interface SplatEntry {
   poster?: string;
   /** Optional textured scan mesh (.glb, https) used for the room's Walk-inside / 3D-model view instead of the dollhouse GLB. */
   scanGlb?: string;
+  /** Optional smoothed re-encode of the same point cloud (.spz, https) offered as the Raw/Smoothed A/B source. */
+  smoothedUrl?: string;
+  smoothedSizeMB?: number;
+  smoothedSplatCount?: number;
+  /** 'pointcloud' = converted LiDAR points (never labeled PHOTOREAL); 'trained' = a trained Gaussian splat. */
+  splatKind?: 'pointcloud' | 'trained';
+  /** How the smoothed file was produced (provenance for the data page). */
+  smoothing?: { outliersRemoved: number; cropped: number; voxelCm: number; scaleRule: string };
   /** Degrees, applied X then Y then Z. */
   rotation: Vec3;
   startCamera: { position: Vec3; target: Vec3; fov: number };
@@ -58,6 +66,10 @@ export function validateSplats(raw: unknown, baseOrigin = 'https://victory-villa
     if (!isNum(s.sizeMB) || s.sizeMB <= 0) { bad('"sizeMB" must be a positive number.'); continue; }
     if (s.poster !== undefined && s.poster !== null && !(isStr(s.poster) && (/^https:\/\//i.test(s.poster) || s.poster.startsWith('/')))) { bad('"poster" must be https or a /path.'); continue; }
     if (s.scanGlb !== undefined && s.scanGlb !== null && !(isStr(s.scanGlb) && /^https:\/\//i.test(s.scanGlb) && s.scanGlb.split(/[?#]/)[0].toLowerCase().endsWith('.glb'))) { bad('"scanGlb" must be an https .glb URL.'); continue; }
+    if (s.smoothedUrl !== undefined && s.smoothedUrl !== null && !(isStr(s.smoothedUrl) && /^https:\/\//i.test(s.smoothedUrl) && s.smoothedUrl.split(/[?#]/)[0].toLowerCase().endsWith('.spz'))) { bad('"smoothedUrl" must be an https .spz URL.'); continue; }
+    if (s.smoothedSizeMB !== undefined && !(isNum(s.smoothedSizeMB) && s.smoothedSizeMB > 0)) { bad('"smoothedSizeMB" must be a positive number.'); continue; }
+    if (s.splatKind !== undefined && s.splatKind !== 'pointcloud' && s.splatKind !== 'trained') { bad('"splatKind" must be "pointcloud" or "trained".'); continue; }
+    if (s.smoothing !== undefined && !(s.smoothing && isNum(s.smoothing.outliersRemoved) && isNum(s.smoothing.cropped) && isNum(s.smoothing.voxelCm) && isStr(s.smoothing.scaleRule))) { bad('"smoothing" needs numeric outliersRemoved/cropped/voxelCm and a scaleRule string.'); continue; }
     if (!isVec3(s.rotation)) { bad('"rotation" must be [x, y, z] degrees.'); continue; }
     const sc = s.startCamera;
     if (!sc || !isVec3(sc.position) || !isVec3(sc.target) || !isNum(sc.fov) || sc.fov < 20 || sc.fov > 120) {

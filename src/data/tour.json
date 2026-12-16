@@ -25,6 +25,12 @@
         0
       ],
       "orbitRadius": 1.1,
+      "view": {
+        "pitchMinDeg": -80,
+        "pitchMaxDeg": 80,
+        "fovMinDeg": 30,
+        "fovMaxDeg": 90
+      },
       "navigation": {
         "origin": [
           -4.7,
@@ -117,14 +123,14 @@
       ],
       "cameraPose": {
         "position": [
-          -4.2,
+          -3.2,
           1.6,
-          2.4
+          0.5
         ],
         "target": [
-          -2.4,
-          1.0,
-          -2.8
+          -3.2,
+          1.2,
+          -3.5
         ]
       }
     },
@@ -243,6 +249,11 @@
     "hs-2106-entrance",
     "hs-2106-bedrooms",
     "hs-2106-bedroom-b",
-    "hs-2106-bath-a"
-  ]
+    "hs-2106-bath-a",
+    "hs-2106-bath-b"
+  ],
+  "autoplay": {
+    "enabled": false,
+    "dwellMs": 5000
+  }
 }

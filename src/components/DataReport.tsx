@@ -6,6 +6,7 @@ import { scanBadge } from '../lib/spatialData';
 
 export function DataReport() {
   const timings = readScanTimings();
+  const smoothedScene = sceneForRoom('sail-2106');
   const rooms = TOUR_FLOORS.flatMap((floor) => floor.units.map((unit) => ({
     label: `${floor.building === 'sail' ? 'Sail' : 'Surf'} ${unit.number ?? unit.id}`,
     key: `${floor.building}-${unit.id}`,
@@ -17,6 +18,43 @@ export function DataReport() {
         <nav aria-label="Report navigation"><a className="st-pill" href="#/studio">Spatial Studio</a></nav>
         <h1 className="text-2xl font-semibold">Scan data &amp; reporting</h1>
         <p className="text-sm">First-frame times are the latest measurements from this browser. Unplaced features reflect the published plan records.</p>
+        {smoothedScene?.smoothing && (
+          <section aria-labelledby="smoothed-heading" className="rounded-xl border border-[var(--st-hair)] bg-[var(--st-surface)] p-4">
+            <h2 id="smoothed-heading" className="text-lg font-semibold">Sail 2106 — point-cloud splat versions</h2>
+            <p className="mt-1 text-sm text-[var(--st-text-2)]">
+              Both files are conversions of the same 7 Dec 2026 Polycam LiDAR point cloud — neither is a trained
+              Gaussian splat, so both are labeled <strong>Point-cloud scan</strong>, never PHOTOREAL. PHOTOREAL is
+              reserved for a trained capture (e.g. a future Scaniverse/Brush export dropped in as a new file).
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead><tr>{['Version', 'Points', 'File size', 'Scale rule', 'Opacity'].map((n) => <th key={n} scope="col" className="p-2 font-medium">{n}</th>)}</tr></thead>
+                <tbody>
+                  <tr className="border-t border-[var(--st-hair)]">
+                    <td className="p-2 font-medium">Raw (v1)</td>
+                    <td className="p-2 tabular-nums">{(smoothedScene.splatCount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="p-2 tabular-nums">{smoothedScene.sizeMB.toFixed(2)} MB</td>
+                    <td className="p-2">Uniform 0.005 m per point (median neighbour spacing 0.012 m — gaps read as speckle)</td>
+                    <td className="p-2 tabular-nums">0.92</td>
+                  </tr>
+                  <tr className="border-t border-[var(--st-hair)]">
+                    <td className="p-2 font-medium">Smoothed</td>
+                    <td className="p-2 tabular-nums">{(smoothedScene.smoothedSplatCount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="p-2 tabular-nums">{(smoothedScene.smoothedSizeMB ?? 0).toFixed(2)} MB</td>
+                    <td className="p-2">{smoothedScene.smoothing.scaleRule}</td>
+                    <td className="p-2 tabular-nums">0.70</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-[var(--st-text-2)]">
+              Smoothing pipeline: statistical outlier removal dropped {smoothedScene.smoothing.outliersRemoved.toLocaleString('en-US')} points
+              (mean distance to 16 neighbours above mean + 2σ); crop to the traced 2106 footprint + 0.15 m removed{' '}
+              {smoothedScene.smoothing.cropped.toLocaleString('en-US')} more; {smoothedScene.smoothing.voxelCm} cm voxel merge. Median
+              per-splat scale after spacing-based sizing: 0.022 m. The Raw file is untouched and remains the A/B baseline.
+            </p>
+          </section>
+        )}
         <div className="overflow-x-auto rounded-xl border border-[var(--st-hair)] bg-[var(--st-surface)]">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Capture status, verification and performance by room</caption>
@@ -34,7 +72,7 @@ export function DataReport() {
                 return (
                   <tr key={key} className="border-t border-[var(--st-hair)] align-top">
                     <th scope="row" className="whitespace-nowrap p-3 font-medium">{scene ? <a className="st-pill" href={`#/tour/${scene.id}`}>{label}</a> : label}</th>
-                    <td className="whitespace-nowrap p-3">{scanBadge(scene?.kind) ?? 'Unscanned'}</td>
+                    <td className="whitespace-nowrap p-3">{scene?.splatKind === 'pointcloud' ? 'Point-cloud scan' : (scanBadge(scene?.kind) ?? 'Unscanned')}</td>
                     <td className="p-3">{scene?.splatCount?.toLocaleString('en-US') ?? '—'}</td>
                     <td className="whitespace-nowrap p-3">{scene ? `${scene.sizeMB.toFixed(2)} MB` : '—'}</td>
                     <td className="whitespace-nowrap p-3">{time ? `${(time.ms / 1000).toFixed(2)} s` : 'Unmeasured'}</td>

@@ -11,7 +11,7 @@ import renderPacks from '../data/renderPacks.json';
 import { POI_TYPE_LABEL, parseViewBox, type FloorPlan, type PlanPoi, type PoiType } from '../lib/floorplans';
 import { resolveOptionalAssetUrl } from '../lib/splatUrl';
 import { resolveView3d, type View3dTarget } from '../lib/view3d';
-import { scanBadge } from '../lib/spatialData';
+import { sceneBadge } from '../lib/spatialData';
 
 const TourViewer = lazy(() => import('./TourViewer').then((m) => ({ default: m.TourViewer })));
 const GlbViewer = lazy(() => import('./GlbViewer').then((m) => ({ default: m.GlbViewer })));
@@ -422,7 +422,7 @@ export function SpatialStudio({ planId, poiId, go }: {
   const selectedStop = TOUR.hotspots.find((h) => h.id === selected?.view3d?.hotspotId);
   const thumbPath = selectedStop?.thumbnail ?? selected?.thumbnail ?? undefined;
   const thumb = resolveOptionalAssetUrl(thumbPath, thumbPath?.startsWith('/tour-media/') ? '' : SUITE_BASE);
-  const badge = target?.kind === 'splat' ? scanBadge(TOUR.scenes.find((s) => s.id === target.sceneId)?.kind) : undefined;
+  const badge = target?.kind === 'splat' ? sceneBadge(TOUR.scenes.find((s) => s.id === target.sceneId)) : undefined;
   const atStart = idx <= 0;
   const atEnd = idx >= pois.length - 1;
 

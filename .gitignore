@@ -17,3 +17,6 @@ splat-projects/
 
 # long-task progress dashboards (generated, never committed)
 .dashboard/
+
+# Real Horizons reference screenshots: evidence only, never committed
+docs/evidence/realhorizons/

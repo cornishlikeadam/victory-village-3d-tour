@@ -27,6 +27,16 @@
     },
     "capturedOn": "2026-12-07",
     "splatCount": 867232,
-    "lastVerified": "2026-12-15"
+    "lastVerified": "2026-12-15",
+    "smoothedUrl": "https://5uutrtiymlravrwz.public.blob.vercel-storage.com/tour-scans/sail-2106/sail-2106-polycam-2026-12-07-v2-smoothed.spz",
+    "smoothedSizeMB": 5.26,
+    "smoothedSplatCount": 619481,
+    "splatKind": "pointcloud",
+    "smoothing": {
+      "outliersRemoved": 23265,
+      "cropped": 130468,
+      "voxelCm": 1.5,
+      "scaleRule": "Per-splat scale = clamp(1.6 x nearest-neighbour distance, 0.008-0.03 m); opacity 0.70"
+    }
   }
 }

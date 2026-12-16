@@ -108,3 +108,61 @@ discoverable 3D everywhere it exists —
 - Spatial Studio "View in 3D" resolves GLB before splat (test added).
 The splat tour remains available for the one scanned room via that link and
 the header Tour button. Evidence: `sail-2106-blender-first-live.png` (0 errors).
+
+## Addendum 3 — Reference-tour framing pass (15 Dec evening, local, NOT deployed)
+
+Owner: tour should perform like the Real Horizons reference; splat looked
+splotchy and the frame of reference inaccurate.
+
+**Splat encoding (diagnosed, experiments rejected):** Spark's `.splat`
+decoder treats scale as a direct float. v2 (log-scales −3.1) rendered
+invisible; v3 (direct 0.045) rendered as fog; v8 (direct 0.02, alpha 200)
+still foggy near the camera; v6/v9 (PLY route) timed out loading in the
+viewer despite decoding cleanly in Node. V9 voxel-smoothed (267k gaussians)
+rendered but lost furniture detail vs v1 (867k points). **Decision: v1
+stays live** — it is the most readable rendering of this point cloud.
+Reference-grade quality still requires a trained-GS capture (Scaniverse/
+Luma `.spz`) per room type; the viewer accepts it with one data entry.
+
+**Frame of reference (fixed and verified locally):**
+- Tour now opens on the **Living room** stop (was Entrance inside the narrow
+  hall): `startStopId` + scene `startCamera` set to the Living pose exactly
+  (validator: opening stop and start camera must agree).
+- Bedroom B camera moved to a diagonal corner view (both beds + wardrobes in
+  frame, marker on the far bed, minimap cone matches); Bedroom A kept its
+  proven pose after a diagonal variant landed inside a wardrobe (validator
+  also rejected that cell as occupied).
+- Evidence: `tour2106-opening-living.png`, `tour2106-bedroom-a.png`,
+  `tour2106-bedroom-b.png` — minimap cone/room highlight match each view.
+
+**Verification (local preview, not production):** `npm test` 15/15,
+`validate:spatial` pass (3 plans, 1 scene, 6 poses, 5 guided stops), build
+clean, headless screenshots above with 0 console errors.
+**Deploy: waiting on owner approval** (see dashboard).
+
+## Addendum 4 — Smoothed point-cloud splat + A/B toggle (15 Dec, branch `splat-smoothed-2106`, NOT deployed)
+
+Diagnosis (spec step 1, measured from the files): v1 = uniform scale
+0.0050 m, opacity 0.922, median NN spacing 0.0120 m (scale/spacing 0.42 →
+speckle gaps). The earlier invisible 267k re-encode had **all-zero scales**
+(Spark's `.splat` decoder treats scale as a direct float; log-scale values
+were clamped to 0) — bbox/axes/opacity were identical to v1.
+
+Smoothed file (`...-v2-smoothed.spz`, 5.26 MB on Blob, v1 untouched):
+SOR k=16 dropped 23,265 points (2.68%); footprint crop (traced plan bbox
+inverse-mapped via the tour alignment, +0.15 m, Y −0.1–3.0) dropped 130,468;
+1.5 cm voxel merge → 619,481 gaussians; per-splat scale
+clamp(1.6×NN distance, 0.008–0.03 m), median 0.022 m; opacity 0.70.
+
+Viewer: Raw/Smoothed toggle in the tour secondary controls and in the room
+panel (link carries `?splat=`); default **Smoothed** (clearly better at
+entrance/living/bedroom screenshots). Chip reads "Point-cloud scan
+(smoothed|raw)"; PHOTOREAL reserved for trained captures. DPR caps
+1.5 phone / 2 desktop, antialias on. #/data page documents both versions.
+
+Verification (local preview): screenshots raw vs smoothed × entrance/living/
+bedroom-A × 1440/390 in this folder (`cmp-*` shots copied as `raw-*`/
+`smoothed-*`), 0 console errors both modes/viewports; phone rAF 60 fps
+(headless display-capped, both modes — not a GPU benchmark); tests 21/21,
+`validate:spatial` pass. Committed on branch `splat-smoothed-2106` only;
+**deploy waiting on owner** (dashboard).

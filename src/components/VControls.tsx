@@ -15,7 +15,14 @@ export function VControls({
   controlsRef,
   lockTarget = false,
   level = false,
+  minPolarAngle,
+  maxPolarAngle,
+  dampingFactor = 0.08,
 }: {
+  /** Radians from straight up. Ignored when level is set. */
+  minPolarAngle?: number;
+  maxPolarAngle?: number;
+  dampingFactor?: number;
   enableDamping?: boolean;
   target?: [number, number, number];
   onChange?: () => void;
@@ -35,7 +42,11 @@ export function VControls({
     controls.enableDamping = enableDamping;
     controls.enablePan = !lockTarget;
     if (level) controls.minPolarAngle = controls.maxPolarAngle = Math.PI / 2;
-    controls.dampingFactor = 0.08;
+    else {
+      if (minPolarAngle !== undefined) controls.minPolarAngle = minPolarAngle;
+      if (maxPolarAngle !== undefined) controls.maxPolarAngle = maxPolarAngle;
+    }
+    controls.dampingFactor = dampingFactor;
     if (minDistance !== undefined) controls.minDistance = minDistance;
     if (maxDistance !== undefined) controls.maxDistance = maxDistance;
     if (controlsRef) controlsRef.current = controls;
@@ -51,7 +62,7 @@ export function VControls({
       if (controlsRef && controlsRef.current === controls) controlsRef.current = null;
       controls.dispose();
     };
-  }, [controls, controlsRef, enableDamping, invalidate, level, lockTarget, maxDistance, minDistance, onChange]);
+  }, [controls, controlsRef, dampingFactor, enableDamping, invalidate, level, lockTarget, maxDistance, maxPolarAngle, minDistance, minPolarAngle, onChange]);
 
   const tx = target[0];
   const ty = target[1];

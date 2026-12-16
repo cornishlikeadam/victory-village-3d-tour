@@ -5,6 +5,10 @@ import { worldToPlan, type TourData, type TourScene, type Vec3 } from './tourDat
 
 export const scanBadge = (kind?: TourScene['kind']) => kind === 'capture' ? 'PHOTOREAL' : kind === 'demo' ? 'DEMO' : undefined;
 
+/** Badge for a scene: a LiDAR point-cloud splat is not a trained photoreal splat. */
+export const sceneBadge = (scene?: Pick<TourScene, 'kind' | 'splatKind'>) =>
+  scene?.splatKind === 'pointcloud' ? 'Point-cloud scan' : scanBadge(scene?.kind);
+
 const IS_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const inBounds = (p: Vec3, bounds: NonNullable<TourScene['bounds']>) =>
   p.every((v, i) => v >= bounds.min[i] && v <= bounds.max[i]);

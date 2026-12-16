@@ -22,7 +22,17 @@ export interface TourScene extends SplatEntry {
   cameraHeight: number;
   /** Optional walk box; the camera is clamped inside it. */
   bounds?: { min: Vec3; max: Vec3 };
+  /** Look and zoom limits. UI parameters, not facts about the unit (defaults in TOUR_VIEW_DEFAULTS). */
+  view?: TourView;
 }
+
+export interface TourView { pitchMinDeg: number; pitchMaxDeg: number; fovMinDeg: number; fovMaxDeg: number }
+export interface TourAutoplay { enabled: boolean; dwellMs: number }
+
+/** Walk pitch ±80°, wheel/pinch fov 30–90°. */
+export const TOUR_VIEW_DEFAULTS: TourView = { pitchMinDeg: -80, pitchMaxDeg: 80, fovMinDeg: 30, fovMaxDeg: 90 };
+/** Off by default. A 5 s dwell plus a 2.1–2.6 s flight gives roughly the 7.5 s stop-to-stop rhythm in the spec. */
+export const AUTOPLAY_DEFAULTS: TourAutoplay = { enabled: false, dwellMs: 5000 };
 
 export interface TourHotspot {
   id: string;
@@ -33,6 +43,8 @@ export interface TourHotspot {
   icon: HotspotIcon;
   position: Vec3;
   cameraPose: { position: Vec3; target: Vec3 };
+  /** Fixed flight length into this stop, ms. Default: manualFlightMs(distance). */
+  transitionMs?: number;
 }
 
 export interface PlanAlignment {
@@ -61,6 +73,7 @@ export interface TourData {
   hotspots: TourHotspot[];
   guidedStops: string[];
   floorplan: TourFloorplan;
+  autoplay: TourAutoplay;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -95,11 +108,19 @@ export function validateTour(raw: unknown, splats: SplatRegistry = {}): { tour: 
       bad('bounds needs min and max [x,y,z] with min below max; ignoring bounds.');
       bounds = undefined;
     }
+    let view: TourView | undefined;
+    if (s.view !== undefined) {
+      const v = { ...TOUR_VIEW_DEFAULTS, ...(s.view as Partial<TourView>) };
+      const ok = Object.values(v).every(isNum) && v.pitchMinDeg < v.pitchMaxDeg && v.pitchMinDeg >= -89 && v.pitchMaxDeg <= 89
+        && v.fovMinDeg < v.fovMaxDeg && v.fovMinDeg >= 10 && v.fovMaxDeg <= 120;
+      if (ok) view = v;
+      else bad('view needs pitchMinDeg < pitchMaxDeg (within ±89) and fovMinDeg < fovMaxDeg (10–120); using defaults.');
+    }
     seen.add(s.id);
     usedRooms.add(roomKey);
     scenes.push({
       ...asset, id: s.id, roomKey, title: s.title, cameraHeight: s.cameraHeight, bounds,
-      startStopId: s.startStopId, orbitCenter: s.orbitCenter, orbitRadius: s.orbitRadius, navigation: s.navigation,
+      startStopId: s.startStopId, orbitCenter: s.orbitCenter, orbitRadius: s.orbitRadius, navigation: s.navigation, view,
     });
   }
 
@@ -124,9 +145,15 @@ export function validateTour(raw: unknown, splats: SplatRegistry = {}): { tour: 
     if (!isStr(h.title)) { bad('title is missing.'); continue; }
     if (!isVec3(h.position)) { bad('position must be [x, y, z].'); continue; }
     if (!h.cameraPose || !isVec3(h.cameraPose.position) || !isVec3(h.cameraPose.target)) { bad('cameraPose needs position and target [x,y,z].'); continue; }
+    let transitionMs = h.transitionMs;
+    if (transitionMs !== undefined && !(isNum(transitionMs) && transitionMs >= 0 && transitionMs <= 10_000)) {
+      bad('transitionMs must be a number of milliseconds from 0 to 10000; using the distance default.');
+      transitionMs = undefined;
+    }
     seenHs.add(h.id);
     hotspots.push({
       ...h,
+      transitionMs,
       description: typeof h.description === 'string' ? h.description : '',
       icon: HOTSPOT_ICONS.includes(h.icon) ? h.icon : 'info',
     });
@@ -147,8 +174,17 @@ export function validateTour(raw: unknown, splats: SplatRegistry = {}): { tour: 
     else errors.push('tour.json floorplan.imageUrl must be https or a /path; using the placeholder plan.');
   }
 
+  let autoplay = AUTOPLAY_DEFAULTS;
+  if (src.autoplay !== undefined) {
+    const a = src.autoplay as Partial<TourAutoplay>;
+    const enabled = a?.enabled === undefined ? AUTOPLAY_DEFAULTS.enabled : a.enabled;
+    const dwellMs = a?.dwellMs === undefined ? AUTOPLAY_DEFAULTS.dwellMs : a.dwellMs;
+    if (typeof enabled === 'boolean' && isNum(dwellMs) && dwellMs >= 500 && dwellMs <= 60_000) autoplay = { enabled, dwellMs };
+    else errors.push('tour.json autoplay needs enabled (true/false) and dwellMs (500–60000); using autoplay off, 5000 ms.');
+  }
+
   return {
-    tour: { version: isNum(src.version) ? src.version : 1, scenes, hotspots, guidedStops: Array.isArray(src.guidedStops) ? src.guidedStops : [], floorplan: { imageUrl, label: fp.label, building: fp.building, level: fp.level, alignments } },
+    tour: { version: isNum(src.version) ? src.version : 1, scenes, hotspots, guidedStops: Array.isArray(src.guidedStops) ? src.guidedStops : [], floorplan: { imageUrl, label: fp.label, building: fp.building, level: fp.level, alignments }, autoplay },
     errors,
   };
 }
@@ -177,3 +213,20 @@ export function clampToBounds(p: { x: number; y: number; z: number }, bounds?: T
 }
 
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Manual stop-to-stop flight: 700 ms + 120 ms per metre travelled, held to 900–1600 ms. */
+export const manualFlightMs = (distance: number) => clamp(700 + 120 * Math.max(0, distance), 900, 1600);
+/** Autoplay flight: slower, 2100 ms + 220 ms per metre, held to 2100–5400 ms. */
+export const autoplayFlightMs = (distance: number) => clamp(2100 + 220 * Math.max(0, distance), 2100, 5400);
+const easeInOutQuart = (t: number) => (t < 0.5 ? 8 * t ** 4 : 1 - Math.pow(-2 * t + 2, 4) / 2);
+/** Autoplay easing: 65 % linear blended with 35 % quartic ease-in-out (even pace, soft ends). */
+export const autoplayEase = (t: number) => 0.65 * t + 0.35 * easeInOutQuart(t);
+
+/** Length of a polyline of floor points. */
+export function pathLength(points: Array<[number, number]>): number {
+  let d = 0;
+  for (let i = 1; i < points.length; i++) d += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  return d;
+}
