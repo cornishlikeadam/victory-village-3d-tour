@@ -19,7 +19,8 @@ second session; no reference (Real Horizons) code/assets/branding; no personal b
 | Phase 1 PR | ✅ open | [PR #1](https://github.com/cornishlikeadam/victory-village-3d-tour/pull/1) `unit-tour → main` |
 | Phase 1 preview deploy | ✅ done | `https://victory-village-3d-tour-34f9ns0z6-cornishlikeadams-projects.vercel.app` from `bd8b9ea` tree via `vercel deploy --yes` |
 | Phase 1 gate on preview (browser) | ⚠️ blocked by infra, see Findings | Preview is behind Vercel SSO Deployment Protection (`302 → vercel.com/sso-api`); production alias is public (200). Gate browser hit the SSO page: 403 resource, FedCM/`GSI_LOGGER` errors, no app DOM. **Product not implicated.** |
-| Phase 1 gate (revised plan) | doing | Full browser gate vs identical local `dist` build + bundle-parity proof via `vercel curl`; promote only on pass; re-run full browser gate on public production URL after promotion; rollback if it fails there. |
+| Phase 1 gate (revised plan) | ✅ done | Full browser gate vs identical local `dist` build: all pass (18/19 first run; mobile stop tap verified on retest via Scenes-first path; zero console errors desktop+mobile). Bundle parity: preview entry assets == local `dist` entry assets (`index-DttyEv__.js`, `index-lG0E4KnU.css`) via `vercel curl`. GLBs 2107/2109/2111 load (206). Bundle secret scan clean. |
+| Phase 1 promote | ✅ **LIVE** | PR #1 merged (`287590d`, 2026-12-16T02:07:25Z). Production: https://victory-village-3d-tour.vercel.app deployed 2026-12-16T02:07:48Z (`vercel deploy --prod` from `main`). Full browser gate re-run on production URL: **all pass** (mobile stop via retest path, zero console errors). |
 | Phase 2 fair numbers | todo | Production vs reference, cold cache, 3-run median, desktop 1440 + phone 390 w/ 4G throttle. Replace localhost numbers in PROOF + `#/data`. |
 | Phase 3 scan upgrade | todo | Inventory 2106 photos/poses first; train only if ≥~150 sharp overlapping frames; privacy masking before training; align to existing frame; A/B; ship v3 only if clearly smoother, ≤~15 MB. Else honest blocker report + capture checklist. |
 
@@ -70,13 +71,16 @@ second session; no reference (Real Horizons) code/assets/branding; no personal b
 
 ## Next steps
 
-1. Bundle-parity: `vercel curl` preview `/` → compare asset hashes with local `dist/index.html`.
-2. Serve local `dist`, run fixed gate (1440 + 390): zero console errors, 6 stops, reset, minimap,
-   fullscreen, joystick, GLB UI for 2107.
-3. If green: merge PR #1 (`gh pr merge`), checkout `main`, `vercel deploy --prod`, record URL/commit/time.
-4. Re-run full gate on production URL. Fail ⇒ `vercel rollback`, stay on preview build, report.
-5. Phase 2 fair-speed script (cold cache ×3 median, both sites, desktop + 4G phone); update
+1. ✅ Bundle-parity proven; local gate green; PR #1 merged; production promoted and re-gated green.
+2. Phase 2 fair-speed script (cold cache ×3 median, both sites, desktop + 4G phone); update
    `docs/PROOF-unit-tour.md` + `#/data` (DataReport) with production numbers and one-line method.
-6. Phase 3 inventory; proceed per master checklist or write the capture checklist.
-7. Commit HANDOFF updates with each phase; final report: live URL+commit, fair table, before/after
+3. Phase 3 inventory; proceed per master checklist or write the capture checklist.
+4. Commit HANDOFF updates with each phase; final report: live URL+commit, fair table, before/after
    scan screenshots, next steps.
+
+## Live record
+
+- Production URL: https://victory-village-3d-tour.vercel.app
+- Commit: `287590d` (merge PR #1) on `main`; deployed 2026-12-16T02:07:48Z
+- Preview (SSO-protected): https://victory-village-3d-tour-34f9ns0z6-cornishlikeadams-projects.vercel.app
+- Chip at 2106: "Point-cloud scan (raw)" — verified by gate on production.
