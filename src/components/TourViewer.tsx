@@ -1,6 +1,9 @@
-// Full-screen immersive splat tour: walk/orbit camera, 3D hotspots with camera
-// flights, thumbnail strip, floor-plan minimap, loader, fallback, flip.
-// Data comes only from src/data/tour.json (see src/data/tourRegistry.ts).
+// Full-screen immersive splat tour: one continuous scan with saved camera stops.
+// First-person walk (drag-look, WASD/arrows, joystick) or orbit, eased flights
+// between stops, stop strip with Previous / Next and optional autoplay, info card
+// with real unit data, live floor-plan minimap, quality menu, loader, fallback, flip.
+// Tour data comes only from src/data/tour.json (see src/data/tourRegistry.ts);
+// unit facts only from src/data/unitDetails.json (see StopInfoCard).
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -8,33 +11,45 @@ import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import {
   Bath, BedDouble, ChevronLeft, ChevronRight, Compass, CookingPot, DoorOpen, Expand, Footprints, Info, Map as MapIcon,
-  Maximize, Minimize, RefreshCw, RotateCcw, RotateCw, Sofa, X, Footprints as StairsIcon,
+  Maximize, Minimize, Pause, Play, RefreshCw, RotateCcw, SlidersHorizontal, Sofa, X, Footprints as StairsIcon,
 } from 'lucide-react';
 import { SUITE_BASE } from '../config';
 import { TOUR, TOUR_STOPS, openingStop, sceneById } from '../data/tourRegistry';
 import { planById } from '../data/floorplanRegistry';
+import { UNIT_DETAILS } from '../data/unitDetailsRegistry';
 import { parseViewBox } from '../lib/floorplans';
 import { labelOccluded, pathSampler, walkPath, walkSegmentIsClear, type FloorPoint } from '../lib/scanNavigation';
 import { scanBadge } from '../lib/spatialData';
 import { recordScanTiming } from '../lib/scanTimings';
 import renderPacks from '../data/renderPacks.json';
 import { resolveOptionalAssetUrl, resolveSplatUrl } from '../lib/splatUrl';
-import { clampToBounds, easeInOutCubic, headingOnPlan, worldToPlan, type HotspotIcon, type TourHotspot, type TourScene, type Vec3 } from '../lib/tourData';
+import {
+  TOUR_VIEW_DEFAULTS, autoplayEase, autoplayFlightMs, clampToBounds, easeInOutCubic, headingOnPlan, manualFlightMs, pathLength, worldToPlan,
+  type HotspotIcon, type PlanAlignment, type TourHotspot, type TourScene, type TourView, type Vec3,
+} from '../lib/tourData';
+import { DESKTOP_GOVERNOR, MOBILE_GOVERNOR, createDprGovernor, startDpr, type DprGovernorOptions } from '../lib/dprGovernor';
+import { enterFullscreen, exitFullscreen, fullscreenElement, fullscreenSupported, onFullscreenChange } from '../lib/fullscreen';
 import { VControls } from './VControls';
+import { StopInfoCard } from './StopInfoCard';
 
 const GlbViewer = lazy(() => import('./GlbViewer').then((m) => ({ default: m.GlbViewer })));
 
 const FLIP_KEY = 'vv3d-tour-flip:';
 const LOAD_TIMEOUT_MS = 30_000;
-const FLIGHT_MS = 1050;
 const FADE_MS = 280;
+/** Loader fades off the first frame this fast, then the opening move runs. */
+const LOADER_FADE_MS = 150;
+const OPENING_MS = 1130;
+const OPENING_BACKOFF_M = 0.6;
 const SLATE = '#1f2a37';
 const localMedia = (url?: string) => resolveOptionalAssetUrl(url, url?.startsWith('/tour-media/') ? '' : SUITE_BASE);
 const sceneMode = (scene: TourScene) => scene.kind === 'demo' ? 'orbit' : 'walk';
+const shortTitle = (t: string) => t.replace(/^\d+\s·\s/, '');
 
 type Pose = { position: Vec3; target: Vec3 };
 type Phase = 'gate' | 'loading' | 'preparing' | 'ready' | 'error';
-type Quality = 'sharp' | 'fast';
+type Quality = 'auto' | 'sharp' | 'fast';
+type CamPose = { x: number; z: number; dx: number; dz: number };
 type SlimPack = { dir: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
 const PACKS = renderPacks as Record<string, SlimPack>;
 
@@ -46,6 +61,16 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('
 function isPhone() {
   if (typeof window === 'undefined') return false;
   return window.matchMedia('(max-width: 767px)').matches || window.matchMedia('(pointer: coarse)').matches;
+}
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const fn = () => setOn(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, [query]);
+  return on;
 }
 function saveDataOn() {
   const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -76,16 +101,23 @@ class SafeBoundary extends Component<{ fallback: React.ReactNode; children: Reac
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
+type FlyOptions = { autoplay?: boolean; ms?: number };
+
 /** Imperative handle the overlay uses to move the camera. */
 interface Rig {
   /** Request frames (demand frameloop) while outside input such as the joystick is active. */
   wake: () => void;
-  flyTo: (pose: Pose, ms: number) => boolean;
+  /** Starts a flight. Returns its length in ms (0 = cut), or false when it can't fly there. */
+  flyTo: (pose: Pose, opts?: FlyOptions) => number | false;
   setPose: (pose: Pose) => void;
   pose: () => Pose;
   /** Fly back to the given pose (default: the scene start pose) and undo wheel/pinch zoom. */
-  reset: (ms: number, pose?: Pose) => boolean;
+  reset: (pose?: Pose, opts?: FlyOptions) => number | false;
 }
+
+/** Camera position + heading, published every frame it changes (the minimap cone listens). */
+interface PoseBus { last: CamPose | null; listeners: Set<(p: CamPose | null) => void> }
+const publish = (bus: PoseBus, p: CamPose | null) => { bus.last = p; bus.listeners.forEach((fn) => fn(p)); };
 
 // ---------- inside the Canvas ----------
 
@@ -97,18 +129,21 @@ function SplatLayer({ scene, url, flipped, lodScale, budget, onProgress, onLoade
   const { gl, scene: three, invalidate } = useThree();
   const cb = useRef({ onProgress, onLoaded, onFirstFrame, onError });
   cb.current = { onProgress, onLoaded, onFirstFrame, onError };
+  const lod = useRef({ lodScale, budget });
+  lod.current = { lodScale, budget };
   const meshRef = useRef<SplatMesh | null>(null);
   const sparkRef = useRef<SparkRenderer | null>(null);
   const hasDrawn = useRef(false);
 
+  // The mesh depends on the URL only, so changing quality never downloads the scan again.
   useEffect(() => {
     let dead = false;
     hasDrawn.current = false;
-    const spark = new SparkRenderer({ renderer: gl, lodSplatCount: budget, onDirty: () => { if (!dead) invalidate(); } });
+    const spark = new SparkRenderer({ renderer: gl, lodSplatCount: lod.current.budget, onDirty: () => { if (!dead) invalidate(); } });
     const mesh = new SplatMesh({
       url,
       lod: true,
-      lodScale,
+      lodScale: lod.current.lodScale,
       paged: url.split(/[?#]/)[0].toLowerCase().endsWith('.rad'),
       onProgress: (e) => { if (!dead) cb.current.onProgress(e.loaded, e.total); },
     });
@@ -131,7 +166,14 @@ function SplatLayer({ scene, url, flipped, lodScale, budget, onProgress, onLoade
       mesh.dispose();
       spark.dispose();
     };
-  }, [budget, gl, invalidate, lodScale, three, url]);
+  }, [gl, invalidate, three, url]);
+
+  // Quality: level-of-detail scale and splat budget change in place.
+  useEffect(() => {
+    if (meshRef.current) meshRef.current.lodScale = lodScale;
+    if (sparkRef.current) sparkRef.current.lodSplatCount = budget;
+    invalidate();
+  }, [budget, invalidate, lodScale]);
 
   useFrame(() => {
     if (hasDrawn.current || !sparkRef.current?.activeSplats) return;
@@ -152,14 +194,31 @@ function SplatLayer({ scene, url, flipped, lodScale, budget, onProgress, onLoade
     mesh.rotation.set(THREE.MathUtils.degToRad(rx) + (flipped ? Math.PI : 0), THREE.MathUtils.degToRad(ry), THREE.MathUtils.degToRad(rz), 'XYZ');
     mesh.updateMatrixWorld(true);
     invalidate();
-  }, [budget, flipped, invalidate, lodScale, scene.rotation, url]);
+  }, [flipped, invalidate, scene.rotation, url]);
 
   return null;
 }
 
-function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, activeId, ready, markerRefs, onPose }: {
+/** Frame-rate governed pixel ratio (Auto quality). Measures only continuous frames. */
+function AdaptiveDpr({ initial, opts }: { initial: number; opts: DprGovernorOptions }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const gov = useMemo(() => createDprGovernor(initial, opts), [initial, opts]);
+  const last = useRef(0);
+  useEffect(() => { setDpr(gov.dpr); }, [gov, setDpr]);
+  useFrame(() => {
+    const now = performance.now();
+    const next = gov.frame(now - last.current, now);
+    last.current = now;
+    if (next !== null) setDpr(next);
+  });
+  return null;
+}
+
+function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspots, activeId, ready, markerRefs, hudRef, poseBus, onUserInput }: {
   scene: TourScene;
   openingPose: Pose;
+  /** True until the first load's opening move has run. */
+  introRef: React.MutableRefObject<boolean>;
   activeId: string | null;
   ready: boolean;
   mode: 'walk' | 'orbit';
@@ -167,7 +226,10 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
   moveRef: React.MutableRefObject<{ x: number; y: number }>;
   hotspots: TourHotspot[];
   markerRefs: React.MutableRefObject<Map<string, HTMLElement>>;
-  onPose: (x: number, z: number, dirX: number, dirZ: number) => void;
+  /** Screen margins (px) the HUD covers; markers hide under them. */
+  hudRef: React.MutableRefObject<{ top: number; bottom: number }>;
+  poseBus: PoseBus;
+  onUserInput: () => void;
 }) {
   const { camera, gl, invalidate, size } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
@@ -175,20 +237,29 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
   const keys = useRef<Record<string, boolean>>({});
   const yaw = useRef(0);
   const pitch = useRef(0);
-  const flight = useRef<null | { t0: number; ms: number; fromPos: THREE.Vector3; toPos: THREE.Vector3; fromQ: THREE.Quaternion; toQ: THREE.Quaternion; fromT: THREE.Vector3; toT: THREE.Vector3; sample?: (t: number) => FloorPoint }>(null);
-  const lastPoseSent = useRef(0);
+  // Drag sets the targets; the camera eases toward them (settles ~0.2 s after release).
+  const yawT = useRef(0);
+  const pitchT = useRef(0);
+  const vel = useRef(new THREE.Vector3());
+  const heldFor = useRef(0);
+  const flight = useRef<null | { t0: number; ms: number; ease: (t: number) => number; fromPos: THREE.Vector3; toPos: THREE.Vector3; fromQ: THREE.Quaternion; toQ: THREE.Quaternion; fromT: THREE.Vector3; toT: THREE.Vector3; sample?: (t: number) => FloorPoint }>(null);
+  const pendingIntro = useRef<Pose | null>(null);
   const tmp = useMemo(() => ({ v: new THREE.Vector3(), d: new THREE.Vector3(), m: new THREE.Matrix4() }), []);
   const diag = scene.bounds ? new THREE.Vector3(...scene.bounds.max).sub(new THREE.Vector3(...scene.bounds.min)).length() : 6;
   const speed = scene.kind === 'capture' ? 1.25 : 0.75;
   const grid = scene.navigation;
-  const orbitTarget = useRef<Vec3>(scene.startCamera.target);
+  const view: TourView = scene.view ?? TOUR_VIEW_DEFAULTS;
+  const pitchMin = THREE.MathUtils.degToRad(view.pitchMinDeg);
+  const pitchMax = THREE.MathUtils.degToRad(view.pitchMaxDeg);
   const lastPose = useRef({ x: Infinity, z: Infinity, dx: Infinity, dz: Infinity });
+  const inputCb = useRef(onUserInput);
+  inputCb.current = onUserInput;
 
   const syncAngles = useCallback(() => {
     const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ');
-    yaw.current = e.y;
-    pitch.current = THREE.MathUtils.clamp(e.x, -1.4, 1.4);
-  }, [cam]);
+    yaw.current = yawT.current = e.y;
+    pitch.current = pitchT.current = THREE.MathUtils.clamp(e.x, pitchMin, pitchMax);
+  }, [cam, pitchMax, pitchMin]);
 
   const lookQuat = (pos: THREE.Vector3, target: THREE.Vector3) => {
     tmp.m.lookAt(pos, target, new THREE.Vector3(0, 1, 0));
@@ -197,22 +268,63 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
 
   const setPose = useCallback((p: Pose) => {
     flight.current = null;
+    vel.current.set(0, 0, 0);
     cam.position.set(...p.position);
     cam.lookAt(...p.target);
     syncAngles();
-    orbitTarget.current = p.target;
     if (orbitRef.current) { orbitRef.current.target.set(...(scene.orbitCenter ?? p.target)); orbitRef.current.enabled = true; orbitRef.current.update(); }
     invalidate();
   }, [cam, invalidate, scene.orbitCenter, syncAngles]);
 
-  // Start inside the splat at the scene's start camera, eye at cameraHeight.
+  const startFlight = useCallback((p: Pose, ms: number, ease: (t: number) => number, path?: FloorPoint[]) => {
+    const toPos = new THREE.Vector3(...p.position);
+    const toT = new THREE.Vector3(...(mode === 'orbit' ? scene.orbitCenter ?? p.target : p.target));
+    cam.getWorldDirection(tmp.d);
+    const fromT = orbitRef.current && mode === 'orbit' ? orbitRef.current.target.clone() : cam.position.clone().add(tmp.d);
+    vel.current.set(0, 0, 0);
+    flight.current = { t0: performance.now(), ms, ease, fromPos: cam.position.clone(), toPos, fromQ: cam.quaternion.clone(), toQ: lookQuat(toPos, toT), fromT, toT, sample: path ? pathSampler(path) : undefined };
+    if (orbitRef.current) orbitRef.current.enabled = false;
+    invalidate();
+  }, [cam, invalidate, mode, scene.orbitCenter, tmp]);
+
+  // Start inside the splat at the opening pose. On the very first load, start a
+  // step behind it (if that spot is open floor) and glide in once the scan shows.
   useEffect(() => {
     cam.near = 0.05;
     cam.far = 500;
     cam.fov = scene.startCamera.fov;
     cam.updateProjectionMatrix();
+    pendingIntro.current = null;
+    if (introRef.current && !reducedMotion() && mode === 'walk') {
+      const [px, , pz] = openingPose.position;
+      const dx = openingPose.target[0] - px;
+      const dz = openingPose.target[2] - pz;
+      const len = Math.hypot(dx, dz);
+      if (len > 1e-3) {
+        const back: FloorPoint = [px - (dx / len) * OPENING_BACKOFF_M, pz - (dz / len) * OPENING_BACKOFF_M];
+        const inBounds = !scene.bounds || (back[0] > scene.bounds.min[0] && back[0] < scene.bounds.max[0] && back[1] > scene.bounds.min[2] && back[1] < scene.bounds.max[2]);
+        if (inBounds && (!grid || walkSegmentIsClear(grid, back, [px, pz]))) {
+          setPose({ position: [back[0], openingPose.position[1], back[1]], target: openingPose.target });
+          pendingIntro.current = openingPose;
+          return;
+        }
+      }
+    }
+    introRef.current = false;
     setPose(openingPose);
+    // mode is read once per opening pose on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cam, openingPose, scene.startCamera.fov, setPose]);
+
+  useEffect(() => {
+    if (!ready || !pendingIntro.current) return;
+    const p = pendingIntro.current;
+    pendingIntro.current = null;
+    introRef.current = false;
+    // Let the loader fade off the first frame, then move.
+    const id = window.setTimeout(() => startFlight(p, OPENING_MS, easeInOutCubic), LOADER_FADE_MS);
+    return () => window.clearTimeout(id);
+  }, [introRef, ready, startFlight]);
 
   useEffect(() => {
     rigRef.current = {
@@ -223,24 +335,20 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
         const t = cam.position.clone().add(tmp.d.multiplyScalar(1));
         return { position: cam.position.toArray() as Vec3, target: (mode === 'orbit' && orbitRef.current ? orbitRef.current.target.toArray() : t.toArray()) as Vec3 };
       },
-      reset: (ms, pose) => {
+      reset: (pose, opts) => {
         cam.fov = scene.startCamera.fov;
         cam.updateProjectionMatrix();
-        return rigRef.current?.flyTo(pose ?? scene.startCamera, ms) ?? false;
+        return rigRef.current?.flyTo(pose ?? scene.startCamera, opts) ?? false;
       },
-      flyTo: (p, ms) => {
+      flyTo: (p, opts = {}) => {
         if (mode === 'orbit' && grid) return false;
-        if (ms <= 0) { setPose(p); return true; }
         const path = grid ? walkPath(grid, [cam.position.x, cam.position.z], [p.position[0], p.position[2]]) : undefined;
         if (path === null) return false;
-        const toPos = new THREE.Vector3(...p.position);
-        const toT = new THREE.Vector3(...(mode === 'orbit' ? scene.orbitCenter ?? p.target : p.target));
-        cam.getWorldDirection(tmp.d);
-        const fromT = orbitRef.current && mode === 'orbit' ? orbitRef.current.target.clone() : cam.position.clone().add(tmp.d);
-        flight.current = { t0: performance.now(), ms, fromPos: cam.position.clone(), toPos, fromQ: cam.quaternion.clone(), toQ: lookQuat(toPos, toT), fromT, toT, sample: path ? pathSampler(path) : undefined };
-        if (orbitRef.current) orbitRef.current.enabled = false;
-        invalidate();
-        return true;
+        const distance = path ? pathLength(path) : cam.position.distanceTo(new THREE.Vector3(...p.position));
+        const ms = reducedMotion() ? 0 : opts.ms ?? (opts.autoplay ? autoplayFlightMs(distance) : manualFlightMs(distance));
+        if (ms <= 0) { setPose(p); return 0; }
+        startFlight(p, ms, opts.autoplay ? autoplayEase : easeInOutCubic, path);
+        return ms;
       },
     };
     return () => { rigRef.current = null; };
@@ -266,8 +374,9 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
     const pts = new Map<number, { x: number; y: number }>();
     let pinch0 = 0;
     let fov0 = cam.fov;
-    const setFov = (f: number) => { cam.fov = THREE.MathUtils.clamp(f, 30, 90); cam.updateProjectionMatrix(); invalidate(); };
+    const setFov = (f: number) => { cam.fov = THREE.MathUtils.clamp(f, view.fovMinDeg, view.fovMaxDeg); cam.updateProjectionMatrix(); invalidate(); };
     const down = (e: PointerEvent) => {
+      inputCb.current();
       if (mode !== 'walk') return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -283,20 +392,20 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
         if (pinch0 > 0) setFov(fov0 * (pinch0 / d));
         return;
       }
-      flight.current = null;
-      yaw.current += (e.clientX - prev.x) * 0.004;
-      pitch.current = THREE.MathUtils.clamp(pitch.current + (e.clientY - prev.y) * 0.004, -1.4, 1.4);
-      cam.rotation.set(pitch.current, yaw.current, 0, 'YXZ');
+      if (flight.current) { flight.current = null; syncAngles(); }
+      yawT.current += (e.clientX - prev.x) * 0.004;
+      pitchT.current = THREE.MathUtils.clamp(pitchT.current + (e.clientY - prev.y) * 0.004, pitchMin, pitchMax);
       invalidate();
     };
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
-    const wheel = (e: WheelEvent) => { if (mode !== 'walk') return; e.preventDefault(); setFov(cam.fov + e.deltaY * 0.03); };
+    const wheel = (e: WheelEvent) => { inputCb.current(); if (mode !== 'walk') return; e.preventDefault(); setFov(cam.fov + e.deltaY * 0.03); };
     const kd = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       // Cmd/Ctrl/Alt shortcuts: macOS never sends the letter's keyup, so don't start walking.
       if (e.metaKey || e.ctrlKey || e.altKey) { keys.current = {}; return; }
       const k = e.key.toLowerCase();
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+        if (k !== 'shift') inputCb.current();
         keys.current[k] = true;
         if (k.startsWith('arrow')) e.preventDefault();
         invalidate();
@@ -326,7 +435,7 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
     };
-  }, [cam, gl, invalidate, mode]);
+  }, [cam, gl, invalidate, mode, pitchMax, pitchMin, syncAngles, view.fovMaxDeg, view.fovMinDeg]);
 
   useFrame((_, delta) => {
     // Cap the step at 0.25 s so a slow device still walks at real speed without jumping through walls.
@@ -336,7 +445,7 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
     const f = flight.current;
     if (f) {
       const t = Math.min(1, (performance.now() - f.t0) / f.ms);
-      const k = easeInOutCubic(t);
+      const k = f.ease(t);
       cam.position.lerpVectors(f.fromPos, f.toPos, k);
       if (f.sample) {
         const [x, z] = f.sample(k);
@@ -352,42 +461,72 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
       if (t >= 1) {
         flight.current = null;
         syncAngles();
-        orbitTarget.current = f.toT.toArray() as Vec3;
         if (orbitRef.current) { orbitRef.current.enabled = true; orbitRef.current.update(); }
       }
       moving = true;
     } else if (mode === 'walk') {
+      // Look: ease toward the drag target (time constant 50 ms; instant with reduced motion).
+      const dy = yawT.current - yaw.current;
+      const dp = pitchT.current - pitch.current;
+      if (Math.abs(dy) > 1e-4 || Math.abs(dp) > 1e-4) {
+        const a = reducedMotion() ? 1 : 1 - Math.exp(-dt / 0.05);
+        yaw.current += dy * a;
+        pitch.current += dp * a;
+        moving = true;
+      } else {
+        yaw.current = yawT.current;
+        pitch.current = pitchT.current;
+      }
+
+      // Move: speed builds over ~2 s of holding, then decays ~0.35 s after release.
       const k = keys.current;
       const joy = moveRef.current;
-      if (Math.abs(joy.x) > 0.01 || Math.abs(joy.y) > 0.01) moving = true;
       const fwd = (k['w'] || k['arrowup'] ? 1 : 0) - (k['s'] || k['arrowdown'] ? 1 : 0) - joy.y;
       const right = (k['d'] || k['arrowright'] ? 1 : 0) - (k['a'] || k['arrowleft'] ? 1 : 0) + joy.x;
+      const v = vel.current;
       if (Math.abs(fwd) > 0.01 || Math.abs(right) > 0.01) {
-        const s = (k['shift'] ? 2 : 1) * speed * dt;
+        heldFor.current += dt;
+        const ramp = 0.4 + 0.6 * THREE.MathUtils.smoothstep(heldFor.current, 0, 2);
+        const s = (k['shift'] ? 2 : 1) * speed * ramp;
         const sin = Math.sin(yaw.current);
         const cos = Math.cos(yaw.current);
         tmp.v.set(-sin * fwd + cos * right, 0, -cos * fwd - sin * right);
         if (tmp.v.lengthSq() > 1) tmp.v.normalize();
-        const x = cam.position.x + tmp.v.x * s;
-        const z = cam.position.z + tmp.v.z * s;
+        tmp.v.multiplyScalar(s);
+        v.lerp(tmp.v, 1 - Math.exp(-dt / 0.08));
+      } else {
+        heldFor.current = 0;
+        if (reducedMotion()) v.set(0, 0, 0);
+        else v.multiplyScalar(Math.exp(-dt / 0.09));
+        if (v.lengthSq() < 1e-4) v.set(0, 0, 0);
+      }
+      if (v.lengthSq() > 0) {
+        const x = cam.position.x + v.x * dt;
+        const z = cam.position.z + v.z * dt;
         if (!grid || walkSegmentIsClear(grid, [cam.position.x, cam.position.z], [x, z])) {
           cam.position.x = x;
           cam.position.z = z;
         } else if (walkSegmentIsClear(grid, [cam.position.x, cam.position.z], [x, cam.position.z])) {
           cam.position.x = x;
+          v.z = 0;
         } else if (walkSegmentIsClear(grid, [cam.position.x, cam.position.z], [cam.position.x, z])) {
           cam.position.z = z;
+          v.x = 0;
+        } else {
+          v.set(0, 0, 0);
         }
         clampToBounds(cam.position, scene.bounds);
-        cam.rotation.set(pitch.current, yaw.current, 0, 'YXZ');
         moving = true;
       }
+      if (moving) cam.rotation.set(pitch.current, yaw.current, 0, 'YXZ');
+      if (Math.abs(joy.x) > 0.01 || Math.abs(joy.y) > 0.01) moving = true;
     }
 
     // Keep the selected marker first, then fill remaining space nearest-first.
     cam.updateMatrixWorld();
     cam.getWorldDirection(tmp.d);
     if (ready) {
+      const hud = hudRef.current;
       const view = hotspots.map((h) => ({
         h, el: markerRefs.current.get(h.id),
         distance: tmp.v.set(...h.position).distanceTo(cam.position),
@@ -402,7 +541,7 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
         const y = ((1 - tmp.v.y) / 2) * size.height;
         const box = { left: x - el.offsetWidth / 2, right: x + el.offsetWidth / 2, top: y - el.offsetHeight, bottom: y };
         const overlap = shown.some((b) => box.left < b.right + 8 && box.right > b.left - 8 && box.top < b.bottom + 8 && box.bottom > b.top - 8);
-        const outside = box.left < 8 || box.right > size.width - 8 || box.top < 84 || box.bottom > size.height - 146;
+        const outside = box.left < 8 || box.right > size.width - 8 || box.top < hud.top || box.bottom > size.height - hud.bottom;
         const hidden = behind || occluded || overlap || outside;
         el.style.visibility = hidden ? 'hidden' : 'visible';
         if (hidden) continue;
@@ -412,29 +551,43 @@ function CameraRig({ scene, openingPose, mode, rigRef, moveRef, hotspots, active
       }
     }
 
-    const now = performance.now();
-    // Throttled while moving; always sent on the frame the camera comes to rest.
+    // Every frame the camera changed: the minimap cone follows without a React render.
     const lp = lastPose.current;
     const changed = Math.abs(lp.x - cam.position.x) > 1e-4 || Math.abs(lp.z - cam.position.z) > 1e-4 || Math.abs(lp.dx - tmp.d.x) > 1e-4 || Math.abs(lp.dz - tmp.d.z) > 1e-4;
-    if (changed && (!moving || now - lastPoseSent.current > 90)) {
-      lastPoseSent.current = now;
+    if (changed) {
       lastPose.current = { x: cam.position.x, z: cam.position.z, dx: tmp.d.x, dz: tmp.d.z };
-      onPose(cam.position.x, cam.position.z, tmp.d.x, tmp.d.z);
+      publish(poseBus, { ...lastPose.current });
     }
     if (moving) invalidate();
   });
 
   return mode === 'orbit' ? (
-    <VControls enableDamping={!reducedMotion()} target={orbitPivot} controlsRef={orbitRef} lockTarget
-      level={scene.kind === 'capture'} minDistance={scene.kind === 'capture' ? 0.3 : 0.15} maxDistance={scene.orbitRadius ?? Math.max(2, diag)} />
+    <VControls enableDamping={!reducedMotion()} dampingFactor={0.05} target={orbitPivot} controlsRef={orbitRef} lockTarget
+      minPolarAngle={THREE.MathUtils.degToRad(5)} maxPolarAngle={THREE.MathUtils.degToRad(80)}
+      minDistance={scene.kind === 'capture' ? 0.5 : 0.15} maxDistance={scene.orbitRadius ?? Math.max(2, diag)} />
   ) : null;
 }
 
 // ---------- overlay pieces ----------
 
-function Minimap({ sceneId, cam, activeId, expanded, onExpand, onClose, onPick }: {
+const CONE_SPREAD = 0.5;
+
+function conePath(align: PlanAlignment, vb: [number, number, number, number], p: CamPose) {
+  const [x0, y0, W, H] = vb;
+  const pt = worldToPlan(align, p.x, p.z);
+  const planHeading = headingOnPlan(align, p.dx, p.dz);
+  // The SVG is drawn in viewBox units, so convert the 0–1 plan heading into that aspect.
+  const heading = Math.atan2(Math.sin(planHeading) * H, Math.cos(planHeading) * W);
+  const r = W * 0.105;
+  const x = x0 + pt.x * W;
+  const y = y0 + pt.y * H;
+  const d = `M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + r * Math.cos(heading - CONE_SPREAD)).toFixed(2)} ${(y + r * Math.sin(heading - CONE_SPREAD)).toFixed(2)} A ${r} ${r} 0 0 1 ${(x + r * Math.cos(heading + CONE_SPREAD)).toFixed(2)} ${(y + r * Math.sin(heading + CONE_SPREAD)).toFixed(2)} Z`;
+  return { d, x, y, pt, heading };
+}
+
+function Minimap({ sceneId, poseBus, activeId, expanded, onExpand, onClose, onPick }: {
   sceneId: string;
-  cam: { x: number; z: number; dx: number; dz: number } | null;
+  poseBus: PoseBus;
   activeId: string | null;
   expanded: boolean;
   onExpand: () => void;
@@ -443,59 +596,81 @@ function Minimap({ sceneId, cam, activeId, expanded, onExpand, onClose, onPick }
 }) {
   const align = TOUR.floorplan.alignments[sceneId];
   const plan = planById(align?.planId);
-  if (!plan || !align) return null;
-  const [x0, y0, W, H] = parseViewBox(plan.viewBox)!;
-  const at = (x: number, z: number) => worldToPlan(align, x, z);
-  const camPt = cam ? at(cam.x, cam.z) : null;
-  const planHeading = cam ? headingOnPlan(align, cam.dx, cam.dz) : 0;
-  const heading = Math.atan2(Math.sin(planHeading) * H, Math.cos(planHeading) * W);
-  const cone = W * 0.105;
-  const spread = 0.5;
+  const gRef = useRef<SVGGElement | null>(null);
+  const coneRef = useRef<SVGPathElement | null>(null);
+  const dotRef = useRef<SVGCircleElement | null>(null);
+  const vb = plan ? parseViewBox(plan.viewBox) : null;
+
+  useEffect(() => {
+    if (!align || !vb) return;
+    const draw = (p: CamPose | null) => {
+      const g = gRef.current;
+      if (!g || !coneRef.current || !dotRef.current) return;
+      if (!p) { g.style.display = 'none'; return; }
+      const c = conePath(align, vb, p);
+      g.style.display = '';
+      coneRef.current.setAttribute('d', c.d);
+      dotRef.current.setAttribute('cx', c.x.toFixed(2));
+      dotRef.current.setAttribute('cy', c.y.toFixed(2));
+      g.dataset.x = c.pt.x.toFixed(4);
+      g.dataset.y = c.pt.y.toFixed(4);
+      g.dataset.heading = c.heading.toFixed(3);
+    };
+    draw(poseBus.last);
+    poseBus.listeners.add(draw);
+    return () => { poseBus.listeners.delete(draw); };
+    // vb is derived from plan.viewBox
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [align, plan?.viewBox, poseBus]);
+
+  if (!plan || !align || !vb) return null;
+  const [x0, y0, W, H] = vb;
   const pois = plan.pois.flatMap((poi) => {
     const stop = TOUR.hotspots.find((h) => h.id === poi.view3d?.hotspotId && h.sceneId === sceneId);
     return stop && poi.x !== null && poi.y !== null ? [{ poi, stop, x: (poi.x - x0) / W, y: (poi.y - y0) / H }] : [];
   });
+  const stopForRoom = new Map(pois.flatMap(({ poi, stop }) => (poi.roomId ? [[poi.roomId, stop] as const] : [])));
   const selectedRoom = pois.find(({ stop }) => stop.id === activeId)?.poi.roomId;
+  const iconBtn = 'grid h-9 w-9 place-items-center rounded-full text-[#1F2A37] hover:bg-[#F1ECE0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B45309] max-md:h-11 max-md:w-11';
 
   return (
-    <div className={expanded ? 'w-full max-w-[min(640px,72dvh)]' : 'w-full'}>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <p className="truncate px-2 text-[0.75rem] font-medium text-white/85">{plan.title} · Plan</p>
-        <div className="flex gap-1">
+    <div className="w-full">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <p className="truncate px-1.5 text-[0.75rem] font-semibold text-[#1F2A37]">{plan.title} · floor plan</p>
+        <div className="flex gap-0.5">
           {!expanded && (
-            <button type="button" onClick={onExpand} aria-label="Expand floor plan" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20">
+            <button type="button" onClick={onExpand} aria-label="Expand floor plan" className={iconBtn}>
               <Expand className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
-          <button type="button" onClick={onClose} aria-label={expanded ? 'Close expanded floor plan' : 'Close floor plan'} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20">
+          <button type="button" onClick={onClose} aria-label={expanded ? 'Close expanded floor plan' : 'Close floor plan'} className={iconBtn}>
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
       <div className="relative">
-        <svg viewBox={plan.viewBox} className="block w-full rounded-[10px] bg-[#f5f0e7]" role="img" aria-label="Floor-plan minimap" data-testid="minimap">
-          {plan.rooms.map((room) => (
-            <path key={room.id} d={room.d} fill={room.id === selectedRoom ? '#f9dfad' : '#fffdf8'} />
-          ))}
-          {plan.walls.map(({ d }, i) => (<path key={i} d={d} fill="none" stroke="#526071" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />))}
-          {camPt && (() => {
-            const x = x0 + camPt.x * W;
-            const y = y0 + camPt.y * H;
+        <svg viewBox={plan.viewBox} className="block w-full rounded-[12px] bg-[#F1ECE0]" role="img" aria-label="Floor-plan minimap" data-testid="minimap">
+          {plan.rooms.map((room) => {
+            const stop = stopForRoom.get(room.id);
             return (
-              <g data-testid="minimap-camera" data-x={camPt.x.toFixed(4)} data-y={camPt.y.toFixed(4)} data-heading={heading.toFixed(3)}>
-                <path d={`M ${x} ${y} L ${x + cone * Math.cos(heading - spread)} ${y + cone * Math.sin(heading - spread)} A ${cone} ${cone} 0 0 1 ${x + cone * Math.cos(heading + spread)} ${y + cone * Math.sin(heading + spread)} Z`}
-                  fill="#425c74" fillOpacity="0.28" stroke="#425c74" strokeWidth="1.4" />
-                <circle cx={x} cy={y} r={W * 0.015} fill="#314a61" stroke="#fff" strokeWidth="1.6" />
-              </g>
+              <path key={room.id} d={room.d} fill={room.id === selectedRoom ? '#FBEBD0' : '#FFFDF8'}
+                className={stop ? 'cursor-pointer hover:fill-[#FBF3E3]' : undefined}
+                data-room={room.id}
+                onClick={stop ? () => onPick(stop) : undefined} />
             );
-          })()}
+          })}
+          {plan.walls.map(({ d }, i) => (<path key={i} d={d} fill="none" stroke="#3B4656" strokeWidth="1.4" vectorEffect="non-scaling-stroke" pointerEvents="none" />))}
+          <g ref={gRef} data-testid="minimap-camera" pointerEvents="none" style={{ display: 'none' }}>
+            <path ref={coneRef} fill="#D97706" fillOpacity="0.22" stroke="#B45309" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+            <circle ref={dotRef} r={W * 0.015} fill="#B45309" stroke="#FFFDF8" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+          </g>
         </svg>
         {pois.map(({ poi, stop, x, y }) => (
           <button key={stop.id} type="button" aria-label={`Go to ${poi.label}`} aria-pressed={stop.id === activeId} title={poi.label}
             data-testid={`minimap-hotspot-${stop.id}`} onClick={() => onPick(stop)}
             style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
-            className="absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-slate-900">
-            <span className={`h-3.5 w-3.5 rounded-full border-2 border-white shadow ${stop.id === activeId ? 'bg-amber-600 ring-2 ring-amber-400/65' : 'bg-slate-600'}`} />
+            className="absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B45309]">
+            <span className={`h-3 w-3 rounded-full border-2 border-[#FFFDF8] ${stop.id === activeId ? 'bg-[#B45309]' : 'bg-[#4B5563]'}`} />
           </button>
         ))}
       </div>
@@ -519,20 +694,27 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   closeLabel?: string;
 }) {
   const phone = useMemo(isPhone, []);
+  /** Wide enough for the info card and the minimap to share the right side. */
+  const wide = useMedia('(min-width: 1408px)');
   const glOk = useMemo(webgl2Ok, []);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const rigRef = useRef<Rig | null>(null);
   const moveRef = useRef({ x: 0, y: 0 });
   const markerRefs = useRef(new Map<string, HTMLElement>());
+  const hudRef = useRef({ top: 72, bottom: 200 });
+  const poseBus = useMemo<PoseBus>(() => ({ last: null, listeners: new Set() }), []);
+  const introRef = useRef(!initialPose);
   const sceneSwitch = useRef<number | undefined>();
   const openedAt = useRef(performance.now());
   const stripRef = useRef<HTMLDivElement | null>(null);
+  const lastFlightMs = useRef(0);
 
   const [sceneId, setSceneId] = useState(initialSceneId);
   const scene = sceneById(sceneId) ?? TOUR.scenes[0];
   const lowPower = phone || saveDataOn() || navigator.hardwareConcurrency <= 4 ||
     ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
-  const [quality, setQuality] = useState<Quality>(lowPower ? 'fast' : 'sharp');
+  const [quality, setQuality] = useState<Quality>(saveDataOn() ? 'fast' : 'auto');
+  const [qualityOpen, setQualityOpen] = useState(false);
   const [splatMode, setSplatMode] = useState<'raw' | 'smoothed'>(() => {
     const q = new URLSearchParams(window.location.search).get('splat');
     return q === 'raw' || q === 'smoothed' ? q : scene.smoothedUrl ? 'smoothed' : 'raw';
@@ -554,9 +736,12 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const [savedPose, setSavedPose] = useState<{ id: string; pose: Pose }>();
   useEffect(() => () => window.clearTimeout(sceneSwitch.current), []);
   const [cardOpen, setCardOpen] = useState(false);
+  const [stripOpen, setStripOpen] = useState(!phone);
   const [fade, setFade] = useState(false);
   const [mapOpen, setMapOpen] = useState(!phone);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [autoplay, setAutoplay] = useState(() => TOUR.autoplay.enabled);
+  const [hintVisible, setHintVisible] = useState(true);
   const mapModalRef = useRef<HTMLDivElement | null>(null);
   // Expanded plan is a modal: focus goes in, Tab stays in, focus returns to the viewer on close.
   useEffect(() => {
@@ -576,8 +761,10 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); rootRef.current?.focus(); };
   }, [mapExpanded]);
-  const [cam, setCam] = useState<{ x: number; z: number; dx: number; dz: number } | null>(null);
+  const fsApi = useMemo(fullscreenSupported, []);
   const [isFull, setIsFull] = useState(false);
+  /** CSS full-viewport mode where the Fullscreen API is missing (iPhone Safari) and the viewer is an inset modal. */
+  const [cssFull, setCssFull] = useState(false);
   const [showModel, setShowModel] = useState(false);
   const [posterBroken, setPosterBroken] = useState(false);
   const joyRef = useRef<HTMLDivElement | null>(null);
@@ -593,35 +780,39 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const pack = PACKS[roomNumber];
   const posterUrl = localMedia(openingStop(scene)?.thumbnail ?? scene.poster) ?? (pack ? `${SUITE_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined);
   const glbUrl = pack?.glbFile ? `${SUITE_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
+  const unit = UNIT_DETAILS.units[scene.id];
 
   let url = '';
   let urlError = '';
   try { url = resolveSplatUrl(splatMode === 'smoothed' && scene.smoothedUrl ? scene.smoothedUrl : scene.url, SUITE_BASE); } catch (e) { urlError = (e as Error).message; }
-  const lodScale = quality === 'fast' ? 0.52 : phone ? 0.72 : 1;
+  const lodScale = quality === 'fast' ? 0.52 : quality === 'sharp' ? (phone ? 0.85 : 1) : lowPower ? 0.72 : 1;
   const budget = quality === 'fast' ? (phone ? 180_000 : 350_000) : phone ? 320_000 : undefined;
-  const dpr: number | [number, number] = quality === 'fast' ? (phone ? 0.85 : 1) : phone ? [1, 1.5] : [1, 2];
+  const deviceDpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  const governor = useMemo<DprGovernorOptions>(() => ({ ...(phone ? MOBILE_GOVERNOR : DESKTOP_GOVERNOR), max: Math.min(2, Math.max(0.75, deviceDpr)) }), [deviceDpr, phone]);
+  const autoDpr = useMemo(() => startDpr(deviceDpr, governor), [deviceDpr, governor]);
+  const dpr = quality === 'fast' ? (phone ? 0.85 : 1) : quality === 'sharp' ? Math.min(deviceDpr, phone ? 1.5 : 2) : autoDpr;
+  const qualityLabel = quality === 'auto' ? 'Auto' : quality === 'sharp' ? 'Sharp' : 'Fast';
 
-  // Lock page scroll; Esc closes the card first, then the viewer.
+  // Lock page scroll.
   useEffect(() => {
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     return () => { document.documentElement.style.overflow = prev; };
   }, []);
+  // Esc closes the innermost layer first, then the viewer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (mapExpanded) setMapExpanded(false);
+      if (qualityOpen) setQualityOpen(false);
+      else if (mapExpanded) setMapExpanded(false);
       else if (cardOpen) setCardOpen(false);
-      else if (!document.fullscreenElement) onClose();
+      else if (cssFull) setCssFull(false);
+      else if (!fullscreenElement()) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cardOpen, mapExpanded, onClose]);
-  useEffect(() => {
-    const onFs = () => setIsFull(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
-  }, []);
+  }, [cardOpen, cssFull, mapExpanded, onClose, qualityOpen]);
+  useEffect(() => onFullscreenChange(() => setIsFull(Boolean(fullscreenElement()))), []);
 
   // Scene changes (deep link, hotspot in another room, strip).
   useEffect(() => {
@@ -631,23 +822,29 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     setShowModel(false);
     setPosterBroken(false);
     setFirstFrameMs(undefined);
-    setCam(null);
+    publish(poseBus, null);
     // Gate every scene that needs it, not just the first one opened.
     setPhase(gated ? 'gate' : 'loading');
     if (gated) setFade(false);
+  }, [gated, poseBus, scene.id]);
 
-  }, [gated, scene.id]);
-
-  // 30 s timeout while loading.
   // One 30 s budget for loading + preparing (it doesn't restart at "Preparing…").
   const loadingActive = phase === 'loading' || phase === 'preparing';
   useEffect(() => {
     if (!loadingActive) return;
     const id = window.setTimeout(() => { setError('Loading timed out after 30 seconds.'); setPhase('error'); }, LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(id);
-  }, [loadingActive, attempt, scene.id, quality]);
+  }, [loadingActive, attempt, scene.id, splatMode]);
 
   useEffect(() => { if (urlError) { setError(urlError); setPhase('error'); } }, [urlError]);
+
+  // The walk hint shows for a few seconds after the scan appears, then gets out of the way.
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    setHintVisible(true);
+    const id = window.setTimeout(() => setHintVisible(false), 6000);
+    return () => window.clearTimeout(id);
+  }, [phase]);
 
   const writeRoute = useCallback((id: string, stopId?: string) => {
     if (hashSync) history.replaceState(null, '', `#/tour/${id}${stopId ? `/${stopId}` : ''}`);
@@ -657,9 +854,10 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     window.clearTimeout(sceneSwitch.current);
     setFade(true);
     setCardOpen(false);
+    setAutoplay(false);
     const switchScene = () => {
       openedAt.current = performance.now();
-      setCam(null);
+      publish(poseBus, null);
       setPhase(phone || next.sizeMB > 30 || saveDataOn() ? 'gate' : 'loading');
       setMode(sceneMode(next));
       setOpeningPose(stop?.cameraPose ?? next.startCamera);
@@ -669,45 +867,68 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     };
     if (reducedMotion()) switchScene();
     else sceneSwitch.current = window.setTimeout(switchScene, FADE_MS);
-  }, [phone, writeRoute]);
+  }, [phone, poseBus, writeRoute]);
 
   // Move focus into the dialog on open (the page behind is inert).
   useEffect(() => { rootRef.current?.focus(); }, []);
-  const onPose = useCallback((x: number, z: number, dx: number, dz: number) => setCam({ x, z, dx, dz }), []);
 
-  const moveToPose = useCallback((pose: Pose, reset = false) => {
+  /** Flies (or cuts) to a pose. Returns the flight length in ms. */
+  const moveToPose = useCallback((pose: Pose, opts: FlyOptions & { reset?: boolean } = {}) => {
     window.clearTimeout(sceneSwitch.current);
     const rig = rigRef.current;
-    const ms = reducedMotion() ? 0 : FLIGHT_MS;
-    if (rig && (reset ? rig.reset(ms, pose) : rig.flyTo(pose, ms))) {
+    const ms = rig ? (opts.reset ? rig.reset(pose, opts) : rig.flyTo(pose, opts)) : false;
+    if (ms !== false) {
       setFade(false);
-      return;
+      return ms;
     }
     const jump = () => {
       setMode(sceneMode(scene));
-      if (reset) rigRef.current?.reset(0, pose);
+      if (opts.reset) rigRef.current?.reset(pose, { ms: 0 });
       rigRef.current?.setPose(pose);
       setOpeningPose(pose);
       setFade(false);
     };
-    if (phase !== 'ready' || reducedMotion()) jump();
-    else { setFade(true); sceneSwitch.current = window.setTimeout(jump, FADE_MS); }
+    if (phase !== 'ready' || reducedMotion()) { jump(); return 0; }
+    setFade(true);
+    sceneSwitch.current = window.setTimeout(jump, FADE_MS);
+    return FADE_MS * 2;
   }, [phase, scene]);
 
-  const goTo = useCallback((h: TourHotspot) => {
+  /** Opening a panel on a small screen closes the ones it would cover. */
+  const openCard = useCallback(() => {
+    setCardOpen(true);
+    if (!wide) setMapOpen(false);
+    if (phone) { setStripOpen(false); setQualityOpen(false); }
+  }, [phone, wide]);
+  const toggleMap = () => setMapOpen((v) => {
+    if (!v) {
+      if (!wide) setCardOpen(false);
+      if (phone) { setStripOpen(false); setQualityOpen(false); }
+    }
+    return !v;
+  });
+  const toggleStrip = () => setStripOpen((v) => {
+    if (!v && phone) { setCardOpen(false); setMapOpen(false); setQualityOpen(false); }
+    return !v;
+  });
+
+  type GoSource = 'strip' | 'marker' | 'map' | 'step' | 'autoplay' | 'hash';
+  const goTo = useCallback((h: TourHotspot, source: GoSource = 'strip') => {
+    if (source !== 'autoplay') setAutoplay(false);
     if (h.sceneId !== scene.id) {
       const next = sceneById(h.sceneId);
       if (next) openScene(next, h);
       return;
     }
     setActiveId(h.id);
-    // Keep the scan visible while stepping. Stop details are opt-in.
-    setCardOpen(false);
-    if (phone) setMapOpen(false);
+    // Tapping the place itself opens its details; stepping keeps the card as it was.
+    if (source === 'marker') openCard();
+    if (phone && source === 'map') setMapOpen(false);
     onStopChange?.(h);
     writeRoute(scene.id, h.id);
-    moveToPose(h.cameraPose);
-  }, [moveToPose, onStopChange, openScene, phone, scene.id, writeRoute]);
+    const fixed = h.transitionMs;
+    lastFlightMs.current = moveToPose(h.cameraPose, { autoplay: source === 'autoplay', ms: source === 'autoplay' ? undefined : fixed });
+  }, [moveToPose, onStopChange, openCard, openScene, phone, scene.id, writeRoute]);
 
   useEffect(() => {
     if (!hashSync) return;
@@ -717,23 +938,39 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       if (!next) return;
       const stop = openingStop(next, m?.[2]);
       if (next.id !== scene.id) openScene(next, stop);
-      else if (stop && stop.id !== activeId) goTo(stop);
+      else if (stop && stop.id !== activeId) goTo(stop, 'hash');
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, [activeId, goTo, hashSync, openScene, scene.id]);
 
-  const step = (dir: 1 | -1) => {
-    if (!strip.length) return;
+  const nextStop = useCallback((dir: 1 | -1) => {
+    if (!strip.length) return undefined;
     const i = strip.findIndex((h) => h.id === activeId);
-    goTo(strip[(i === -1 ? (dir > 0 ? 0 : strip.length - 1) : (i + dir + strip.length) % strip.length)]);
+    return strip[(i === -1 ? (dir > 0 ? 0 : strip.length - 1) : (i + dir + strip.length) % strip.length)];
+  }, [activeId, strip]);
+  const step = (dir: 1 | -1) => { const h = nextStop(dir); if (h) goTo(h, 'step'); };
+
+  // Autoplay: next stop in guidedStops order once the flight has landed and the dwell has passed.
+  // The active card follows along because every step goes through goTo.
+  useEffect(() => {
+    if (!autoplay || phase !== 'ready' || strip.length < 2) return;
+    const id = window.setTimeout(() => { const h = nextStop(1); if (h) goTo(h, 'autoplay'); }, lastFlightMs.current + TOUR.autoplay.dwellMs);
+    return () => window.clearTimeout(id);
+  }, [activeId, autoplay, goTo, nextStop, phase, strip.length]);
+  const toggleAutoplay = () => {
+    if (autoplay) { setAutoplay(false); return; }
+    setAutoplay(true);
+    const h = nextStop(1);
+    if (h) goTo(h, 'autoplay');
   };
+  const stopAutoplay = useCallback(() => setAutoplay(false), []);
 
   useEffect(() => {
     if (!activeId) return;
     const el = stripRef.current?.querySelector<HTMLElement>(`[data-stop="${activeId}"]`);
     el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
-  }, [activeId]);
+  }, [activeId, stripOpen]);
 
   const reload = (keepPose: boolean) => {
     openedAt.current = performance.now();
@@ -755,13 +992,19 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   }, [scene.id, scene.roomKey]);
 
   const toggleFull = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await rootRef.current?.requestFullscreen();
-    } catch { /* not allowed here */ }
+    if (fsApi) {
+      if (fullscreenElement()) await exitFullscreen();
+      else if (rootRef.current) await enterFullscreen(rootRef.current);
+    } else {
+      setCssFull((v) => !v);
+    }
   };
+  // Without the API, only the inset modal has anything to grow into.
+  const showFullButton = fsApi || variant === 'modal';
+  const fullOn = fsApi ? isFull : cssFull;
 
   const joyDown = (e: React.PointerEvent) => {
+    stopAutoplay();
     joyPointer.current = e.pointerId;
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     joyMove(e);
@@ -786,7 +1029,9 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   };
 
   const failed = !glOk || phase === 'error';
-  const joyVisible = !failed && phase === 'ready' && mode === 'walk' && phone;
+  const ready = !failed && phase === 'ready';
+  const phoneSheetOpen = phone && (cardOpen || mapOpen || stripOpen || qualityOpen);
+  const joyVisible = ready && mode === 'walk' && phone && !phoneSheetOpen;
   useEffect(() => {
     if (joyVisible) return;
     joyPointer.current = null;
@@ -794,37 +1039,106 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     setKnob({ x: 0, y: 0 });
   }, [joyVisible]);
   const loadingVisible = !failed && phase !== 'ready';
-  const btn = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/55 px-3 text-[0.8125rem] font-medium text-white backdrop-blur hover:bg-black/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400';
   const totalBytes = bytes.total || activeSizeMB * 1_000_000;
   const progressPct = phase === 'preparing' || phase === 'ready' ? 100 : Math.min(100, Math.round(bytes.loaded / totalBytes * 100));
   const badge = scene.splatKind === 'pointcloud'
     ? (splatMode === 'smoothed' ? 'Point-cloud scan (smoothed)' : 'Point-cloud scan (raw)')
     : scanBadge(scene.kind);
 
+  // Layout (px). Bar: 20 from the bottom; strip sits 5 above it; desktop minimap
+  // 76 from the bottom when the window is wide enough to keep it clear of the strip.
+  const BAR_H = phone ? 56 : 50;
+  const BAR_BOTTOM = 20;
+  const STRIP_H = phone ? 81 : 102;
+  const aboveBar = BAR_BOTTOM + BAR_H + 8;
+  const aboveStrip = BAR_BOTTOM + BAR_H + 5 + STRIP_H + 10;
+  const stripVisible = stripOpen && strip.length > 0 && !failed;
+  const mapBottom = wide ? 76 : stripVisible ? aboveStrip : aboveBar;
+  const MAP_W = 340;
+  const CARD_W = 360;
+  const rightPanel = !phone && (cardOpen && active ? CARD_W : mapOpen && hasMap && !mapExpanded ? MAP_W : 0);
+  hudRef.current = { top: 72, bottom: phone ? aboveBar : stripVisible ? aboveStrip : aboveBar };
+
+  const glyph = 'h-[18px] w-[18px]';
+  const barBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#F7F3EA]/80 hover:bg-white/10 hover:text-[#F7F3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D97706] max-md:h-11 max-md:w-11';
+  const barOn = 'bg-[#FBEBD0] text-[#92400E] hover:bg-[#FBEBD0] hover:text-[#92400E]';
+  const topBtn = 'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1F2A37]/90 text-[#F7F3EA] hover:bg-[#1F2A37] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D97706] max-md:h-11 max-md:w-11';
+  const pillBtn = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#1F2A37]/90 px-4 text-[0.8125rem] font-medium text-[#F7F3EA] hover:bg-[#1F2A37] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D97706]';
+  const motion = (ms: number) => ({ transitionDuration: `${reducedMotion() ? 0 : ms}ms`, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+
+  const qualityMenu = (
+    <div className="w-[17rem] rounded-[16px] bg-[#FFFDF8] p-3 text-[#1F2A37] shadow-[0_12px_32px_rgba(31,42,55,0.28)]" role="dialog" aria-label="Render quality" data-testid="quality-menu">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[0.8125rem] font-semibold">Auto</p>
+          <p className="text-[0.6875rem] text-[#6B7280]">Adjusts sharpness to keep motion smooth</p>
+        </div>
+        <button type="button" role="switch" aria-checked={quality === 'auto'} aria-label="Auto quality"
+          onClick={() => setQuality((q) => (q === 'auto' ? (lowPower ? 'fast' : 'sharp') : 'auto'))}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B45309] ${quality === 'auto' ? 'bg-[#B45309]' : 'bg-[#D8CFBA]'}`}>
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${quality === 'auto' ? 'translate-x-6' : 'translate-x-1'}`} style={motion(140)} />
+        </button>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-[#F1ECE0] p-1" role="radiogroup" aria-label="Fixed quality">
+        {(['fast', 'sharp'] as const).map((q) => (
+          <button key={q} type="button" role="radio" aria-checked={quality === q} onClick={() => setQuality(q)}
+            className={`min-h-9 rounded-full text-[0.8125rem] font-medium capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B45309] max-md:min-h-11 ${quality === q ? 'bg-[#1F2A37] text-[#F7F3EA]' : 'text-[#4B5563] hover:text-[#1F2A37]'}`}>
+            {q === 'fast' ? 'Fast' : 'Sharp'}
+          </button>
+        ))}
+      </div>
+      {scene.smoothedUrl && (
+        <div className="mt-3">
+          <p className="mb-1 text-[0.6875rem] font-medium text-[#6B7280]">Scan version</p>
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F1ECE0] p-1" role="group" aria-label="Scan version">
+            {(['raw', 'smoothed'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={splatMode === m} onClick={() => {
+                if (m === splatMode) return;
+                if (rigRef.current) setOpeningPose(rigRef.current.pose());
+                openedAt.current = performance.now();
+                setFirstFrameMs(undefined);
+                setSplatMode(m);
+                setPhase((p) => p === 'gate' ? p : 'loading');
+              }} className={`min-h-9 rounded-full text-[0.8125rem] font-medium capitalize max-md:min-h-11 ${splatMode === m ? 'bg-[#1F2A37] text-[#F7F3EA]' : 'text-[#4B5563] hover:text-[#1F2A37]'}`}>
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button type="button" aria-pressed={flipped} onClick={() => setFlipped((v) => { writeFlip(scene.id, !v); return !v; })} data-testid="tour-flip"
+        className={`mt-3 flex min-h-11 w-full items-center justify-between rounded-[12px] px-2 text-[0.8125rem] hover:bg-[#F1ECE0] ${flipped ? 'text-[#92400E]' : ''}`}>
+        Flip upside-down <span className="text-[0.75rem] text-[#6B7280]">{flipped ? 'On' : 'Off'}</span>
+      </button>
+    </div>
+  );
+
   return (
     <>
-    {variant === 'modal' && (
+    {variant === 'modal' && !cssFull && (
       <div className="fixed inset-0 z-[99] hidden bg-[rgb(31_42_55/0.55)] lg:block" onClick={onClose} aria-hidden="true" data-testid="tour-backdrop" />
     )}
     <div
       ref={rootRef}
-      className={`fixed inset-0 z-[100] h-[100dvh] w-screen overflow-hidden bg-[#1f2a37] text-white ${variant === 'modal' ? 'lg:left-[4vw] lg:top-[5vh] lg:h-[90vh] lg:w-[92vw] lg:rounded-[20px] lg:shadow-[0_24px_64px_rgba(31,42,55,0.35)]' : ''}`}
+      className={`fixed inset-0 z-[100] h-[100dvh] w-screen overflow-hidden bg-[#1f2a37] text-[#F7F3EA] ${variant === 'modal' && !cssFull ? 'lg:left-[4vw] lg:top-[5vh] lg:h-[90vh] lg:w-[92vw] lg:rounded-[20px] lg:shadow-[0_24px_64px_rgba(31,42,55,0.35)]' : ''}`}
       data-variant={variant}
+      data-css-fullscreen={cssFull || undefined}
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
       aria-label={`Tour: ${scene.title}`}
       data-testid="tour-viewer"
       data-first-frame-ms={firstFrameMs}
+      data-phase={phase}
     >
-      {/* 3D canvas */}
+      {/* 3D canvas. Quality changes never remount it (no second download). */}
       {!failed && phase !== 'gate' && (
-        <CanvasBoundary key={`${scene.id}:${attempt}:${quality}:${splatMode}`} onError={(m) => { setError(m); setPhase('error'); }}>
+        <CanvasBoundary key={`${scene.id}:${attempt}:${splatMode}`} onError={(m) => { setError(m); setPhase('error'); }}>
           <Canvas
-            key={`${scene.id}:${attempt}:${quality}:${splatMode}`}
+            key={`${scene.id}:${attempt}:${splatMode}`}
             frameloop="demand"
             dpr={dpr}
-            gl={{ antialias: true, alpha: false, powerPreference: lowPower ? 'default' : 'high-performance' }}
+            gl={{ antialias: !lowPower, alpha: false, powerPreference: lowPower ? 'default' : 'high-performance' }}
             camera={{ fov: scene.startCamera.fov, near: 0.05, far: 500, position: scene.startCamera.position }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
             onCreated={({ gl }) => {
@@ -833,13 +1147,14 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
               canvasEl.addEventListener('webglcontextlost', (e) => {
                 e.preventDefault();
                 // R3F calls forceContextLoss() when a canvas unmounts (scene switch, Retry,
-                // quality change). That loss belongs to the old canvas, not the new scene.
+                // version change). That loss belongs to the old canvas, not the new scene.
                 if (!canvasEl.isConnected) return;
                 setError((prev) => prev || 'The graphics context was lost.');
                 setPhase('error');
               });
             }}
           >
+            {quality === 'auto' && <AdaptiveDpr initial={autoDpr} opts={governor} />}
             <SplatLayer
               scene={scene}
               url={url}
@@ -851,14 +1166,15 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
               onLoaded={onLoaded}
               onError={(m) => { setError(m); setPhase('error'); }}
             />
-            <CameraRig scene={scene} openingPose={openingPose} mode={mode} rigRef={rigRef} moveRef={moveRef}
-              hotspots={scene.kind === 'capture' ? sceneHotspots : []} activeId={activeId} ready={phase === 'ready'} markerRefs={markerRefs} onPose={onPose} />
+            <CameraRig scene={scene} openingPose={openingPose} introRef={introRef} mode={mode} rigRef={rigRef} moveRef={moveRef}
+              hotspots={scene.kind === 'capture' ? sceneHotspots : []} activeId={activeId} ready={phase === 'ready'} markerRefs={markerRefs}
+              hudRef={hudRef} poseBus={poseBus} onUserInput={stopAutoplay} />
           </Canvas>
         </CanvasBoundary>
       )}
 
       {/* 3D hotspot markers (positioned every frame by CameraRig) */}
-      {!failed && phase === 'ready' && scene.kind === 'capture' && (
+      {ready && scene.kind === 'capture' && (
         <div className="pointer-events-none absolute inset-0 isolate z-[10]">
           {sceneHotspots.map((h) => {
             const Icon = ICONS[h.icon];
@@ -868,14 +1184,15 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
                 key={h.id}
                 ref={(el) => { if (el) markerRefs.current.set(h.id, el); else markerRefs.current.delete(h.id); }}
                 type="button"
-                onClick={() => goTo(h)}
+                onClick={() => goTo(h, 'marker')}
                 aria-pressed={on}
+                aria-label={`${shortTitle(h.title)}: go here and show details`}
                 data-testid={`hotspot-${h.id}`}
                 style={{ visibility: 'hidden', position: 'absolute', left: 0, top: 0 }}
-                className="pointer-events-auto flex flex-col items-center gap-1"
+                className="pointer-events-auto flex flex-col items-center gap-1 focus-visible:outline-none [&:focus-visible>span:last-child]:outline [&:focus-visible>span:last-child]:outline-2 [&:focus-visible>span:last-child]:outline-[#D97706]"
               >
-                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[0.75rem] font-semibold shadow-lg ${on ? 'bg-[#f3d8a4] text-[#302918]' : 'bg-[#1f2a37]/85 text-white'}`}>{h.title}</span>
-                <span className={`grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg ${on ? 'border-amber-300 bg-amber-500 text-black' : 'border-white bg-black/70 text-white'}`}>
+                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ${on ? 'bg-[#FBEBD0] text-[#92400E]' : 'bg-[#1F2A37]/90 text-[#F7F3EA]'}`}>{shortTitle(h.title)}</span>
+                <span className={`grid h-11 w-11 place-items-center rounded-full border-2 ${on ? 'border-[#FBEBD0] bg-[#B45309] text-white' : 'border-[#F7F3EA] bg-[#1F2A37]/85 text-[#F7F3EA]'}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
               </button>
@@ -889,56 +1206,57 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
 
       {/* Fallback: never a blank screen */}
       {failed && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto bg-[#1f2a37] px-4 pb-36 pt-20" data-testid="tour-fallback">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto bg-[#1f2a37] px-4 pb-24 pt-20" data-testid="tour-fallback">
           <div className="w-full max-w-[920px] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-amber-500/50 bg-amber-500/10 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#D97706]/50 bg-[#D97706]/10 px-4 py-3">
               <div>
                 <p className="text-[0.9375rem] font-semibold">3D view is unavailable</p>
-                <p className="text-[0.8125rem] text-white/65">{glOk ? error || 'The scan file did not load.' : 'This browser has no WebGL2.'}</p>
+                <p className="text-[0.8125rem] text-[#F7F3EA]/70">{glOk ? error || 'The scan file did not load.' : 'This browser has no WebGL2.'}</p>
               </div>
               <div className="flex gap-2">
                 {glbUrl && glOk && (
-                  <button type="button" className={btn} onClick={() => setShowModel((v) => !v)}>{showModel ? 'Show cutaway image' : 'Open 3D model'}</button>
+                  <button type="button" className={pillBtn} onClick={() => setShowModel((v) => !v)}>{showModel ? 'Show cutaway image' : 'Open 3D model'}</button>
                 )}
-                <button type="button" className={`${btn} border border-amber-500/60`} onClick={() => reload(false)} data-testid="tour-retry">
+                <button type="button" className={`${pillBtn} border border-[#D97706]/60`} onClick={() => reload(false)} data-testid="tour-retry">
                   <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry
                 </button>
               </div>
             </div>
             {showModel && glbUrl ? (
-              <SafeBoundary fallback={<p className="rounded-[12px] bg-white/5 p-6 text-center text-white/70">The 3D model couldn’t load either. Check the connection and press Retry.</p>}>
-                <Suspense fallback={<p className="text-white/60">Opening 3D model…</p>}><GlbViewer url={glbUrl} posterUrl={posterUrl} roomLabel={scene.title} /></Suspense>
+              <SafeBoundary fallback={<p className="rounded-[12px] bg-white/5 p-6 text-center text-[#F7F3EA]/70">The 3D model couldn’t load either. Check the connection and press Retry.</p>}>
+                <Suspense fallback={<p className="text-[#F7F3EA]/60">Opening 3D model…</p>}><GlbViewer url={glbUrl} posterUrl={posterUrl} roomLabel={scene.title} /></Suspense>
               </SafeBoundary>
             ) : posterUrl && !posterBroken ? (
               <img src={posterUrl} alt={`Preview of ${scene.title}`} onError={() => setPosterBroken(true)} className="max-h-[58dvh] w-full rounded-[12px] object-contain" />
             ) : (
-              <p className="rounded-[12px] bg-white/5 p-6 text-center text-white/70">No preview image exists for this room yet.</p>
+              <p className="rounded-[12px] bg-white/5 p-6 text-center text-[#F7F3EA]/70">No preview image exists for this room yet.</p>
             )}
           </div>
         </div>
       )}
 
-      {/* Keep the poster mounted through the first sorted frame, then fade it away. */}
+      {/* Loader: kept through the first sorted frame, then a short fade. */}
       {!failed && (
-        <div className={`absolute inset-0 z-[14] grid place-items-center bg-[#1f2a37] px-6 text-center motion-safe:transition-opacity motion-safe:duration-300 ${loadingVisible ? '' : 'pointer-events-none opacity-0'}`}
+        <div className={`absolute inset-0 z-[14] grid place-items-center bg-[#1f2a37] px-6 text-center transition-opacity ${loadingVisible ? '' : 'pointer-events-none opacity-0'}`}
+          style={{ transitionDuration: `${reducedMotion() ? 0 : LOADER_FADE_MS}ms` }}
           role={loadingVisible ? 'status' : undefined} aria-hidden={!loadingVisible} data-testid={loadingVisible ? 'tour-loader' : undefined}>
           {posterUrl && <img src={posterUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />}
           {loadingVisible && (
             <div className="relative max-w-xs space-y-3">
-              <p className="text-xs font-medium tracking-wide text-[#f3d8a4]">Victory Village</p>
+              <p className="text-xs font-medium tracking-wide text-[#FBEBD0]">Victory Village</p>
               <p className="text-[1.125rem] font-semibold">{scene.title}</p>
               {phase === 'gate' ? (
                 <button type="button" onClick={() => { openedAt.current = performance.now(); setPhase('loading'); }}
-                  className="min-h-12 rounded-full bg-[#f3d8a4] px-6 text-[0.9375rem] font-semibold text-[#302918]" data-testid="tour-load-button">
+                  className="min-h-12 rounded-full bg-[#FBEBD0] px-6 text-[0.9375rem] font-semibold text-[#302918]" data-testid="tour-load-button">
                   {scene.kind === 'demo' ? 'Load demo' : 'Load scan'} ({mb(totalBytes)} MB)
                 </button>
               ) : (
                 <>
                   <p className="text-[2rem] font-semibold tabular-nums" data-testid="tour-progress">{progressPct}%</p>
-                  <div className="mx-auto h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Scan download" aria-valuenow={progressPct}>
-                    <div className="h-full bg-[#f3d8a4] transition-[width]" style={{ width: `${progressPct}%` }} />
+                  <div className="mx-auto h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Scan download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
+                    <div className="h-full bg-[#FBEBD0] transition-[width]" style={{ width: `${progressPct}%` }} />
                   </div>
-                  <p className="text-[0.8125rem] tabular-nums text-white/80">{mb(progressPct === 100 ? totalBytes : bytes.loaded)} of {mb(totalBytes)} MB{phase === 'preparing' ? ' · Preparing view' : ''}</p>
+                  <p className="text-[0.8125rem] tabular-nums text-[#F7F3EA]/80">{mb(progressPct === 100 ? totalBytes : bytes.loaded)} of {mb(totalBytes)} MB{phase === 'preparing' ? ' · Preparing view' : ''}</p>
                 </>
               )}
             </div>
@@ -946,124 +1264,101 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
         </div>
       )}
 
-      {/* Top bar */}
-      <div className="absolute inset-x-0 top-0 z-[20] flex items-start justify-between gap-2 p-3 sm:p-4" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
-        <div className="min-w-0 rounded-[12px] bg-[#1f2a37]/90 px-2.5 py-1 backdrop-blur">
-          <h2 className="truncate px-1 pt-1 text-[0.9375rem] font-semibold" data-testid="tour-title">{scene.title}</h2>
-          <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[0.6875rem] font-medium text-[#f3d8a4]" aria-expanded={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
+      {/* Header: title left; quality, full screen and close right. */}
+      <div className="absolute inset-x-0 top-0 z-[40] flex min-h-[72px] items-start justify-between gap-2 px-3 pt-3 md:px-6 md:pt-4" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+        <div className="min-w-0 rounded-[16px] bg-[#1F2A37]/90 px-3 py-1.5">
+          <h2 className="truncate text-[0.875rem] font-semibold leading-tight md:text-[0.9375rem]" data-testid="tour-title">{unit?.unit ?? scene.title}{unit?.drawingType ? <span className="font-normal text-[#F7F3EA]/70"> · {unit.drawingType.toLowerCase()}</span> : null}</h2>
+          <button type="button" className="-ml-1 inline-flex min-h-7 items-center gap-1 rounded-full px-1 text-[0.6875rem] font-medium text-[#FBEBD0] max-md:min-h-8" aria-expanded={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
             <Info className="h-3.5 w-3.5" aria-hidden="true" /> {badge}
           </button>
           {infoOpen && (
-            <div className="max-w-[17rem] px-1 pb-2 text-xs leading-relaxed text-white/85" data-testid="scan-info">
+            <div className="max-w-[17rem] pb-1 text-xs leading-relaxed text-[#F7F3EA]/85" data-testid="scan-info">
               {scene.kind === 'capture' && scene.capturedOn && <p>Captured <time dateTime={scene.capturedOn}>{scene.capturedOn}</time></p>}
               {scene.splatCount && (splatMode === 'smoothed' && scene.smoothedUrl
                 ? <p>{(scene.smoothedSplatCount ?? scene.splatCount).toLocaleString('en-US')} splats (smoothed point cloud) · {(scene.smoothedSizeMB ?? scene.sizeMB).toFixed(2)} MB · opacity 0.70</p>
                 : <p>{scene.splatCount.toLocaleString('en-US')} points · {scene.sizeMB.toFixed(2)} MB</p>)}
               {scene.label && <p>{scene.label}</p>}
-              <label className="mt-1 block">
-                <span className="sr-only">Scan quality</span>
-                <select aria-label="Scan quality" className="min-h-11 rounded-full bg-slate-700 px-2" value={quality} onChange={(e) => {
-                  const q = e.target.value as Quality;
-                  if (rigRef.current) setOpeningPose(rigRef.current.pose());
-                  openedAt.current = performance.now();
-                  setFirstFrameMs(undefined);
-                  setQuality(q);
-                  setPhase((p) => p === 'gate' ? p : 'loading');
-                }}>
-                  <option value="fast">Fast</option>
-                  <option value="sharp">Sharp</option>
-                </select>
-              </label>
             </div>
           )}
         </div>
-        <div className="flex shrink-0 items-start gap-1.5">
-          <select aria-label="Choose scan" value={scene.id} onChange={(e) => { const next = sceneById(e.target.value); if (next) openScene(next); }}
-            className="h-11 max-w-[5.3rem] rounded-full bg-[#1f2a37]/90 px-2 text-xs text-white sm:max-w-[11rem]">
-            {TOUR.scenes.map((item) => <option key={item.id} value={item.id}>{item.roomKey?.split('-').pop()} · {item.splatKind === 'pointcloud' ? 'Point-cloud' : scanBadge(item.kind)}</option>)}
-          </select>
-          {typeof document !== 'undefined' && document.fullscreenEnabled && (
-            <button type="button" className={btn} onClick={toggleFull} aria-label={isFull ? 'Exit full screen' : 'Full screen'}>
-              {isFull ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}
+        <div className="relative flex shrink-0 items-start gap-1.5">
+          {TOUR.scenes.length > 1 && (
+            <select aria-label="Choose scan" value={scene.id} onChange={(e) => { const next = sceneById(e.target.value); if (next) openScene(next); }}
+              className="h-10 max-w-[5.3rem] rounded-full bg-[#1F2A37]/90 px-2 text-xs text-[#F7F3EA] max-md:h-11 sm:max-w-[11rem]">
+              {TOUR.scenes.map((item) => <option key={item.id} value={item.id}>{item.roomKey?.split('-').pop()} · {item.splatKind === 'pointcloud' ? 'Point-cloud' : scanBadge(item.kind)}</option>)}
+            </select>
+          )}
+          {!phone && (
+            <button type="button" className={`${topBtn} ${qualityOpen ? 'ring-2 ring-[#D97706]' : ''}`} onClick={() => setQualityOpen((v) => !v)}
+              aria-label="Render quality" aria-expanded={qualityOpen} title={`Render quality: ${qualityLabel}`} data-testid="tour-quality">
+              <SlidersHorizontal className={glyph} aria-hidden="true" />
             </button>
           )}
-          <button type="button" className={btn} onClick={onClose} aria-label={closeLabel} data-testid="tour-close">
+          {showFullButton && (
+            <button type="button" className={topBtn} onClick={() => void toggleFull()} aria-label={fullOn ? 'Exit full screen' : 'Full screen'} aria-pressed={fullOn} data-testid="tour-fullscreen">
+              {fullOn ? <Minimize className={glyph} aria-hidden="true" /> : <Maximize className={glyph} aria-hidden="true" />}
+            </button>
+          )}
+          <button type="button" className={topBtn} onClick={onClose} aria-label={closeLabel} data-testid="tour-close">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
+          {qualityOpen && !phone && <div className="absolute right-0 top-12 z-[45]">{qualityMenu}</div>}
         </div>
       </div>
 
-      {/* Secondary controls */}
-      {!failed && phase === 'ready' && (
-        <div className="absolute left-3 top-[5.6rem] z-[20] flex flex-col gap-1.5 sm:left-4 sm:top-[5.25rem]">
-          <div className="inline-flex rounded-full bg-black/55 p-0.5 backdrop-blur" role="group" aria-label="Camera mode">
-            <button type="button" aria-pressed={mode === 'walk'} onClick={() => { if (scene.navigation && mode === 'orbit') moveToPose(active?.cameraPose ?? scene.startCamera); else setMode('walk'); }} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] ${mode === 'walk' ? 'bg-white text-black' : 'text-white/80'}`}>
-              <Footprints className="h-4 w-4" aria-hidden="true" /> Walk
-            </button>
-            <button type="button" aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] ${mode === 'orbit' ? 'bg-white text-black' : 'text-white/80'}`}>
-              <Compass className="h-4 w-4" aria-hidden="true" /> Orbit
-            </button>
-          </div>
-          {scene.smoothedUrl && (
-            <div className="inline-flex rounded-full bg-black/55 p-0.5 backdrop-blur" role="group" aria-label="Scan version">
-              {(['raw', 'smoothed'] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={splatMode === m} onClick={() => {
-                  if (m === splatMode) return;
-                  if (rigRef.current) setOpeningPose(rigRef.current.pose());
-                  openedAt.current = performance.now();
-                  setFirstFrameMs(undefined);
-                  setSplatMode(m);
-                  setPhase((p) => p === 'gate' ? p : 'loading');
-                }} className={`inline-flex min-h-11 items-center rounded-full px-3 text-[0.8125rem] capitalize ${splatMode === m ? 'bg-white text-black' : 'text-white/80'}`}>
-                  {m}
-                </button>
-              ))}
-            </div>
+      {/* Dev-only pose capture (?authoring=1) */}
+      {ready && authoring && (
+        <details className="absolute left-3 top-[5.5rem] z-[20] max-w-[16rem] rounded-xl bg-[#1F2A37] p-2 text-xs md:left-6">
+          <summary className="min-h-11 cursor-pointer px-1 pt-3">Capture</summary>
+          <button type="button" className={pillBtn} onClick={() => {
+            const pose = rigRef.current?.pose();
+            if (!pose) return;
+            const id = activeId ?? 'new-stop';
+            setSavedPose({ id, pose });
+            setPoseText(JSON.stringify({ id, sceneId: scene.id, cameraPose: pose }, null, 2));
+          }}>Save camera as stop pose</button>
+          {poseText && (
+            <>
+              <pre className="max-h-40 overflow-auto p-2" data-testid="capture-pose">{poseText}</pre>
+              <button type="button" className={pillBtn} onClick={() => void navigator.clipboard?.writeText(poseText)}>Copy JSON</button>
+            </>
           )}
-          <button type="button" className={`${btn} justify-start`} onClick={() => moveToPose((savedPose && savedPose.id === activeId ? savedPose.pose : active?.cameraPose) ?? openingPose, true)}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" /> {active ? 'Reset to this stop' : 'Reset to starting view'}
-          </button>
-          {authoring && (
-            <details className="max-w-[16rem] rounded-xl bg-slate-800 p-2 text-xs">
-              <summary className="min-h-11 cursor-pointer px-1 pt-3">Capture</summary>
-              <button type="button" className={btn} onClick={() => {
-                const pose = rigRef.current?.pose();
-                if (!pose) return;
-                const id = activeId ?? 'new-stop';
-                setSavedPose({ id, pose });
-                setPoseText(JSON.stringify({ id, sceneId: scene.id, cameraPose: pose }, null, 2));
-              }}>Save camera as stop pose</button>
-              {poseText && (
-                <>
-                  <pre className="max-h-40 overflow-auto p-2" data-testid="capture-pose">{poseText}</pre>
-                  <button type="button" className={btn} onClick={() => void navigator.clipboard?.writeText(poseText)}>Copy JSON</button>
-                </>
-              )}
-            </details>
-          )}
-          <button type="button" aria-pressed={flipped} className={`${btn} justify-start ${flipped ? 'ring-2 ring-amber-400' : ''}`} onClick={() => setFlipped((v) => { writeFlip(scene.id, !v); return !v; })} data-testid="tour-flip">
-            <RotateCw className="h-4 w-4" aria-hidden="true" /> Flip upside-down
-          </button>
-        </div>
+        </details>
       )}
 
-      {/* Hotspot info card */}
-      {/* On phones the card would cover the loader / Load button, so it waits for the scene. */}
-      {cardOpen && active && !(phone && loadingVisible) && (
-        <div className="absolute right-3 top-[4.75rem] z-[25] w-[min(340px,calc(100vw-1.5rem))] overflow-hidden rounded-[14px] bg-[#141416]/95 shadow-2xl backdrop-blur max-sm:bottom-[calc(9.5rem+116px)] max-sm:top-auto sm:right-4 sm:top-[5.25rem]" data-testid="hotspot-card">
-          {active.thumbnail && (
-            <img src={localMedia(active.thumbnail)} alt="" className="h-36 w-full object-cover max-sm:h-24" />
-          )}
-          <div className="space-y-1.5 p-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-[0.9375rem] font-semibold">{active.title}</h3>
-              <button type="button" onClick={() => setCardOpen(false)} aria-label="Close info card" className="-mr-1 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {active.description && <p className="text-[0.8125rem] leading-relaxed text-white/70">{active.description}</p>}
-          </div>
-        </div>
+      {/* Walk hint: desktop, first seconds only */}
+      {ready && !phone && (
+        <p className="pointer-events-none absolute left-1/2 top-[84px] z-[15] -translate-x-1/2 rounded-full bg-[#1F2A37]/85 px-3 py-1 text-[0.75rem] text-[#F7F3EA]/80 transition-opacity"
+          style={{ opacity: hintVisible ? 1 : 0, ...motion(520) }} aria-hidden={!hintVisible}>
+          {mode === 'walk' ? 'Drag to look · WASD or arrows to walk · scroll to zoom' : 'Drag to orbit · scroll or pinch to zoom'}
+        </p>
+      )}
+
+      {/* Previous / Next: mid-height at the edges */}
+      {ready && strip.length > 1 && (
+        <>
+          <button type="button" onClick={() => step(-1)} aria-label="Previous hotspot" data-testid="tour-prev"
+            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 max-md:left-3 md:left-6`} style={{ top: phone ? '36dvh' : '42%' }}>
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => step(1)} aria-label="Next hotspot" data-testid="tour-next"
+            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 transition-[right]`} style={{ top: phone ? '36dvh' : '42%', right: phone ? 12 : 24 + (rightPanel ? rightPanel + 12 : 0), ...motion(420) }}>
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </>
+      )}
+
+      {/* Info card: top right on desktop, a bottom sheet on phones. */}
+      {cardOpen && active && !loadingVisible && (
+        <StopInfoCard
+          sceneId={scene.id}
+          stop={active}
+          onClose={() => setCardOpen(false)}
+          className={phone ? 'absolute inset-x-3 z-[35]' : 'absolute right-6 top-[72px] z-[35]'}
+          style={phone
+            ? { bottom: aboveBar, maxHeight: `min(48dvh, calc(100dvh - ${aboveBar + 80}px))` }
+            : { width: CARD_W, maxHeight: wide && mapOpen && hasMap ? `calc(100dvh - 72px - ${76 + 372 + 12}px)` : `calc(100dvh - 72px - ${(stripVisible ? aboveStrip : aboveBar) + 4}px)` }}
+        />
       )}
 
       {/* Mobile joystick (walk mode) */}
@@ -1072,69 +1367,121 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
           ref={joyRef}
           role="application"
           aria-label="Walk joystick"
-          className="absolute bottom-[9.5rem] left-4 z-[20] grid h-[104px] w-[104px] place-items-center rounded-full border border-white/30 bg-black/40 backdrop-blur"
-          style={{ touchAction: 'none' }}
+          className="absolute left-4 z-[20] grid h-[104px] w-[104px] place-items-center rounded-full border border-[#F7F3EA]/30 bg-[#1F2A37]/55"
+          style={{ touchAction: 'none', bottom: aboveBar + 8 }}
           onPointerDown={joyDown}
           onPointerMove={joyMove}
           onPointerUp={joyUp}
           onPointerCancel={joyUp}
           data-testid="tour-joystick"
         >
-          <div className="h-11 w-11 rounded-full bg-white/70" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+          <div className="h-11 w-11 rounded-full bg-[#F7F3EA]/75" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
         </div>
       )}
 
-      {!failed && phase === 'ready' && (
-        <p className="pointer-events-none absolute bottom-[9.25rem] left-1/2 z-[15] hidden -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[0.75rem] text-white/75 sm:block">
-          {mode === 'walk' ? 'Drag to look · WASD or arrows to walk · scroll to zoom' : 'Drag to orbit · scroll or pinch to zoom'}
-        </p>
-      )}
-
-      {/* Minimap: bottom-right on desktop, toggled on phones, expandable to a modal */}
-      {hasMap && mapOpen && !mapExpanded && (
-        <div className="absolute bottom-[calc(9.5rem+116px)] right-3 z-[22] w-[min(300px,calc(100vw-1.5rem))] sm:bottom-[9.25rem] rounded-[14px] bg-black/70 p-2.5 backdrop-blur sm:right-4" data-testid="minimap-panel">
-          <Minimap sceneId={scene.id} cam={cam} activeId={activeId} expanded={false} onExpand={() => setMapExpanded(true)} onClose={() => setMapOpen(false)} onPick={goTo} />
+      {/* Minimap: bottom right on desktop, a sheet on phones, expandable to a modal */}
+      {hasMap && mapOpen && !mapExpanded && !failed && (
+        <div className={`absolute z-[22] rounded-[16px] bg-[#FFFDF8] p-2.5 shadow-[0_12px_32px_rgba(31,42,55,0.22)] ${phone ? 'inset-x-3' : 'right-6'}`}
+          style={phone ? { bottom: aboveBar, maxWidth: 420, marginInline: 'auto' } : { bottom: mapBottom, width: MAP_W }} data-testid="minimap-panel">
+          <Minimap sceneId={scene.id} poseBus={poseBus} activeId={activeId} expanded={false} onExpand={() => setMapExpanded(true)} onClose={() => setMapOpen(false)} onPick={(h) => goTo(h, 'map')} />
         </div>
       )}
       {hasMap && mapExpanded && (
-        <div ref={mapModalRef} className="absolute inset-0 z-[60] grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Floor plan" onClick={(e) => { if (e.target === e.currentTarget) setMapExpanded(false); }}>
-          <Minimap sceneId={scene.id} cam={cam} activeId={activeId} expanded onExpand={() => undefined} onClose={() => setMapExpanded(false)} onPick={(h) => { setMapExpanded(false); goTo(h); }} />
+        <div ref={mapModalRef} className="absolute inset-0 z-[60] grid place-items-center bg-[#1F2A37]/70 p-4" role="dialog" aria-modal="true" aria-label="Floor plan" onClick={(e) => { if (e.target === e.currentTarget) setMapExpanded(false); }}>
+          <div className="w-full max-w-[min(640px,calc((100dvh-120px)*1.08))] rounded-[20px] bg-[#FFFDF8] p-3">
+            <Minimap sceneId={scene.id} poseBus={poseBus} activeId={activeId} expanded onExpand={() => undefined} onClose={() => setMapExpanded(false)} onPick={(h) => { setMapExpanded(false); goTo(h, 'map'); }} />
+          </div>
         </div>
       )}
 
-      {/* Bottom: pill bar + thumbnail strip */}
-      <div className="absolute inset-x-0 bottom-0 z-[30] space-y-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-6 sm:px-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-        <div className="mx-auto flex w-fit max-w-full items-center gap-1 rounded-full bg-black/70 p-1 backdrop-blur">
-          <button type="button" className={btn} onClick={() => step(-1)} aria-label="Previous stop" data-testid="tour-prev"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
-          <button type="button" className="min-h-11 min-w-11 max-w-[46vw] truncate rounded-full px-2 text-[0.8125rem] tabular-nums text-white/85"
-            disabled={!active} aria-expanded={cardOpen} onClick={() => setCardOpen((v) => !v)}>
-            {active ? `${strip.includes(active) && guided.length ? `${strip.indexOf(active) + 1} / ${strip.length} · ` : ''}${active.title}` : 'Stops'}
+      {/* Quality menu on phones: a small sheet above the bar */}
+      {phone && qualityOpen && (
+        <div className="absolute inset-x-3 z-[36] flex justify-center" style={{ bottom: aboveBar }}>{qualityMenu}</div>
+      )}
+
+      {/* Stop strip: 5 px above the bar */}
+      {!failed && strip.length > 0 && (
+        <div
+          className={`absolute left-1/2 z-[30] w-max max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-[18px] bg-[#1F2A37]/90 transition-[opacity,transform] md:max-w-[664px] ${stripVisible ? '' : 'pointer-events-none translate-y-3 opacity-0'}`}
+          style={{ bottom: BAR_BOTTOM + BAR_H + 5, transitionDuration: reducedMotion() ? '0ms' : `240ms, 420ms`, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+          aria-hidden={!stripVisible}
+        >
+          <div ref={stripRef} className="flex snap-x gap-2 overflow-x-auto p-2 [scrollbar-width:none]" role="group" aria-label="Tour stops" data-testid="tour-strip">
+            {strip.map((h, i) => {
+              const on = h.id === activeId;
+              const thumb = localMedia(h.thumbnail);
+              const size = UNIT_DETAILS.units[scene.id]?.stops[h.id]?.roomSize;
+              return (
+                <button
+                  key={h.id}
+                  type="button"
+                  data-stop={h.id}
+                  tabIndex={stripVisible ? 0 : -1}
+                  onClick={() => goTo(h, 'strip')}
+                  aria-current={on ? 'true' : undefined}
+                  aria-label={`Stop ${i + 1} of ${strip.length}: ${shortTitle(h.title)}`}
+                  className={`relative shrink-0 snap-start overflow-hidden rounded-[12px] text-left transition-[transform,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D97706] ${phone ? 'h-[65px] w-[116px]' : 'h-[86px] w-[152px]'} ${on ? '-translate-y-0.5 bg-[#3B4656] shadow-[inset_0_0_0_2px_#D97706]' : 'bg-[#2A3646] hover:bg-[#334052]'}`}
+                  style={motion(240)}
+                >
+                  {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+                  <span className={`absolute left-2 top-1.5 text-[0.6875rem] font-semibold tabular-nums ${on ? 'text-[#FBEBD0]' : 'text-[#F7F3EA]/55'}`}>{String(i + 1).padStart(2, '0')}</span>
+                  {size && !phone && <span className="absolute right-2 top-1.5 text-[0.625rem] tabular-nums text-[#F7F3EA]/50">{size.m[0].toFixed(1)} × {size.m[1].toFixed(1)} m</span>}
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-[#1F2A37]/80 px-2 py-1 text-[0.6875rem] font-semibold">{shortTitle(h.title)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom control bar */}
+      {!failed && phase !== 'gate' && (
+        <div className="absolute left-1/2 z-[32] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full bg-[#1F2A37]/90 p-1.5"
+          style={{ bottom: `max(${BAR_BOTTOM}px, env(safe-area-inset-bottom))`, height: BAR_H }} role="toolbar" aria-label="Tour controls">
+          <button type="button" onClick={toggleStrip} aria-label="Toggle Scenes" aria-expanded={stripOpen} data-testid="tour-stops-toggle"
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D97706] max-md:h-11 ${stripOpen ? 'bg-[#F7F3EA] text-[#1F2A37]' : 'text-[#F7F3EA] hover:bg-white/10'}`}>
+            <span className="max-w-[7.5rem] truncate">{active && strip.includes(active) ? `${strip.indexOf(active) + 1}/${strip.length}${phone ? '' : ` ${shortTitle(active.title)}`}` : 'Stops'}</span>
           </button>
-          <button type="button" className={btn} onClick={() => step(1)} aria-label="Next stop" data-testid="tour-next"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
-          {hasMap && <button type="button" className={`${btn} ${mapOpen ? 'bg-white/20' : ''}`} aria-pressed={mapOpen} onClick={() => setMapOpen((v) => { if (!v && phone) setCardOpen(false); return !v; })} aria-label="Floor plan" data-testid="tour-map-toggle">
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
-          </button>}
+          {active && (
+            <button type="button" className={`${barBtn} ${cardOpen ? barOn : ''}`} onClick={() => (cardOpen ? setCardOpen(false) : openCard())}
+              aria-label={cardOpen ? 'Hide room details' : 'Show room details'} aria-pressed={cardOpen} data-testid="tour-card-toggle" disabled={!ready}>
+              <Info className={glyph} aria-hidden="true" />
+            </button>
+          )}
+          {hasMap && (
+            <button type="button" className={`${barBtn} ${mapOpen ? barOn : ''}`} onClick={toggleMap}
+              aria-label={mapOpen ? 'Hide floor plan' : 'Show floor plan'} aria-pressed={mapOpen} data-testid="tour-map-toggle">
+              <MapIcon className={glyph} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className={barBtn} disabled={!ready}
+            onClick={() => { stopAutoplay(); moveToPose((savedPose && savedPose.id === activeId ? savedPose.pose : active?.cameraPose) ?? openingPose, { reset: true }); }}
+            aria-label={active ? 'Reset to this stop' : 'Reset to starting view'} title={active ? 'Reset to this stop' : 'Reset to starting view'} data-testid="tour-reset">
+            <RotateCcw className={glyph} aria-hidden="true" />
+          </button>
+          <button type="button" className={barBtn} disabled={!ready}
+            onClick={() => {
+              stopAutoplay();
+              if (mode === 'orbit') { if (scene.navigation) moveToPose(active?.cameraPose ?? scene.startCamera); else setMode('walk'); }
+              else setMode('orbit');
+            }}
+            aria-label={mode === 'orbit' ? 'Return to walk mode' : 'Switch to orbit view'} data-testid="tour-mode">
+            {mode === 'orbit' ? <Footprints className={glyph} aria-hidden="true" /> : <Compass className={glyph} aria-hidden="true" />}
+          </button>
+          {strip.length > 1 && (
+            <button type="button" className={`${barBtn} ${autoplay ? barOn : ''}`} onClick={toggleAutoplay} disabled={!ready}
+              aria-label={autoplay ? 'Pause hotspot autoplay' : 'Start hotspot autoplay'} aria-pressed={autoplay} data-testid="tour-autoplay">
+              {autoplay ? <Pause className={glyph} aria-hidden="true" /> : <Play className={glyph} aria-hidden="true" />}
+            </button>
+          )}
+          {phone && (
+            <button type="button" className={`${barBtn} ${qualityOpen ? barOn : ''}`} onClick={() => setQualityOpen((v) => { if (!v) { setCardOpen(false); setMapOpen(false); setStripOpen(false); } return !v; })}
+              aria-label="Render quality" aria-expanded={qualityOpen} data-testid="tour-quality">
+              <SlidersHorizontal className={glyph} aria-hidden="true" />
+            </button>
+          )}
         </div>
-        <div ref={stripRef} className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]" role="group" aria-label="Tour stops" data-testid="tour-strip">
-          {strip.map((h) => {
-            const on = h.id === activeId;
-            const thumb = localMedia(h.thumbnail);
-            return (
-              <button
-                key={h.id}
-                type="button"
-                data-stop={h.id}
-                onClick={() => goTo(h)}
-                aria-current={on ? 'true' : undefined}
-                className={`relative h-[68px] w-[112px] shrink-0 snap-start overflow-hidden rounded-[10px] border-2 text-left ${on ? 'border-amber-400' : 'border-white/15'}`}
-              >
-                {thumb ? <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 bg-white/10" />}
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1.5 py-0.5 text-[0.6875rem] font-medium">{h.title}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </div>
     </>
   );

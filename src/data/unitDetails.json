@@ -1,0 +1,807 @@
+{
+  "$comment": "Unit details for tour info cards. Keyed by sceneId, then by hotspot id in tour.json. Every value cites a source key from \"sources\"; anything without a source is unknown (null size, value \"unknown\"). Item status is the status of its size (finish and flooring carry their own). status: verified = tape-verified in the source; provisional = from a source but not tape-verified, or flagged to verify; unknown = no source. Counter and wall art are listed as unplaced, never positioned.",
+  "version": 1,
+  "sources": {
+    "catalog": "Victory_Village_Engineering_Ops_and_Skill_Kit/06_Furniture_Master_Catalog.csv (row by ID)",
+    "tracker": "Victory_Village_Engineering_Ops_and_Skill_Kit/06_Furniture_Master_Sheet_and_Missing_Items_Tracker.md",
+    "unitTypes": "Victory_Village_Engineering_Ops_and_Skill_Kit/10_Support_Agent_Outputs/hq_batch3/sail_unit_types_from_drawings.csv (row 2106)",
+    "furnList2106": "iCloud Victory village/Victory village sail/Sail 1st floor/Sail 2106/Furniture/Sail_2106_Furniture_List.csv",
+    "spec2106": "victory-village-suite/scripts/scan_specs/2106.py (Polycam scan 12/7/2026 + 118 photos, KJ notes 12/8 and 12/14)",
+    "sailFurniture": "victory-village-suite/scripts/sail_furniture.py (KJ's tape photos in Sail 2106, 12/7, and room photos)",
+    "buildSail": "victory-village-suite/scripts/build_sail_scan_unit.py",
+    "floorplans": "src/data/floorplans.studio.json (plan sail-2106)",
+    "tour": "src/data/tour.json (hotspots hs-2106-*)"
+  },
+  "sail-2106": {
+    "unit": "Sail 2106",
+    "building": "sail",
+    "floor": 1,
+    "drawingTag": "106E",
+    "drawingType": "4 BED",
+    "sheets": {
+      "enlargedPlan": "A04-13",
+      "overall": "A02-01e"
+    },
+    "beds": 4,
+    "source": "unitTypes:2106",
+    "note": "Master layout for Sail floor 1 (every floor-1 suite except 2114, per spec2106). Two mirror-image double bedrooms and two mirror-image baths.",
+    "stops": {
+      "hs-2106-entrance": {
+        "room": "Entry hall with kitchenette",
+        "planRoomId": "hall",
+        "roomSize": {
+          "m": [2.9, 2.15],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Entry",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Wood-look floor (material tag in the 2106 build spec; not tied to a photo)",
+          "status": "provisional",
+          "source": "spec2106:FLOORS"
+        },
+        "items": [
+          {
+            "id": "entry-door",
+            "name": "Suite entry door",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [35.4, null, null],
+              "m": [0.9, null, null],
+              "status": "provisional",
+              "source": "spec2106:DOORS",
+              "note": "Leaf width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:DOORS"
+          },
+          {
+            "id": "kitchenette-counter",
+            "name": "Kitchenette base cabinets and counter with sink",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [52.0, 24.4, 35.4],
+              "m": [1.321, 0.62, 0.9],
+              "status": "provisional",
+              "source": "buildSail:build_kitchen (photos 7368, 7369, tape 7462-7468)",
+              "note": "The 52 in run is from tape photos; 0.62 m depth and 0.90 m counter height are model values. Catalog fix-wetbar (PROVISIONAL) gives 48 x 24 x 34.5 in."
+            },
+            "finish": {
+              "value": "Grey base cabinets, light quartz-look counter, stainless sink",
+              "status": "provisional",
+              "source": "buildSail:build_kitchen (photos 7368, 7369)"
+            },
+            "source": "buildSail:build_kitchen"
+          },
+          {
+            "id": "kitchenette-uppers",
+            "name": "Upper cabinets",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [52.0, 13.0, 29.5],
+              "m": [1.321, 0.33, 0.75],
+              "status": "provisional",
+              "source": "buildSail:build_kitchen",
+              "note": "Model values; mounted 1.40-2.15 m above the floor in the model."
+            },
+            "finish": {
+              "value": "White",
+              "status": "provisional",
+              "source": "buildSail:build_kitchen (photos 7368, 7369)"
+            },
+            "source": "buildSail:build_kitchen"
+          },
+          {
+            "id": "mini-fridge",
+            "name": "Mini-fridge",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [19.7, 20.5, 33.9],
+              "m": [0.5, 0.52, 0.86],
+              "status": "provisional",
+              "source": "buildSail:build_kitchen",
+              "note": "Model values. Catalog fix-suite-fridge (PROVISIONAL) guesses 24 x 26 x 58 in."
+            },
+            "finish": {
+              "value": "Black",
+              "status": "provisional",
+              "source": "buildSail:build_kitchen (photos 7368, 7369)"
+            },
+            "source": "buildSail:build_kitchen"
+          },
+          {
+            "id": "microwave",
+            "name": "Microwave (on the mini-fridge)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [18.1, 16.5, 11.8],
+              "m": [0.46, 0.42, 0.3],
+              "status": "provisional",
+              "source": "buildSail:build_kitchen",
+              "note": "Model values. Catalog fix-counter-micro (PROVISIONAL) guesses 20 x 15 x 12 in."
+            },
+            "finish": {
+              "value": "Black",
+              "status": "provisional",
+              "source": "buildSail:build_kitchen (photos 7368, 7369)"
+            },
+            "source": "buildSail:build_kitchen"
+          }
+        ]
+      },
+      "hs-2106-living": {
+        "room": "Living room",
+        "planRoomId": "living",
+        "roomSize": {
+          "m": [2.9, 6.48],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Common",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Wood-look floor (material tag in the 2106 build spec; not tied to a photo)",
+          "status": "provisional",
+          "source": "spec2106:FLOORS"
+        },
+        "items": [
+          {
+            "id": "couch",
+            "name": "Couch, 3-seat",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [75, 32, 31],
+              "m": [1.905, 0.813, 0.787],
+              "status": "provisional",
+              "source": "sailFurniture:sofa",
+              "note": "75 in width is also in the 2106 furniture list; depth and height are model values."
+            },
+            "finish": {
+              "value": "Medium grey fabric",
+              "status": "provisional",
+              "source": "furnList2106:Common couch"
+            },
+            "source": "furnList2106:Common couch",
+            "note": "Not the catalog charcoal sofa (furn-sofa), which was measured in Sand."
+          },
+          {
+            "id": "armchair",
+            "name": "Armchair",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [30, 31, null],
+              "m": [0.762, 0.787, null],
+              "status": "provisional",
+              "source": "sailFurniture:armchair",
+              "note": "Model values; height not recorded. Catalog still lists the armchair as MISSING."
+            },
+            "finish": {
+              "value": "Medium grey fabric",
+              "status": "provisional",
+              "source": "furnList2106:Common armchair"
+            },
+            "source": "furnList2106:Common armchair"
+          },
+          {
+            "id": "coffee-table",
+            "name": "Coffee table",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [24, 24, 17],
+              "m": [0.61, 0.61, 0.432],
+              "status": "provisional",
+              "source": "sailFurniture:coffee",
+              "note": "24 x 24 in also in the 2106 furniture list; height is the model value."
+            },
+            "finish": {
+              "value": "Wood top on black frame",
+              "status": "provisional",
+              "source": "furnList2106:Common coffee table"
+            },
+            "source": "furnList2106:Common coffee table"
+          },
+          {
+            "id": "side-table",
+            "name": "Side table",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [18, 18, 22],
+              "m": [0.457, 0.457, 0.559],
+              "status": "provisional",
+              "source": "sailFurniture:side",
+              "note": "18 x 18 in also in the 2106 furniture list; height is the model value. Catalog still lists end tables as MISSING."
+            },
+            "finish": {
+              "value": "Wood top on black frame",
+              "status": "provisional",
+              "source": "furnList2106:Common side table"
+            },
+            "source": "furnList2106:Common side table"
+          },
+          {
+            "id": "tv-stand",
+            "name": "TV stand (no TV)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [48, 16, 20],
+              "m": [1.219, 0.406, 0.508],
+              "status": "provisional",
+              "source": "sailFurniture:media",
+              "note": "48 x 16 in also in the 2106 furniture list; height is the model value."
+            },
+            "finish": {
+              "value": "Wood top on black frame",
+              "status": "provisional",
+              "source": "furnList2106:Common TV stand"
+            },
+            "source": "furnList2106:Common TV stand"
+          },
+          {
+            "id": "living-window",
+            "name": "Window (north wall, above the couch)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [63.0, null, null],
+              "m": [1.6, null, null],
+              "status": "provisional",
+              "source": "spec2106:WINDOWS",
+              "note": "Opening width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:WINDOWS"
+          }
+        ]
+      },
+      "hs-2106-bedrooms": {
+        "room": "Bedroom A (west, double)",
+        "planRoomId": "bed-a",
+        "roomSize": {
+          "m": [3.34, 5.1],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Room_A",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Wood-look floor (material tag in the 2106 build spec; not tied to a photo)",
+          "status": "provisional",
+          "source": "spec2106:FLOORS"
+        },
+        "items": [
+          {
+            "id": "bed-a-bed",
+            "name": "Twin XL bed frame",
+            "qty": 2,
+            "status": "verified",
+            "size": {
+              "in": [38.5, 84.5, 46.5],
+              "m": [0.978, 2.146, 1.181],
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Tape-verified in Sand 1102 (IMG_5725-5737), catalog scope \"all\"."
+            },
+            "finish": {
+              "value": "White wood frame (catalog); the 2106 build model uses a black metal frame",
+              "status": "provisional",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Catalog flags \"verify Sail/Surf frame finish on visit\". sail_furniture.py and the 2106 furniture list say black metal frame, navy mattress, 41 x 83 in overall: conflicts with the catalog frame size."
+            },
+            "source": "catalog:furn-sailsurf-bed"
+          },
+          {
+            "id": "bed-a-mattress",
+            "name": "Twin XL mattress (bare)",
+            "qty": 2,
+            "status": "verified",
+            "size": {
+              "in": [36, 80, null],
+              "m": [0.914, 2.032, null],
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Mattress thickness not recorded."
+            },
+            "finish": {
+              "value": "Bare dark-blue / navy mattress",
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed"
+            },
+            "source": "catalog:furn-sailsurf-bed"
+          },
+          {
+            "id": "bed-a-wardrobe",
+            "name": "Wardrobe, two doors + drawer",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [36, 22, 72],
+              "m": [0.914, 0.559, 1.829],
+              "status": "provisional",
+              "source": "furnList2106:Room A/B wardrobe",
+              "note": "Catalog furn-wardrobe (PROVISIONAL) gives 36 x 24 x 72 in; 2106 list gives 22 in deep."
+            },
+            "finish": {
+              "value": "Wood (walnut tone), black plinth",
+              "status": "provisional",
+              "source": "sailFurniture:wardrobe"
+            },
+            "source": "furnList2106:Room A/B wardrobe"
+          },
+          {
+            "id": "bed-a-desk",
+            "name": "Desk",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [36, 24, 30],
+              "m": [0.914, 0.61, 0.762],
+              "status": "provisional",
+              "source": "sailFurniture:desk",
+              "note": "Width and depth also in the 2106 furniture list; 30 in height is the model value."
+            },
+            "finish": {
+              "value": "Wood top on black metal frame",
+              "status": "provisional",
+              "source": "furnList2106:Room A/B desk"
+            },
+            "source": "furnList2106:Room A/B desk",
+            "note": "Not the catalog white 48 x 24 in study desk (furn-desk), which was measured in Sand."
+          },
+          {
+            "id": "bed-a-chair",
+            "name": "Bentwood desk chair",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [18.5, 20, null],
+              "m": [0.47, 0.508, null],
+              "status": "provisional",
+              "source": "sailFurniture:chair",
+              "note": "Seat height 18 in in the model; overall height not recorded."
+            },
+            "finish": {
+              "value": "Walnut bentwood shell, black legs",
+              "status": "provisional",
+              "source": "furnList2106:Room A/B chair"
+            },
+            "source": "furnList2106:Room A/B chair",
+            "note": "Not the catalog coral molded chair (furn-chair), which was measured in Sand."
+          },
+          {
+            "id": "bed-a-closet",
+            "name": "Built-in open closet (shelf and rod)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [62, 24, null],
+              "m": [1.575, 0.61, null],
+              "status": "provisional",
+              "source": "spec2106:CLOSETS (photos 7437-7443)",
+              "note": "Tape reading recorded as \"~62 in long, 24 in deep\"."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:CLOSETS (photos 7437-7443)"
+          },
+          {
+            "id": "bed-a-window",
+            "name": "Window (north wall)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [63.0, null, null],
+              "m": [1.6, null, null],
+              "status": "provisional",
+              "source": "spec2106:WINDOWS",
+              "note": "Opening width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:WINDOWS"
+          },
+          {
+            "id": "bed-a-door",
+            "name": "Bedroom door",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [33.9, null, null],
+              "m": [0.86, null, null],
+              "status": "provisional",
+              "source": "spec2106:DOORS",
+              "note": "Leaf width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:DOORS"
+          }
+        ]
+      },
+      "hs-2106-bedroom-b": {
+        "room": "Bedroom B (east, double)",
+        "planRoomId": "bed-b",
+        "roomSize": {
+          "m": [3.34, 5.1],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Room_B",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Wood-look floor (material tag in the 2106 build spec; not tied to a photo)",
+          "status": "provisional",
+          "source": "spec2106:FLOORS"
+        },
+        "items": [
+          {
+            "id": "bed-b-bed",
+            "name": "Twin XL bed frame",
+            "qty": 2,
+            "status": "verified",
+            "size": {
+              "in": [38.5, 84.5, 46.5],
+              "m": [0.978, 2.146, 1.181],
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Tape-verified in Sand 1102 (IMG_5725-5737), catalog scope \"all\"."
+            },
+            "finish": {
+              "value": "White wood frame (catalog); the 2106 build model uses a black metal frame",
+              "status": "provisional",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Catalog flags \"verify Sail/Surf frame finish on visit\". sail_furniture.py and the 2106 furniture list say black metal frame, navy mattress, 41 x 83 in overall: conflicts with the catalog frame size."
+            },
+            "source": "catalog:furn-sailsurf-bed"
+          },
+          {
+            "id": "bed-b-mattress",
+            "name": "Twin XL mattress (bare)",
+            "qty": 2,
+            "status": "verified",
+            "size": {
+              "in": [36, 80, null],
+              "m": [0.914, 2.032, null],
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed",
+              "note": "Mattress thickness not recorded."
+            },
+            "finish": {
+              "value": "Bare dark-blue / navy mattress",
+              "status": "verified",
+              "source": "catalog:furn-sailsurf-bed"
+            },
+            "source": "catalog:furn-sailsurf-bed"
+          },
+          {
+            "id": "bed-b-wardrobe",
+            "name": "Wardrobe, two doors + drawer",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [36, 22, 72],
+              "m": [0.914, 0.559, 1.829],
+              "status": "provisional",
+              "source": "furnList2106:Room A/B wardrobe",
+              "note": "Catalog furn-wardrobe (PROVISIONAL) gives 36 x 24 x 72 in; 2106 list gives 22 in deep."
+            },
+            "finish": {
+              "value": "Wood (walnut tone), black plinth",
+              "status": "provisional",
+              "source": "sailFurniture:wardrobe"
+            },
+            "source": "furnList2106:Room A/B wardrobe"
+          },
+          {
+            "id": "bed-b-desk",
+            "name": "Desk",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [36, 24, 30],
+              "m": [0.914, 0.61, 0.762],
+              "status": "provisional",
+              "source": "sailFurniture:desk",
+              "note": "Width and depth also in the 2106 furniture list; 30 in height is the model value."
+            },
+            "finish": {
+              "value": "Wood top on black metal frame",
+              "status": "provisional",
+              "source": "furnList2106:Room A/B desk"
+            },
+            "source": "furnList2106:Room A/B desk",
+            "note": "Not the catalog white 48 x 24 in study desk (furn-desk), which was measured in Sand."
+          },
+          {
+            "id": "bed-b-chair",
+            "name": "Bentwood desk chair",
+            "qty": 2,
+            "status": "provisional",
+            "size": {
+              "in": [18.5, 20, null],
+              "m": [0.47, 0.508, null],
+              "status": "provisional",
+              "source": "sailFurniture:chair",
+              "note": "Seat height 18 in in the model; overall height not recorded."
+            },
+            "finish": {
+              "value": "Walnut bentwood shell, black legs",
+              "status": "provisional",
+              "source": "furnList2106:Room A/B chair"
+            },
+            "source": "furnList2106:Room A/B chair",
+            "note": "Not the catalog coral molded chair (furn-chair), which was measured in Sand."
+          },
+          {
+            "id": "bed-b-closet",
+            "name": "Built-in open closet (shelf and rod)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [62, 24, null],
+              "m": [1.575, 0.61, null],
+              "status": "provisional",
+              "source": "spec2106:CLOSETS (photos 7437-7443)",
+              "note": "Tape reading recorded as \"~62 in long, 24 in deep\"."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:CLOSETS (photos 7437-7443)"
+          },
+          {
+            "id": "bed-b-window",
+            "name": "Window (north wall)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [63.0, null, null],
+              "m": [1.6, null, null],
+              "status": "provisional",
+              "source": "spec2106:WINDOWS",
+              "note": "Opening width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:WINDOWS"
+          },
+          {
+            "id": "bed-b-door",
+            "name": "Bedroom door",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [33.9, null, null],
+              "m": [0.86, null, null],
+              "status": "provisional",
+              "source": "spec2106:DOORS",
+              "note": "Leaf width from the scan; height not recorded."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:DOORS"
+          }
+        ]
+      },
+      "hs-2106-bath-a": {
+        "room": "Bath A (west)",
+        "planRoomId": "bath-1",
+        "roomSize": {
+          "m": [2.54, 2.45],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Bath_A",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Light greige 12 x 24 in tile, running bond, thin grey grout",
+          "status": "provisional",
+          "source": "sailFurniture:tile_material (photos 7372, 7425-7428)",
+          "note": "Seen in photos; tile size not tape-measured."
+        },
+        "items": [
+          {
+            "id": "bath-a-shower",
+            "name": "Shower (runs the whole side wall)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [36.2, 96.5, null],
+              "m": [0.92, 2.45, null],
+              "status": "provisional",
+              "source": "spec2106:_BATH_A shower",
+              "note": "Footprint from the scan model: 0.92 m deep, 2.45 m along the side wall (KJ 12/14, photo IMG_7373). Height not recorded."
+            },
+            "finish": {
+              "value": "Light tile surround, curtain rod and curtain",
+              "status": "provisional",
+              "source": "buildSail:shower_details"
+            },
+            "source": "spec2106:_BATH_A shower"
+          },
+          {
+            "id": "bath-a-vanity",
+            "name": "Vanity",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [31.1, 22.0, null],
+              "m": [0.79, 0.56, null],
+              "status": "provisional",
+              "source": "spec2106:_BATH_A vanity",
+              "note": "Footprint from the scan model. Catalog fix-suite-vanity (PROVISIONAL) gives 42 x 22 x 34 in."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:_BATH_A vanity"
+          },
+          {
+            "id": "bath-a-toilet",
+            "name": "Toilet",
+            "qty": 1,
+            "status": "unknown",
+            "size": {
+              "in": [null, null, null],
+              "m": [null, null, null],
+              "status": "unknown"
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:_BATH_A toilet",
+            "note": "Position only in the source; no size."
+          },
+          {
+            "id": "bath-a-door",
+            "name": "Bathroom door (swings in)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [33.9, null, null],
+              "m": [0.86, null, null],
+              "status": "provisional",
+              "source": "spec2106:DOORS",
+              "note": "Leaf width from the scan; KJ 12/8: Sail bath doors swing in."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:DOORS"
+          }
+        ]
+      },
+      "hs-2106-bath-b": {
+        "room": "Bath B (east)",
+        "planRoomId": "bath-2",
+        "roomSize": {
+          "m": [2.54, 2.45],
+          "status": "provisional",
+          "source": "spec2106:ROOMS Bath_B",
+          "note": "Model room rectangle from the scan."
+        },
+        "flooring": {
+          "value": "Light greige 12 x 24 in tile, running bond, thin grey grout",
+          "status": "provisional",
+          "source": "sailFurniture:tile_material (photos 7372, 7425-7428)",
+          "note": "Seen in photos; tile size not tape-measured."
+        },
+        "items": [
+          {
+            "id": "bath-b-shower",
+            "name": "Shower (runs the whole side wall)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [36.2, 96.5, null],
+              "m": [0.92, 2.45, null],
+              "status": "provisional",
+              "source": "spec2106:_BATH_B shower",
+              "note": "Footprint from the scan model: 0.92 m deep, 2.45 m along the side wall (KJ 12/14, photo IMG_7373). Height not recorded."
+            },
+            "finish": {
+              "value": "Light tile surround, curtain rod and curtain",
+              "status": "provisional",
+              "source": "buildSail:shower_details"
+            },
+            "source": "spec2106:_BATH_B shower"
+          },
+          {
+            "id": "bath-b-vanity",
+            "name": "Vanity",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [31.1, 22.0, null],
+              "m": [0.79, 0.56, null],
+              "status": "provisional",
+              "source": "spec2106:_BATH_B vanity",
+              "note": "Footprint from the scan model. Catalog fix-suite-vanity (PROVISIONAL) gives 42 x 22 x 34 in."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:_BATH_B vanity"
+          },
+          {
+            "id": "bath-b-toilet",
+            "name": "Toilet",
+            "qty": 1,
+            "status": "unknown",
+            "size": {
+              "in": [null, null, null],
+              "m": [null, null, null],
+              "status": "unknown"
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:_BATH_B toilet",
+            "note": "Position only in the source; no size."
+          },
+          {
+            "id": "bath-b-door",
+            "name": "Bathroom door (swings in)",
+            "qty": 1,
+            "status": "provisional",
+            "size": {
+              "in": [33.9, null, null],
+              "m": [0.86, null, null],
+              "status": "provisional",
+              "source": "spec2106:DOORS",
+              "note": "Leaf width from the scan; KJ 12/8: Sail bath doors swing in."
+            },
+            "finish": {
+              "value": "unknown",
+              "status": "unknown"
+            },
+            "source": "spec2106:DOORS"
+          }
+        ]
+      }
+    },
+    "unplaced": [
+      {
+        "id": "counter",
+        "name": "Counter",
+        "status": "unknown",
+        "source": "floorplans:sail-2106 poi counter",
+        "note": "Not labeled on sheet A02-01e and not identified in the 2106 scan. Listed, not placed."
+      },
+      {
+        "id": "wall-art",
+        "name": "Wall art",
+        "status": "unknown",
+        "source": "floorplans:sail-2106 poi counter",
+        "note": "Not labeled on sheet A02-01e and not identified in the 2106 scan. Listed, not placed."
+      }
+    ]
+  }
+}

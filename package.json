@@ -8,7 +8,7 @@
     "dev": "vite --port 3457 --host",
     "build": "npm run validate:spatial && tsc && vite build",
     "preview": "vite preview --port 3457",
-    "test": "node --experimental-strip-types --test tests/splatUrl.test.mjs tests/tourData.test.mjs tests/floorplans.test.mjs",
+    "test": "node --experimental-strip-types --test tests/splatUrl.test.mjs tests/tourData.test.mjs tests/floorplans.test.mjs tests/unitDetails.test.mjs tests/tourMotion.test.mjs",
     "validate:spatial": "node --experimental-strip-types scripts/validate-spatial-data.mjs",
     "check:splat-url": "node scripts/check-splat-url.mjs"
   },
