@@ -21,7 +21,7 @@ second session; no reference (Real Horizons) code/assets/branding; no personal b
 | Phase 1 gate on preview (browser) | ⚠️ blocked by infra, see Findings | Preview is behind Vercel SSO Deployment Protection (`302 → vercel.com/sso-api`); production alias is public (200). Gate browser hit the SSO page: 403 resource, FedCM/`GSI_LOGGER` errors, no app DOM. **Product not implicated.** |
 | Phase 1 gate (revised plan) | ✅ done | Full browser gate vs identical local `dist` build: all pass (18/19 first run; mobile stop tap verified on retest via Scenes-first path; zero console errors desktop+mobile). Bundle parity: preview entry assets == local `dist` entry assets (`index-DttyEv__.js`, `index-lG0E4KnU.css`) via `vercel curl`. GLBs 2107/2109/2111 load (206). Bundle secret scan clean. |
 | Phase 1 promote | ✅ **LIVE** | PR #1 merged (`287590d`, 2026-12-16T02:07:25Z). Production: https://victory-village-3d-tour.vercel.app deployed 2026-12-16T02:07:48Z (`vercel deploy --prod` from `main`). Full browser gate re-run on production URL: **all pass** (mobile stop via retest path, zero console errors). |
-| Phase 2 fair numbers | todo | Production vs reference, cold cache, 3-run median, desktop 1440 + phone 390 w/ 4G throttle. Replace localhost numbers in PROOF + `#/data`. |
+| Phase 2 fair numbers | ✅ done | Production vs reference, cold cache, 3-run medians, same machine/network. First pixels: ours 3.04 s desktop / 37.3 s phone-4G; theirs 3.64 s / 88.7 s. Totals: ours 7.35 MB (19/18 reqs); theirs 20.37/19.33 MB (163/162). Flights: ours 1.38 s desktop, ~1.3 s phone (1 run); theirs 2.05 s. Shipped in PROOF + `#/data` (commit `e500f98`, deployed 2026-12-16T03:00:52Z, verified live, zero console errors). Two false-ready definitions were caught by probe runs and discarded (see Findings). |
 | Phase 3 scan upgrade | ⛔ blocked on material | Inventory done: no Polycam frames/poses/video on disk; only 7 real bathroom photos (REVIEW HERE) + ~33 Blender renders. COLMAP/Brush not installed. No training attempted (renders would be fake). Report + 10-minute capture checklist + training/privacy protocol: `docs/SCAN-UPGRADE-CHECKLIST.md`. Chip stays "Point-cloud scan" until a trained splat ships. |
 
 ## Key decisions (and why)
@@ -81,6 +81,7 @@ second session; no reference (Real Horizons) code/assets/branding; no personal b
 ## Live record
 
 - Production URL: https://victory-village-3d-tour.vercel.app
-- Commit: `287590d` (merge PR #1) on `main`; deployed 2026-12-16T02:07:48Z
+- Commit: `287590d` (merge PR #1) on `main`; deployed 2026-12-16T02:07:48Z.
+  Numbers update `e500f98` deployed 2026-12-16T03:00:52Z (current production code).
 - Preview (SSO-protected): https://victory-village-3d-tour-34f9ns0z6-cornishlikeadams-projects.vercel.app
 - Chip at 2106: "Point-cloud scan (raw)" — verified by gate on production.
