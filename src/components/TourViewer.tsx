@@ -717,7 +717,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const [qualityOpen, setQualityOpen] = useState(false);
   const [splatMode, setSplatMode] = useState<'raw' | 'smoothed'>(() => {
     const q = new URLSearchParams(window.location.search).get('splat');
-    return q === 'raw' || q === 'smoothed' ? q : scene.smoothedUrl ? 'smoothed' : 'raw';
+    return q === 'raw' || q === 'smoothed' ? q : 'raw';
   });
   const [mode, setMode] = useState<'walk' | 'orbit'>(() => sceneMode(scene));
   const [openingPose, setOpeningPose] = useState<Pose>(() => initialPose ?? openingStop(scene, initialStopId)?.cameraPose ?? scene.startCamera);

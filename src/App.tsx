@@ -23,7 +23,7 @@ import { FloorMap, itemTitle } from './components/FloorMap';
 import { PLANS } from './data/floorplanRegistry';
 import { parseStudioHash, studioHash, type StudioRoute } from './lib/studioRoute';
 import { RoomVisual } from './components/RoomVisual';
-import { scanBadge } from './lib/spatialData';
+import { sceneBadge } from './lib/spatialData';
 
 const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
 const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
@@ -543,7 +543,7 @@ export function App() {
                         const complete = itemComplete(item, floor.level, p, modelDone(item));
                         const isSel = selected?.id === item.id;
                         const splatScene = item.kind === 'unit' ? sceneForRoom(`${floor.building}-${item.id}`) : undefined;
-                        const badge = scanBadge(splatScene?.kind);
+                        const badge = sceneBadge(splatScene);
                         const hasGlb = item.kind === 'unit' && Boolean(PACKS[item.id]?.glbFile);
                         return (
                           <li key={item.id}>
