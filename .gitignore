@@ -20,3 +20,7 @@ splat-projects/
 
 # Real Horizons reference screenshots: evidence only, never committed
 docs/evidence/realhorizons/
+
+# Local UI verification artifacts
+.playwright-cli/
+output/playwright/

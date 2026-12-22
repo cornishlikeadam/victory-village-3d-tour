@@ -1,0 +1,2070 @@
+{
+  "source": "Victory Village Suite canonical roster: src/data/victoryVillageData.ts",
+  "rooms": [
+    {
+      "id": "sand-1101",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1101",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1102",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1102",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1103",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1103",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1104",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1104",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1105",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1105",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1106",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1106",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1107",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1107",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1109",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1109",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1111",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1111",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1112",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1112",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1113",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1113",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1116",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1116",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1117",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1117",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1119",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1119",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1121",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1121",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1125",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1125",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1126",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1126",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1127",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1127",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1128",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1128",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1129",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1129",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1130",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1130",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1131",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1131",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1132",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1132",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1133",
+      "building": "sand",
+      "floor": 1,
+      "roomNumber": "1133",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1201",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1201",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1202",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1202",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1203",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1203",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1204",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1204",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1205",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1205",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1206",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1206",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1207",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1207",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1209",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1209",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1211",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1211",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1212",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1212",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1213",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1213",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1214",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1214",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1215",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1215",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1216",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1216",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1217",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1217",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1219",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1219",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1221",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1221",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1223",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1223",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1225",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1225",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1226",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1226",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1227",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1227",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1228",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1228",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1229",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1229",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1230",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1230",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1231",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1231",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1232",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1232",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1233",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1233",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1234",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1234",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1235",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1235",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1237",
+      "building": "sand",
+      "floor": 2,
+      "roomNumber": "1237",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1301",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1301",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1302",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1302",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1303",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1303",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1304",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1304",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1305",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1305",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1306",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1306",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1307",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1307",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1309",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1309",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1311",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1311",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1312",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1312",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1313",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1313",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1314",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1314",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1315",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1315",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1316",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1316",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1317",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1317",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1319",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1319",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1321",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1321",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1323",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1323",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1325",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1325",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1326",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1326",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1327",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1327",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1328",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1328",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1329",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1329",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1330",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1330",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1331",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1331",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1332",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1332",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1333",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1333",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1334",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1334",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1335",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1335",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1337",
+      "building": "sand",
+      "floor": 3,
+      "roomNumber": "1337",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1401",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1401",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1402",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1402",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1403",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1403",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1404",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1404",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1405",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1405",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1406",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1406",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1407",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1407",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1409",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1409",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1411",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1411",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1412",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1412",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1413",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1413",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1414",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1414",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1415",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1415",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1416",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1416",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1417",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1417",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1419",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1419",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1421",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1421",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1423",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1423",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1425",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1425",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1426",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1426",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1427",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1427",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1428",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1428",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1429",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1429",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1430",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1430",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1431",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1431",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1432",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1432",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1433",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1433",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1434",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1434",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1435",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1435",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sand-1437",
+      "building": "sand",
+      "floor": 4,
+      "roomNumber": "1437",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2106",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2106",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2107",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2107",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2109",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2109",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2110",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2110",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2111",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2111",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2112",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2112",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2114",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2114",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2115",
+      "building": "sail",
+      "floor": 1,
+      "roomNumber": "2115",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2201",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2201",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2202",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2202",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2203",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2203",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2204",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2204",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2205",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2205",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2206",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2206",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2207",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2207",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2208",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2208",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2209",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2209",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2210",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2210",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2211",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2211",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2212",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2212",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2213",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2213",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2214",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2214",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2215",
+      "building": "sail",
+      "floor": 2,
+      "roomNumber": "2215",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2301",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2301",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2302",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2302",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2303",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2303",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2304",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2304",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2305",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2305",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2306",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2306",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2307",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2307",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2308",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2308",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2309",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2309",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2310",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2310",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2311",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2311",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2312",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2312",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2313",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2313",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2314",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2314",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2315",
+      "building": "sail",
+      "floor": 3,
+      "roomNumber": "2315",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2401",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2401",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2402",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2402",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2403",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2403",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2404",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2404",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2405",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2405",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2406",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2406",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2407",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2407",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2408",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2408",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2409",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2409",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2410",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2410",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2411",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2411",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2412",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2412",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2413",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2413",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2414",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2414",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2415",
+      "building": "sail",
+      "floor": 4,
+      "roomNumber": "2415",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "sail-2501",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2501",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2502",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2502",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2503",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2503",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2506",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2506",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2507",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2507",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2508",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2508",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2509",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2509",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2510",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2510",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2511",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2511",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2512",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2512",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2513",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2513",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2514",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2514",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "sail-2515",
+      "building": "sail",
+      "floor": 5,
+      "roomNumber": "2515",
+      "requiresFieldCheck": true
+    },
+    {
+      "id": "surf-3103",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3103",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3104",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3104",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3105",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3105",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3106",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3106",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3107",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3107",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3108",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3108",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3109",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3109",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3110",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3110",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3111",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3111",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3112",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3112",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3113",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3113",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3114",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3114",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3115",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3115",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3117",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3117",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3118",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3118",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3119",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3119",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3123",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3123",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3124",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3124",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3125",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3125",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3126",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3126",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3127",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3127",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3128",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3128",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3130",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3130",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3131",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3131",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3133",
+      "building": "surf",
+      "floor": 1,
+      "roomNumber": "3133",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3201",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3201",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3202",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3202",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3203",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3203",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3204",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3204",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3205",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3205",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3206",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3206",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3207",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3207",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3208",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3208",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3209",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3209",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3210",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3210",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3211",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3211",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3212",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3212",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3213",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3213",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3214",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3214",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3215",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3215",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3217",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3217",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3218",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3218",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3219",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3219",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3220",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3220",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3221",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3221",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3223",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3223",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3224",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3224",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3225",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3225",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3226",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3226",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3227",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3227",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3228",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3228",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3229",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3229",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3230",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3230",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3231",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3231",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3233",
+      "building": "surf",
+      "floor": 2,
+      "roomNumber": "3233",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3301",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3301",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3302",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3302",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3303",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3303",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3304",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3304",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3305",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3305",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3306",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3306",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3307",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3307",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3308",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3308",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3309",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3309",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3310",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3310",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3311",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3311",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3312",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3312",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3313",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3313",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3314",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3314",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3315",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3315",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3317",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3317",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3318",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3318",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3319",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3319",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3320",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3320",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3321",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3321",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3323",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3323",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3324",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3324",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3325",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3325",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3326",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3326",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3327",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3327",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3328",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3328",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3329",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3329",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3330",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3330",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3331",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3331",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3333",
+      "building": "surf",
+      "floor": 3,
+      "roomNumber": "3333",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3401",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3401",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3402",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3402",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3403",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3403",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3404",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3404",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3405",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3405",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3406",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3406",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3407",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3407",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3408",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3408",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3409",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3409",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3410",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3410",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3411",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3411",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3412",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3412",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3413",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3413",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3414",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3414",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3415",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3415",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3417",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3417",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3418",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3418",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3419",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3419",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3420",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3420",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3421",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3421",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3423",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3423",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3424",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3424",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3425",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3425",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3426",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3426",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3427",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3427",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3428",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3428",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3429",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3429",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3430",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3430",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3431",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3431",
+      "requiresFieldCheck": false
+    },
+    {
+      "id": "surf-3433",
+      "building": "surf",
+      "floor": 4,
+      "roomNumber": "3433",
+      "requiresFieldCheck": false
+    }
+  ]
+}
