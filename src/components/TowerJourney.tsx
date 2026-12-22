@@ -59,6 +59,9 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const [ready, setReady] = useState<{ url: string; info: StudioInfo } | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
+  const [routeNotice, setRouteNotice] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [resetTick, setResetTick] = useState(0);
   const [modelsReady, setModelsReady] = useState(false);
   const [modelsFailed, setModelsFailed] = useState(false);
   const [entering, setEntering] = useState<string | undefined>();
@@ -101,6 +104,41 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   }, []);
   useEffect(() => { setPosterFailed(false); }, [route.roomId]);
   useEffect(() => { setModelsReady(false); setModelsFailed(false); }, [route.building]);
+
+  // A tower/room link that matches nothing is canonicalised, with a notice,
+  // instead of silently rendering a different floor under the old URL.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!/^#\/(tower|room)\b/.test(hash)) return;
+    if (readTowerRoute(hash, ROOMS)) return;
+    const fallback = outsideSail();
+    setRouteNotice('That link did not match a building, floor or room, so this is the start view.');
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}${towerHash(fallback)}`);
+    setRoute(fallback);
+  }, []);
+
+  // The tab title follows the state, so a copied link and a shared tab agree.
+  useEffect(() => {
+    const base = 'Victory Village · 3D Tour';
+    const where = showRoom && selected
+      ? `${BUILDING_NAMES[route.building]} ${selected.roomNumber}`
+      : route.view === 'building'
+        ? `${BUILDING_NAMES[route.building]} outside`
+        : `${BUILDING_NAMES[route.building]} floor ${route.floor}`;
+    document.title = `${where} · ${base}`;
+    return () => { document.title = base; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.building, route.floor, route.view, selected?.roomNumber, showRoom]);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   useLayoutEffect(() => {
     const header = document.querySelector('header');
@@ -194,14 +232,23 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
       <div className="tower-hero">
         <div className="tower-hero-copy">
           <p className="tower-kicker">Victory Village · {BUILDING_NAMES[route.building]}</p>
-          <h2 id="tower-heading">Start outside. <em>Walk in.</em></h2>
+          <h2 id="tower-heading">
+            {showRoom && selected
+              ? <>{selected.roomNumber}. <em>Make it yours.</em></>
+              : route.view === 'hall'
+                ? <>Floor {pad(route.floor)}. <em>Pick a door.</em></>
+                : route.view === 'building'
+                  ? <>Start outside. <em>Walk in.</em></>
+                  : <>Floor {pad(route.floor)}. <em>Look around.</em></>}
+          </h2>
           <p className="tower-sub">
-            {route.building === 'sail'
-              ? 'Sail is the practice building. The shell follows the architect sheets, and the rooms inside are the models already on file.'
-              : route.building === 'surf'
-                ? 'Surf uses the same architect sheets. Sail is the building with its own room models today.'
-                : 'Sand is lined up by room number. Sail is the building you can walk as a real plan.'}
-            {' '}The room-by-room checker stays under Floor map &amp; rooms.
+            {route.view === 'building'
+              ? 'Choose a floor, then a door. The shell follows the architect sheets; rooms inside are the models already on file.'
+              : route.view === 'hall'
+                ? 'Pick a door, then step inside when that room has its own model. Reference models come from drawings - confirm dimensions in person.'
+                : showRoom
+                  ? 'The real room model is open. Drag to orbit it; finishes live in the panel.'
+                  : 'Rooms are numbered as the building numbers them. Pick one to see what is on file.'}
           </p>
         </div>
         <div className="tower-buildings" role="group" aria-label="Choose a building">
@@ -211,15 +258,23 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
         </div>
       </div>
 
+      {routeNotice && (
+        <p className="tower-notice" role="status">
+          {routeNotice}{' '}
+          <button type="button" onClick={() => setRouteNotice('')} className="underline">Dismiss</button>
+        </p>
+      )}
+
       <div className={`tower-experience${showRoom ? ' is-room' : ''}`}>
         <div className="tower-stage-shell">
           <div className="tower-canvas-sticky">
             {webglOk
               ? <>
                   {!showRoom && (
-                  <div className="tower-canvas-layer">
+                  <div className="tower-canvas-layer" role="img" aria-label={route.view === 'building' ? `3D view of the ${BUILDING_NAMES[route.building]} building from outside` : `3D view of the hall on ${BUILDING_NAMES[route.building]} floor ${route.floor}`}>
                     <StageBoundary fallback={fallback}>
                       <BuildingStage
+                        key={`${resetTick}-${route.building}-${route.floor}-${route.view}`}
                         layout={layout}
                         active
                         view={sceneView}
@@ -236,7 +291,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                   </div>
                   )}
                   {showRoom && (
-                    <div className="tower-canvas-layer">
+                    <div className="tower-canvas-layer" role="img" aria-label={`3D model of ${BUILDING_NAMES[route.building]} room ${selected?.roomNumber ?? ''} on floor ${route.floor}`}>
                       <StageBoundary key={glbUrl} fallback={fallback} onError={() => setFailedUrl(glbUrl ?? null)}>
                         <TowerStage
                           building={route.building}
@@ -265,6 +320,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
               </div>
               <span className="tower-stage-actions">
                 <span className="tower-stage-chip">{showRoom ? 'Room model · live' : route.view === 'building' ? 'Full building' : `Floor ${pad(route.floor)}`}</span>
+                <button type="button" className="tower-exit" onClick={() => setResetTick((n) => n + 1)} aria-label="Reset the 3D view">Reset view</button>
+                <button type="button" className="tower-exit" onClick={() => void copyLink()} aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</button>
                 {showRoom
                   ? <button type="button" className="tower-exit" onClick={() => choose({ building: route.building, floor: route.floor, view: 'hall', roomId: route.roomId })}><ArrowLeft size={14} aria-hidden="true" /> Hall</button>
                   : route.view === 'hall'
@@ -277,7 +334,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             </div>
             <div className="tower-stage-bottom">
               <div className="tower-floor-display">
-                <span>{showRoom ? 'Room' : route.view === 'building' ? 'Sail' : 'Floor'}</span>
+                <span>{showRoom ? 'Room' : route.view === 'building' ? BUILDING_NAMES[route.building] : 'Floor'}</span>
                 <strong>{showRoom && selected ? selected.roomNumber : route.view === 'building' ? 'All' : pad(route.floor)}</strong>
                 <small>
                   {showRoom ? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look down the hall' : 'Drag to look around the building'}

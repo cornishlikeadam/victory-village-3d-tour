@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Check, ExternalLink, KeyRound, Maximize2, Search, X } from 'lucide-react';
-import { LOCAL_ONLY, STATE_API, SUITE_HOME, TOUR_API, TOUR_READ_API } from './config';
+import { Building2, Check, KeyRound, Maximize2, Search, X } from 'lucide-react';
+import { LOCAL_ONLY, STATE_API, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
 import renderPacks from './data/renderPacks.json';
@@ -67,6 +67,8 @@ const BUILDINGS: Array<{ id: TourBuilding; label: string }> = [
   { id: 'sail', label: 'Sail' },
   { id: 'surf', label: 'Surf' },
 ];
+/** Any tower/room-looking hash mounts the tower, which canonicalises bad ones. */
+const towerHashLike = (hash: string) => /^#\/(tower|room)\b/.test(hash);
 const KIND_ORDER: TourItemKind[] = ['unit', 'scan', 'hallway', 'staff', 'plan', 'stair', 'elevator'];
 const KIND_LABEL: Record<TourItemKind, string> = {
   unit: 'Apartments',
@@ -168,9 +170,20 @@ export function App() {
     if (!back) setMode('tower');
     requestAnimationFrame(() => tourOpenerRef.current?.focus?.());
   }, [tourScene]);
-  const [mode, setMode] = useState<'tower' | 'checklist' | 'walk'>(() => readTowerRoute(window.location.hash, JOURNEY_ROOMS) || !window.location.hash ? 'tower' : 'checklist');
+  const [mode, setMode] = useState<'tower' | 'checklist' | 'walk'>(() => {
+    const hash = window.location.hash;
+    if (hash === '#/map') return 'checklist';
+    if (hash === '#/maintenance') return 'walk';
+    if (towerHashLike(hash)) return 'tower';
+    return !hash ? 'tower' : 'checklist';
+  });
   useEffect(() => {
-    const sync = () => { if (readTowerRoute(window.location.hash, JOURNEY_ROOMS)) setMode('tower'); };
+    const sync = () => {
+      const hash = window.location.hash;
+      if (hash === '#/map') setMode('checklist');
+      else if (hash === '#/maintenance') setMode('walk');
+      else if (towerHashLike(hash)) setMode('tower');
+    };
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
     return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
@@ -223,7 +236,10 @@ export function App() {
       setStudio(null);
     }
     if (v === 'tower') { window.location.hash = towerBackRef.current; }
-    else if (readTowerRoute(window.location.hash, JOURNEY_ROOMS)) history.pushState(null, '', window.location.pathname + window.location.search);
+    else {
+      const hash = v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : '';
+      history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+    }
     setMode(v);
   };
   const detailRef = useRef<HTMLDivElement | null>(null);
@@ -505,12 +521,11 @@ export function App() {
               </button>
             )}
             <a
-              href={SUITE_HOME}
-              target="_blank"
-              rel="noreferrer"
+              href="#/map"
+              onClick={(e) => { e.preventDefault(); chooseView('checklist'); }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
             >
-              Full Directory <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              Full Directory <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </span>
         </div>
@@ -654,7 +669,7 @@ export function App() {
                   <p className="font-mono text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
                     {building === 'sail' ? 'Sail' : 'Surf'} · Floor {floor.level} · {floorDone}/{items.length} this floor
                   </p>
-                  <p className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">{totals.done}/{totals.total} whole building</p>
+                  <p className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">{totals.done} of {totals.total} checked in this building</p>
                 </div>
                 <div
                   role="progressbar"
