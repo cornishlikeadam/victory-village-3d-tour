@@ -403,6 +403,30 @@ export function App() {
     const next = ordered.find((i) => !(itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip));
     if (next) select(next.id, true);
   };
+  /** Answers travel between devices as a small JSON file (no backend needed). */
+  const exportAnswers = () => {
+    const payload = { app: 'victory-village-3d-tour', version: 1, exportedAt: new Date().toISOString(), items: progress.items };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `victory-village-answers-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+  const importAnswers = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as Record<string, unknown>;
+      const incoming = normalizeTourState('items' in parsed ? parsed : { items: parsed });
+      const merged = overlayLocal(progress, incoming);
+      setProgress(merged);
+      writeLocalProgress(merged);
+      setSaveMsg('Answers imported on this device.');
+    } catch {
+      setSaveMsg('That file is not a Victory Village answers export.');
+    }
+  };
   const groups = KIND_ORDER.map((kind) => ({ kind, list: visibleItems.filter((i) => i.kind === kind) })).filter((g) => g.list.length > 0);
   const floorChecks = checksFor('floor', floor.level);
   const floorProgress = progress.items[floorId(floor)];
@@ -678,6 +702,26 @@ export function App() {
                   );
                 })}
               </ul>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="mr-auto font-mono text-[0.6875rem] leading-relaxed text-[rgb(var(--c-85858b))]">
+                  Answers save on this device. Export to move them to another one.
+                </p>
+                <button type="button" onClick={exportAnswers} className="min-h-10 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-4 text-[0.8125rem]">Export answers</button>
+                <label className="inline-flex min-h-10 cursor-pointer items-center rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-4 text-[0.8125rem]">
+                  Import answers
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void importAnswers(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
             </section>
           );
         })()}
