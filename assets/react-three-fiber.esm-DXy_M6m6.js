@@ -1,4 +1,4 @@
-import{r as rt,Q as vy,j as wi}from"./index-Bgd02f0F.js";/**
+import{r as rt,Q as vy,j as wi}from"./index-BucAfkjs.js";/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
