@@ -147,7 +147,7 @@ export function App() {
   const closeTour = useCallback(() => {
     const back = studioRef.current;
     const room = JOURNEY_ROOMS.find((r) => r.id === sceneById(tourScene)?.roomKey);
-    const hash = back?.planId ? studioHash(back.planId, back.poiId) : room && towerBackRef.current === '#/tower/sail/1' ? towerHash({ building: room.building, floor: room.floor, roomId: room.id }) : towerBackRef.current;
+    const hash = back?.planId ? studioHash(back.planId, back.poiId) : room && (towerBackRef.current === '#/tower/sail/1' || towerBackRef.current === '#/tower/sail') ? towerHash({ building: room.building, floor: room.floor, view: 'room', roomId: room.id }) : towerBackRef.current;
     history.pushState(null, '', window.location.pathname + window.location.search + hash);
     setTourScene(null);
     if (!back) setMode('tower');
@@ -357,6 +357,11 @@ export function App() {
 
   const q = query.trim().toLowerCase();
   const visibleItems = q ? items.filter((i) => itemTitle(i).toLowerCase().includes(q) || (i.planType ?? '').toLowerCase().includes(q)) : items;
+  const stepRoom = (dir: -1 | 1) => {
+    if (!visibleItems.length) return;
+    const index = selectedId ? visibleItems.findIndex((item) => item.id === selectedId) : -1;
+    select(visibleItems[(index + dir + visibleItems.length) % visibleItems.length].id, true);
+  };
   const groups = KIND_ORDER.map((kind) => ({ kind, list: visibleItems.filter((i) => i.kind === kind) })).filter((g) => g.list.length > 0);
   const floorChecks = checksFor('floor', floor.level);
   const floorProgress = progress.items[floorId(floor)];
@@ -459,6 +464,11 @@ export function App() {
               Interactive floor plan — choose a building and floor below to walk the corridors.
             </span>
           )}
+          {view === 'checklist' && (
+            <span className="self-center text-[0.75rem] text-[rgb(var(--c-85858b))]">
+              Check every room: Next room, or swipe the picture left and right.
+            </span>
+          )}
         </nav>
 
         {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} /></Suspense>}
@@ -535,9 +545,15 @@ export function App() {
             </section>
 
             <section aria-labelledby="list-title" className="space-y-3">
-              <h2 id="list-title" className="text-[1rem] font-semibold">
-                {building === 'sail' ? 'Sail' : 'Surf'} Floor {floor.level} — {items.length} spaces
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="list-title" className="text-[1rem] font-semibold">
+                  {building === 'sail' ? 'Sail' : 'Surf'} Floor {floor.level} — {items.length} spaces
+                </h2>
+                <div className="flex gap-2" aria-label="Check the next room">
+                  <button type="button" onClick={() => stepRoom(-1)} className="min-h-11 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem]">Previous</button>
+                  <button type="button" onClick={() => stepRoom(1)} className="min-h-11 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-3 text-[0.8125rem] font-medium">Next room</button>
+                </div>
+              </div>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgb(var(--c-85858b))]" aria-hidden="true" />
                 <input
@@ -639,7 +655,25 @@ export function App() {
                   </button>
                 </div>
 
-                <div className="mt-4">
+                <div
+                  className="mt-4"
+                  onPointerDown={(event) => {
+                    if (event.pointerType === 'mouse' && event.button !== 0) return;
+                    event.currentTarget.dataset.swipeX = String(event.clientX);
+                    event.currentTarget.dataset.swipeY = String(event.clientY);
+                  }}
+                  onPointerUp={(event) => {
+                    const startX = Number(event.currentTarget.dataset.swipeX);
+                    const startY = Number(event.currentTarget.dataset.swipeY);
+                    delete event.currentTarget.dataset.swipeX;
+                    delete event.currentTarget.dataset.swipeY;
+                    if (!Number.isFinite(startX) || !Number.isFinite(startY)) return;
+                    const dx = event.clientX - startX;
+                    const dy = event.clientY - startY;
+                    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+                    stepRoom(dx < 0 ? 1 : -1);
+                  }}
+                >
                   <RoomVisual key={`${floor.building}-${floor.level}:${selected.id}`} item={selected} floor={floor} />
                 </div>
 

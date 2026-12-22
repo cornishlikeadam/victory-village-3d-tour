@@ -1,11 +1,11 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Building2, Footprints, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, Footprints, Loader2 } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import bathRecords from '../data/bathRecords.json';
 import { sceneForRoom } from '../data/tourRegistry';
 import { ASSET_BASE, SUITE_HOME } from '../config';
-import { BUILDING_NAMES, clampProgress, readTowerRoute, suiteRoomUrl, towerHash, type ExploreMode, type JourneyBuilding, type JourneyRoom, type TowerRoute } from '../lib/journey';
+import { BUILDING_NAMES, readTowerRoute, suiteRoomUrl, towerHash, type ExploreMode, type JourneyBuilding, type JourneyRoom, type TowerRoute } from '../lib/journey';
 import {
   decodeFinishState, encodeFinishState, fitFinishState, hashWithFinish, initialFinishState, splitHash, type FinishState, type ViewId,
 } from '../finish-studio/state';
@@ -13,7 +13,9 @@ import { allowedFinishes } from '../finish-studio/profiles';
 import { FINISH_PROFILES } from '../finish-studio/profileRegistry';
 import { compareState, type StudioInfo } from '../finish-studio/studio';
 import { FinishPanel, type RecordedSize } from '../finish-studio/FinishPanel';
+import { BuildingStage, useBuildingLayout } from './BuildingStage';
 import { TowerStage } from './TowerStage';
+import type { Picked } from '../tower/world';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
@@ -42,15 +44,14 @@ function recordedBath(roomId: string): RecordedSize | undefined {
   const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
   if (!record) return undefined;
   const { widthIn, depthIn, tapedIn } = record;
-  // Most records repeat a size without saying who measured it, so never let one pass for a tape reading.
   const origin = !tapedIn ? 'how it was measured is not stated' : roomId.endsWith(tapedIn) ? 'taped' : `taped in ${tapedIn}`;
   return { label: 'the first bath', widthIn, depthIn, source: `unit record, ${origin}` };
 }
-const currentRoute = () => readTowerRoute(window.location.hash, ROOMS) ?? { building: 'sail' as const, floor: 1 };
+const outsideSail = (): TowerRoute => ({ building: 'sail', floor: 1, view: 'building' });
+const currentRoute = () => readTowerRoute(window.location.hash, ROOMS) ?? outsideSail();
 
 export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mode: ExploreMode) => void }) {
   const [route, setRoute] = useState<TowerRoute>(currentRoute);
-  const [progress, setProgress] = useState(0);
   const [reduce, setReduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [finish, setFinish] = useState<FinishState>(currentFinish);
   const [comparing, setComparing] = useState(false);
@@ -58,24 +59,30 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
   const [ready, setReady] = useState<{ url: string; info: StudioInfo } | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
-  const viewport = useRef<HTMLDivElement>(null);
+  const [modelsReady, setModelsReady] = useState(false);
+  const [modelsFailed, setModelsFailed] = useState(false);
+  const [entering, setEntering] = useState<string | undefined>();
   const section = useRef<HTMLElement>(null);
   const routeRef = useRef(route);
-  const syncing = useRef(false);
   const webglOk = useMemo(hasWebGL, []);
   routeRef.current = route;
 
-  const floors = useMemo(() => [...new Set(ROOMS.filter((r) => r.building === route.building).map((r) => r.floor))].sort((a, b) => a - b), [route.building]);
+  const layout = useBuildingLayout(route.building, ROOMS);
+  const floors = useMemo(() => layout.floors.map((floor) => floor.level), [layout]);
+  const floorIndex = Math.max(0, floors.indexOf(route.floor));
   const rooms = ROOMS.filter((r) => r.building === route.building && r.floor === route.floor);
   const selected = rooms.find((r) => r.id === route.roomId);
   const scene = selected ? sceneForRoom(selected.id) : undefined;
   const pack = selected ? PACKS[selected.roomNumber] : undefined;
   const poster = pack?.dollhouseFile ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined;
   const glbUrl = selected && pack?.glbFile ? `${ASSET_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
-  const inRoom = Boolean(selected && glbUrl);
+  const showRoom = route.view === 'room' && Boolean(glbUrl);
+  const sceneView: 'building' | 'floor' | 'hall' = route.view === 'hall' || route.view === 'room' ? 'hall' : route.view;
   const studio = ready && ready.url === glbUrl ? ready.info : undefined;
   const shown = useMemo(() => compareState(finish, comparing), [finish, comparing]);
   const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
+  const placed = layout.floors.flatMap((floor) => floor.rooms);
+  const modelled = placed.filter((room) => room.source === 'model').length;
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -87,13 +94,14 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
       setRoute(next);
       setFinish(currentFinish());
       setComparing(false);
+      setEntering(undefined);
     };
     window.addEventListener('hashchange', onHash);
     return () => { mq.removeEventListener('change', sync); window.removeEventListener('hashchange', onHash); };
   }, []);
   useEffect(() => { setPosterFailed(false); }, [route.roomId]);
+  useEffect(() => { setModelsReady(false); setModelsFailed(false); }, [route.building]);
 
-  // The page header sticks too and wraps to two rows on a phone; the room parks just below it.
   useLayoutEffect(() => {
     const header = document.querySelector('header');
     if (!header) return;
@@ -104,25 +112,6 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
     return () => watch.disconnect();
   }, []);
 
-  // Deep links, buttons, resizing and Back all position the same native scroller.
-  useLayoutEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    const position = () => {
-      syncing.current = true;
-      const p = floors.indexOf(routeRef.current.floor) / Math.max(1, floors.length - 1);
-      el.scrollTop = p * (el.scrollHeight - el.clientHeight);
-      setProgress(p);
-      syncing.current = false;
-    };
-    position();
-    const ro = new ResizeObserver(position);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [route.building, floors]);
-
-  // Finishes live in the link. Only a visitor's own change writes them, so
-  // moving to another room can never carry the last room's finishes along.
   const changeFinish = useCallback((next: FinishState) => {
     setFinish(next);
     history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${hashWithFinish(towerHash(routeRef.current), next)}`);
@@ -131,7 +120,6 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
   finishRef.current = finish;
   const modelReady = useCallback((info: StudioInfo) => {
     if (glbUrl) setReady({ url: glbUrl, info });
-    // A link can name a surface or lamp this room does not have. Drop it, and say so in the link.
     const fitted = fitFinishState(finishRef.current, allowedFinishes(info.profile, info.lamps.map((l) => l.id), info.views));
     if (encodeFinishState(fitted) !== encodeFinishState(finishRef.current)) changeFinish(fitted);
   }, [changeFinish, glbUrl]);
@@ -139,7 +127,9 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
   const resetFinish = () => { setComparing(false); changeFinish(initialFinishState()); };
 
   const choose = (next: TowerRoute, push = true) => {
-    if (next.roomId && next.roomId === routeRef.current.roomId) return;
+    const current = routeRef.current;
+    if (next.building === current.building && next.floor === current.floor && next.view === current.view && next.roomId === current.roomId) return;
+    setEntering(undefined);
     setRoute(next);
     setFinish(initialFinishState());
     setComparing(false);
@@ -147,21 +137,39 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
     if (push) window.location.hash = towerHash(next);
     else history.replaceState(null, '', `${window.location.pathname}${window.location.search}${towerHash(next)}`);
   };
+
   const rideTo = (floor: number) => {
-    choose({ building: route.building, floor });
-    const el = viewport.current;
-    if (el) el.scrollTo({ top: floors.indexOf(floor) / Math.max(1, floors.length - 1) * (el.scrollHeight - el.clientHeight), behavior: reduce ? 'instant' : 'smooth' });
+    const inside = route.view === 'hall' || route.view === 'room';
+    choose({ building: route.building, floor, view: inside ? 'hall' : 'floor' });
   };
-  // Back/Forward within a building must also move the ride, without animating it.
-  useEffect(() => {
-    const sync = () => {
-      const next = readTowerRoute(window.location.hash, ROOMS);
-      const el = viewport.current;
-      if (next?.building === route.building && el) el.scrollTop = floors.indexOf(next.floor) / Math.max(1, floors.length - 1) * (el.scrollHeight - el.clientHeight);
-    };
-    window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
-  }, [floors, route.building]);
+  const goIn = () => {
+    const roomId = rooms.some((room) => room.id === route.roomId) ? route.roomId : rooms[0]?.id;
+    choose({ building: route.building, floor: route.floor, view: 'hall', roomId });
+  };
+  const stepInside = () => {
+    if (route.view === 'hall' && route.roomId && glbUrl) setEntering(route.roomId);
+  };
+  const onEntered = () => {
+    const roomId = routeRef.current.roomId;
+    setEntering(undefined);
+    if (roomId) choose({ ...routeRef.current, view: 'room', roomId });
+  };
+  const onPick = (picked: Picked) => {
+    if (picked.kind === 'floor') {
+      const floor = floors[picked.floor];
+      if (floor !== undefined) rideTo(floor);
+      return;
+    }
+    const room = ROOMS.find((item) => item.id === picked.roomId);
+    if (!room) return;
+    const current = routeRef.current;
+    const packFor = PACKS[room.roomNumber];
+    if (current.view === 'hall' && current.roomId === room.id && packFor?.glbFile) {
+      setEntering(room.id);
+      return;
+    }
+    choose({ building: room.building, floor: room.floor, view: 'hall', roomId: room.id });
+  };
 
   const fallback = (
     <div className="tower-stage-fallback">
@@ -172,86 +180,120 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
     </div>
   );
 
+  const placeLabel = route.view === 'building'
+    ? 'Outside'
+    : route.view === 'hall'
+      ? 'In the hall'
+      : showRoom
+        ? 'Now inside'
+        : 'This floor';
+  const placeName = showRoom && selected ? `${BUILDING_NAMES[route.building]} ${selected.roomNumber}` : BUILDING_NAMES[route.building];
+
   return (
-    <section ref={section} className="tower-journey" aria-labelledby="tower-heading" data-testid="tower-journey">
+    <section ref={section} className="tower-journey" data-view={route.view} aria-labelledby="tower-heading" data-testid="tower-journey">
       <div className="tower-hero">
         <div className="tower-hero-copy">
-          <p className="tower-kicker">Victory Village · building explorer</p>
-          <h2 id="tower-heading">Walk the village <em>before you move in.</em></h2>
-          <p className="tower-sub">Choose a building. Ride the tower. Step inside a real room model.</p>
+          <p className="tower-kicker">Victory Village · {BUILDING_NAMES[route.building]}</p>
+          <h2 id="tower-heading">Start outside. <em>Walk in.</em></h2>
+          <p className="tower-sub">
+            {route.building === 'sail'
+              ? 'Sail is the practice building. The shell follows the architect sheets, and the rooms inside are the models already on file.'
+              : route.building === 'surf'
+                ? 'Surf uses the same architect sheets. Sail is the building with its own room models today.'
+                : 'Sand is lined up by room number. Sail is the building you can walk as a real plan.'}
+            {' '}The room-by-room checker stays under Floor map &amp; rooms.
+          </p>
         </div>
         <div className="tower-buildings" role="group" aria-label="Choose a building">
           {(Object.keys(BUILDING_NAMES) as JourneyBuilding[]).map((id) => (
-            <button key={id} type="button" aria-pressed={route.building === id} onClick={() => choose({ building: id, floor: 1 })}>{BUILDING_NAMES[id]}</button>
+            <button key={id} type="button" aria-pressed={route.building === id} onClick={() => choose({ building: id, floor: 1, view: 'building' })}>{BUILDING_NAMES[id]}</button>
           ))}
         </div>
       </div>
 
-      <div className={`tower-experience${inRoom ? ' is-room' : ''}`}>
+      <div className={`tower-experience${showRoom ? ' is-room' : ''}`}>
         <div className="tower-stage-shell">
-          <div
-            ref={viewport}
-            className={`tower-ride${inRoom ? ' is-room' : ''}`}
-            tabIndex={0}
-            role="region"
-            aria-label={`${BUILDING_NAMES[route.building]} tower ride. Scroll down to ascend; use floor buttons to jump.`}
-            data-testid="tower-ride"
-            onScroll={() => {
-              const el = viewport.current;
-              if (!el || syncing.current) return;
-              const p = clampProgress(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight));
-              setProgress(p);
-              const floor = floors[Math.round(p * (floors.length - 1))];
-              if (floor !== routeRef.current.floor) choose({ building: routeRef.current.building, floor }, false);
-            }}
-          >
-            <div className="tower-scroll-space" style={{ height: `${Math.max(2, floors.length) * 100}%` }}>
-              <div className="tower-canvas-sticky">
-                {webglOk
-                  ? <StageBoundary key={glbUrl ?? 'tower'} fallback={fallback} onError={() => setFailedUrl(glbUrl ?? null)}>
-                      <TowerStage
-                        building={route.building}
-                        floors={floors}
-                        floor={route.floor}
-                        progress={progress}
+          <div className="tower-canvas-sticky">
+            {webglOk
+              ? <>
+                  {!showRoom && (
+                  <div className="tower-canvas-layer">
+                    <StageBoundary fallback={fallback}>
+                      <BuildingStage
+                        layout={layout}
+                        active
+                        view={sceneView}
+                        floorIndex={floorIndex}
+                        roomId={route.roomId}
+                        entering={entering}
                         reduce={reduce}
-                        onSelectFloor={rideTo}
-                        glbUrl={inRoom ? glbUrl : undefined}
-                        finish={shown}
-                        viewTick={viewTick}
-                        onModelReady={modelReady}
+                        onPick={onPick}
+                        onEntered={onEntered}
+                        onLoaded={() => setModelsReady(true)}
+                        onLoadError={() => setModelsFailed(true)}
                       />
                     </StageBoundary>
-                  : fallback}
-              </div>
-            </div>
+                  </div>
+                  )}
+                  {showRoom && (
+                    <div className="tower-canvas-layer">
+                      <StageBoundary key={glbUrl} fallback={fallback} onError={() => setFailedUrl(glbUrl ?? null)}>
+                        <TowerStage
+                          building={route.building}
+                          floors={floors}
+                          floor={route.floor}
+                          progress={0}
+                          reduce={reduce}
+                          onSelectFloor={rideTo}
+                          glbUrl={glbUrl}
+                          finish={shown}
+                          viewTick={viewTick}
+                          onModelReady={modelReady}
+                        />
+                      </StageBoundary>
+                    </div>
+                  )}
+                </>
+              : fallback}
           </div>
 
-          <div className="tower-stage-ui" aria-hidden={false}>
+          <div className="tower-stage-ui">
             <div className="tower-stage-top">
               <div className="tower-stage-name">
-                <span>{inRoom ? 'Now inside' : 'Now riding'}</span>
-                <strong>{inRoom && selected ? `${BUILDING_NAMES[route.building]} ${selected.roomNumber}` : BUILDING_NAMES[route.building]}</strong>
+                <span>{placeLabel}</span>
+                <strong>{placeName}</strong>
               </div>
-              <span className="tower-stage-chip">{inRoom ? 'Room model · live' : `Floor ${pad(route.floor)}`}</span>
+              <span className="tower-stage-actions">
+                <span className="tower-stage-chip">{showRoom ? 'Room model · live' : route.view === 'building' ? 'Full building' : `Floor ${pad(route.floor)}`}</span>
+                {showRoom
+                  ? <button type="button" className="tower-exit" onClick={() => choose({ building: route.building, floor: route.floor, view: 'hall', roomId: route.roomId })}><ArrowLeft size={14} aria-hidden="true" /> Hall</button>
+                  : route.view === 'hall'
+                    ? <>
+                        <button type="button" className="tower-exit" onClick={() => choose({ building: route.building, floor: route.floor, view: 'building' })}><ArrowLeft size={14} aria-hidden="true" /> Outside</button>
+                        {glbUrl && <button type="button" className="tower-enter" onClick={stepInside}>Step inside</button>}
+                      </>
+                    : <button type="button" className="tower-enter" onClick={goIn}>Go in</button>}
+              </span>
             </div>
             <div className="tower-stage-bottom">
               <div className="tower-floor-display">
-                <span>{inRoom ? 'Room' : 'Floor'}</span>
-                <strong>{inRoom && selected ? selected.roomNumber : pad(route.floor)}</strong>
-                <small>{inRoom ? 'Drag to orbit · pinch to zoom' : `${rooms.length} rooms on this floor`}</small>
+                <span>{showRoom ? 'Room' : route.view === 'building' ? 'Sail' : 'Floor'}</span>
+                <strong>{showRoom && selected ? selected.roomNumber : route.view === 'building' ? 'All' : pad(route.floor)}</strong>
+                <small>
+                  {showRoom ? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look down the hall' : 'Drag to look around the building'}
+                </small>
               </div>
-              {inRoom
-                ? <button type="button" className="tower-exit" onClick={() => choose({ building: route.building, floor: route.floor })}><ArrowLeft size={14} aria-hidden="true" /> Back to tower</button>
-                : <p className="tower-hint">Scroll to ride <ArrowDown size={12} aria-hidden="true" /> Select a room</p>}
+              <p className="tower-hint">{showRoom ? 'Drag to orbit' : route.view === 'hall' ? 'Pick a door, then step inside' : 'Drag to look around'}</p>
             </div>
-            {inRoom && webglOk && !studio && failedUrl !== glbUrl && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Opening {selected?.roomNumber}…</div>}
+            {showRoom && webglOk && !studio && failedUrl !== glbUrl && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Opening {selected?.roomNumber}…</div>}
+            {!showRoom && !modelsReady && !modelsFailed && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Placing the room models…</div>}
+            {modelsFailed && !showRoom && <div className="tower-model-status" role="status">The room models did not load. The building shell is still here.</div>}
           </div>
 
-          {!inRoom && (
+          {!showRoom && (
             <nav className="tower-floor-rail" aria-label="Choose a floor">
               <button type="button" aria-label="Previous floor" disabled={route.floor === floors[0]} onClick={() => rideTo(floors[Math.max(0, floors.indexOf(route.floor) - 1)])}><ArrowDown size={16} /></button>
-              {floors.map((floor) => <button key={floor} type="button" aria-current={route.floor === floor ? 'step' : undefined} onClick={() => rideTo(floor)} aria-label={`Floor ${floor}`}>{pad(floor)}</button>)}
+              {floors.map((floor) => <button key={floor} type="button" aria-current={route.view !== 'building' && route.floor === floor ? 'step' : undefined} onClick={() => rideTo(floor)} aria-label={`Floor ${floor}`}>{pad(floor)}</button>)}
               <button type="button" aria-label="Next floor" disabled={route.floor === floors[floors.length - 1]} onClick={() => rideTo(floors[Math.min(floors.length - 1, floors.indexOf(route.floor) + 1)])}><ArrowUp size={16} /></button>
             </nav>
           )}
@@ -259,18 +301,36 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
 
         <div className="tower-panel">
           <div className="tower-floor-heading">
-            <p className="tower-kicker">{BUILDING_NAMES[route.building]} / Floor {pad(route.floor)}</p>
-            <h3>{inRoom && selected ? `Inside ${selected.roomNumber}` : 'Find your room.'}</h3>
-            <p>{inRoom ? (studio ? 'The room model is open in the stage. Drag to orbit it, or change its finishes below.' : 'The room model opens in the stage.') : 'Select a room to ride into its 3D model or walkthrough.'}</p>
+            <p className="tower-kicker">{BUILDING_NAMES[route.building]} / {route.view === 'building' ? 'Outside' : `Floor ${pad(route.floor)}`}</p>
+            <h3>{showRoom && selected ? `Inside ${selected.roomNumber}` : route.view === 'hall' ? 'Pick a door.' : 'The whole building.'}</h3>
+            <p>
+              {showRoom
+                ? (studio ? 'The room model is open. Drag to orbit it.' : 'The room model opens in the stage.')
+                : route.view === 'hall'
+                  ? 'You are in the hall. Choose a room, then step inside when that room has its own model.'
+                  : `${modelled} of ${placed.length} rooms on this building use a measured model. The rest are empty outlines.`}
+            </p>
+            {!layout.fromPlan && <p className="tower-notice">Sand has no architect sheet in this view, so its rooms stand in number order along one hall.</p>}
           </div>
           {rooms.some((r) => r.requiresFieldCheck) && <p className="tower-notice">Floor 5 layouts require field confirmation. Models are reference layouts.</p>}
           <div className="tower-rooms" role="group" aria-label="Rooms on this floor">
-            {rooms.map((room) => (
-              <button key={room.id} type="button" aria-pressed={selected?.id === room.id} onClick={() => choose({ ...route, roomId: room.id })}>
-                {room.roomNumber}
-                {sceneForRoom(room.id) && <Footprints size={12} aria-label="Walkthrough available" />}
-              </button>
-            ))}
+            {rooms.map((room) => {
+              const hasModel = Boolean(PACKS[room.roomNumber]?.glbFile);
+              return (
+                <button
+                  key={room.id}
+                  type="button"
+                  aria-pressed={selected?.id === room.id}
+                  onClick={() => {
+                    if (route.view === 'hall' && route.roomId === room.id && hasModel) stepInside();
+                    else choose({ building: route.building, floor: route.floor, view: route.view === 'room' && route.roomId === room.id ? 'room' : 'hall', roomId: room.id });
+                  }}
+                >
+                  {room.roomNumber}
+                  {sceneForRoom(room.id) && <Footprints size={12} aria-label="Walkthrough available" />}
+                </button>
+              );
+            })}
           </div>
 
           {selected ? (
@@ -286,7 +346,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
 
-              {studio && (
+              {studio && showRoom && (
                 <FinishPanel
                   state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
                   onChange={changeFinish} onReset={resetFinish} onView={flyTo}
@@ -297,7 +357,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
 
               {!glbUrl && (poster && !posterFailed
                 ? <img className="tower-room-poster" src={poster} alt={`${BUILDING_NAMES[route.building]} ${selected.roomNumber} rendered layout`} onError={() => setPosterFailed(true)} />
-                : <div className="tower-empty"><Building2 size={30} aria-hidden="true" /><p>No interior preview is registered for this room yet.</p></div>)}
+                : <div className="tower-empty"><Building2 size={30} aria-hidden="true" /><p>No separate interior file is registered for this room. Its outline is still in the building.</p></div>)}
 
               {scene && (
                 <div className="tower-entry-modes" aria-label="Enter room tour">
@@ -312,7 +372,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
               {!scene && <p className="tower-availability">A captured walkthrough is not available for this room yet.</p>}
               <a className="tower-record-link" href={suiteRoomUrl(SUITE_HOME, selected.id)}>Open this room in the Suite <ArrowUpRight size={14} aria-hidden="true" /></a>
             </div>
-          ) : <div className="tower-empty"><Footprints size={28} aria-hidden="true" /><p>Your next stop starts with a room number.</p></div>}
+          ) : <div className="tower-empty"><Footprints size={28} aria-hidden="true" /><p>Go in, then pick a room number.</p></div>}
         </div>
       </div>
     </section>

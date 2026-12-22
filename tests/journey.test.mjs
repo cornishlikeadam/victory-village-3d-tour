@@ -19,7 +19,7 @@ test('canonical roster preserves all buildings, exclusions and field-check flags
 
 test('every room deep link resolves to its own building and floor', () => {
   for (const room of rooms) {
-    const route = { building: room.building, floor: room.floor, roomId: room.id };
+    const route = { building: room.building, floor: room.floor, view: 'room', roomId: room.id };
     assert.deepEqual(readTowerRoute(towerHash(route), rooms), route);
     assert.deepEqual(readTowerRoute(`#/room/${room.id}`, rooms), route);
     assert.deepEqual(readTowerRoute(`${towerHash(route)}?light=night&walls=b7c0ad.matte`, rooms), route);
@@ -28,6 +28,15 @@ test('every room deep link resolves to its own building and floor', () => {
     assert.equal(url.hash, '#rooms');
   }
   for (const bad of ['#/tower/sail/1/surf-3103', '#/tower/sail/99', '#/room/sail-2504', '#/tower/sand/1/sail-2106']) assert.equal(readTowerRoute(bad, rooms), null, bad);
+});
+
+test('the tower opens outside a building and can name a hall', () => {
+  assert.deepEqual(readTowerRoute('#/tower/sail', rooms), { building: 'sail', floor: 1, view: 'building' });
+  assert.deepEqual(readTowerRoute('#/tower', rooms), { building: 'sail', floor: 1, view: 'building' });
+  const room = rooms.find((r) => r.id === 'sail-2109');
+  const hall = { building: 'sail', floor: room.floor, view: 'hall', roomId: room.id };
+  assert.deepEqual(readTowerRoute(towerHash(hall), rooms), hall);
+  assert.equal(towerHash({ building: 'sail', floor: 2, view: 'floor' }), '#/tower/sail/2');
 });
 
 test('scroll journey clamps at endpoints, reverses continuously, and handles zero stops', () => {

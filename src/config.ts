@@ -19,11 +19,20 @@ export const SUITE_BASE: string =
   'https://victory-village-suite.vercel.app';
 
 /**
- * Where /renders, /films and relative splat paths are served from. Normally the
- * suite; set VITE_ASSET_BASE to a bucket or CDN holding the same paths to move
+ * Where /renders, /films and relative splat paths are served from.
+ * Set VITE_ASSET_BASE to a bucket or CDN holding the same paths to move
  * the files without touching anything else (docs/HOSTING.md).
+ *
+ * Dev uses this server. A production build uses the same origin, including
+ * the GitHub Pages project path, because the suite host answers 402.
+ * An empty string means paths stay root-absolute (`/renders/...`).
  */
-export const ASSET_BASE: string = (import.meta.env.VITE_ASSET_BASE as string | undefined)?.replace(/\/$/, '') || SUITE_BASE;
+function publishedAssetBase(): string {
+  const raw = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  return raw === '/' ? '' : raw;
+}
+export const ASSET_BASE: string = (import.meta.env.VITE_ASSET_BASE as string | undefined)?.replace(/\/$/, '')
+  || (import.meta.env.DEV ? '' : publishedAssetBase());
 
 /**
  * `vite dev` reads records through its own /api proxy (vite.config.ts), which

@@ -7,7 +7,14 @@ export interface JourneyRoom {
   roomNumber: string;
   requiresFieldCheck: boolean;
 }
-export interface TowerRoute { building: JourneyBuilding; floor: number; roomId?: string }
+/**
+ * building: the whole see-through building.  #/tower/sail
+ * floor:    one floor opened up.             #/tower/sail/3
+ * hall:     walking that floor's hall.       #/tower/sail/3/hall/sail-2307
+ * room:     inside one room.                 #/tower/sail/3/sail-2307
+ */
+export type TowerView = 'building' | 'floor' | 'hall' | 'room';
+export interface TowerRoute { building: JourneyBuilding; floor: number; view: TowerView; roomId?: string }
 export const BUILDING_NAMES: Record<JourneyBuilding, string> = { sand: 'Sand', sail: 'Sail', surf: 'Surf' };
 export const exploreMode = (value: string | null): ExploreMode => value === 'scroll' || value === 'guided' ? value : 'free';
 export const clampProgress = (n: number) => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
@@ -16,25 +23,29 @@ export function journeySegment(progress: number, count: number) {
   const from = Math.min(Math.floor(value), Math.max(0, count - 2));
   return { from, to: Math.min(from + 1, Math.max(0, count - 1)), t: value - from, nearest: Math.round(value) };
 }
-export function towerHash(route: TowerRoute) {
-  return `#/tower/${route.building}/${route.floor}${route.roomId ? `/${route.roomId}` : ''}`;
+export function towerHash({ building, floor, view, roomId }: TowerRoute) {
+  if (view === 'building') return `#/tower/${building}`;
+  if (view === 'hall') return `#/tower/${building}/${floor}/hall${roomId ? `/${roomId}` : ''}`;
+  return `#/tower/${building}/${floor}${view === 'room' && roomId ? `/${roomId}` : ''}`;
 }
-/** Anything after "?" belongs to the finish studio and does not affect the route. */
+/** Anything after "?" belongs to the open room (its furniture layout) and does not affect the route. */
 export function readTowerRoute(fullHash: string, rooms: JourneyRoom[]): TowerRoute | null {
   const hash = fullHash.split('?')[0];
   const roomLink = /^#\/room\/([a-z]+-\d+)$/.exec(hash);
   if (roomLink) {
     const room = rooms.find((r) => r.id === roomLink[1]);
-    return room ? { building: room.building, floor: room.floor, roomId: room.id } : null;
+    return room ? { building: room.building, floor: room.floor, view: 'room', roomId: room.id } : null;
   }
-  const match = /^#\/tower(?:\/(sand|sail|surf)\/(\d+)(?:\/([a-z]+-\d+))?)?$/.exec(hash);
+  const match = /^#\/tower(?:\/(sand|sail|surf)(?:\/(\d+)(?:\/(hall))?(?:\/([a-z]+-\d+))?)?)?$/.exec(hash);
   if (!match) return null;
   const building = (match[1] ?? 'sail') as JourneyBuilding;
-  const floor = Number(match[2] ?? 1);
+  if (!match[2]) return { building, floor: 1, view: 'building' };
+  const floor = Number(match[2]);
   if (!rooms.some((r) => r.building === building && r.floor === floor)) return null;
-  const room = match[3] ? rooms.find((r) => r.id === match[3] && r.building === building && r.floor === floor) : undefined;
-  if (match[3] && !room) return null;
-  return { building, floor, roomId: room?.id };
+  const room = match[4] ? rooms.find((r) => r.id === match[4] && r.building === building && r.floor === floor) : undefined;
+  if (match[4] && !room) return null;
+  const view: TowerView = match[3] ? 'hall' : room ? 'room' : 'floor';
+  return room ? { building, floor, view, roomId: room.id } : { building, floor, view };
 }
 export function suiteRoomUrl(base: string, roomId: string) {
   const url = new URL(base);

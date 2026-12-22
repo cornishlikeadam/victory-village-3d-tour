@@ -1,0 +1,15 @@
+{
+  "$comment": "Colours that Blender's procedural materials lose on export: these named materials arrive in the room GLBs as plain white. Each entry puts back the colour the room was built with and says where it came from. Not a finish picker and not a claim about the real room.",
+  "colors": {
+    "Mat_GrayOak_LVP": { "hex": "#95918a", "source": "render_kit/detail_v2/detail_pass.py: photo-matched pale gray oak (0.30, 0.285, 0.255 linear), used by the approved renders" },
+    "Mat_Bath_Stone_LVP": { "hex": "#95918a", "source": "Same gray oak: the render kit replaces this material in Sand baths (1101 photos IMG_5390-5395, field checks of 1102 and 1103)" },
+    "Mat_SaltPepper_Granite": { "hex": "#adaca8", "source": "scripts/build_sand_1101_blender.py make_granite_mat" },
+    "Mat_White_Subway_Tile": { "hex": "#f8f8f7", "source": "scripts/build_sand_1101_blender.py make_subway_tile_mat" },
+    "Mat_Cultured_Marble": { "hex": "#e2e1de", "source": "scripts/build_sand_1101_blender.py make_marble_vein_mat" },
+    "Mat_Floor_WalnutOak": { "hex": "#95918a", "source": "Same gray oak: the render kit renames this material to Mat_GrayOak_LVP before rendering" },
+    "Mat_Floor_BathTile": { "hex": "#95918a", "source": "Same gray oak: the render kit replaces this material in Sand baths (1101 photos IMG_5390-5395, field checks of 1102 and 1103)" },
+    "Mat_Granite": { "hex": "#b8b8ba", "source": "scripts/build_sand_1211_blender.py make_granite_mat" },
+    "Mat_Marble_Vanity": { "hex": "#e7e6e3", "source": "scripts/build_sand_1211_blender.py make_marble_mat" },
+    "Mat_Sail_Bath_Tile_Pattern": { "hex": "#d1cec8", "source": "scripts/sail_furniture.py tile_material" }
+  }
+}
