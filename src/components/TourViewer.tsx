@@ -13,7 +13,10 @@ import {
   Bath, BedDouble, ChevronLeft, ChevronRight, Compass, CookingPot, DoorOpen, Expand, Footprints, Info, Map as MapIcon,
   Maximize, Minimize, Pause, Play, RefreshCw, RotateCcw, SlidersHorizontal, Sofa, X, Footprints as StairsIcon,
 } from 'lucide-react';
-import { SUITE_BASE } from '../config';
+import { SUITE_BASE, SUITE_HOME } from '../config';
+import { exploreMode, journeySegment, suiteRoomUrl, type ExploreMode } from '../lib/journey';
+import { useScrollExplore } from './useScrollExplore';
+import { ExploreControls } from './ExploreControls';
 import { TOUR, TOUR_STOPS, openingStop, sceneById } from '../data/tourRegistry';
 import { planById } from '../data/floorplanRegistry';
 import { UNIT_DETAILS } from '../data/unitDetailsRegistry';
@@ -107,6 +110,7 @@ type FlyOptions = { autoplay?: boolean; ms?: number };
 interface Rig {
   /** Request frames (demand frameloop) while outside input such as the joystick is active. */
   wake: () => void;
+  seek: (from: Pose, to: Pose, t: number) => boolean;
   /** Starts a flight. Returns its length in ms (0 = cut), or false when it can't fly there. */
   flyTo: (pose: Pose, opts?: FlyOptions) => number | false;
   setPose: (pose: Pose) => void;
@@ -214,7 +218,7 @@ function AdaptiveDpr({ initial, opts }: { initial: number; opts: DprGovernorOpti
   return null;
 }
 
-function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspots, activeId, ready, markerRefs, hudRef, poseBus, onUserInput }: {
+function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspots, activeId, ready, markerRefs, hudRef, poseBus, onUserInput, manualInput, motionReduced }: {
   scene: TourScene;
   openingPose: Pose;
   /** True until the first load's opening move has run. */
@@ -230,6 +234,8 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
   hudRef: React.MutableRefObject<{ top: number; bottom: number }>;
   poseBus: PoseBus;
   onUserInput: () => void;
+  manualInput: boolean;
+  motionReduced: boolean;
 }) {
   const { camera, gl, invalidate, size } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
@@ -243,6 +249,7 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
   const vel = useRef(new THREE.Vector3());
   const heldFor = useRef(0);
   const flight = useRef<null | { t0: number; ms: number; ease: (t: number) => number; fromPos: THREE.Vector3; toPos: THREE.Vector3; fromQ: THREE.Quaternion; toQ: THREE.Quaternion; fromT: THREE.Vector3; toT: THREE.Vector3; sample?: (t: number) => FloorPoint }>(null);
+  const seekCache = useRef<{ from: Pose; to: Pose; sample: (t: number) => FloorPoint }>();
   const pendingIntro = useRef<Pose | null>(null);
   const tmp = useMemo(() => ({ v: new THREE.Vector3(), d: new THREE.Vector3(), m: new THREE.Matrix4() }), []);
   const diag = scene.bounds ? new THREE.Vector3(...scene.bounds.max).sub(new THREE.Vector3(...scene.bounds.min)).length() : 6;
@@ -287,6 +294,16 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
     invalidate();
   }, [cam, invalidate, mode, scene.orbitCenter, tmp]);
 
+  useEffect(() => {
+    if (!motionReduced) return;
+    // A live OS preference change must also stop a flight already in progress.
+    flight.current = null;
+    pendingIntro.current = null;
+    vel.current.set(0, 0, 0);
+    syncAngles();
+    invalidate();
+  }, [motionReduced, invalidate, syncAngles]);
+
   // Start inside the splat at the opening pose. On the very first load, start a
   // step behind it (if that spot is open floor) and glide in once the scan shows.
   useEffect(() => {
@@ -329,6 +346,27 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
   useEffect(() => {
     rigRef.current = {
       wake: () => invalidate(),
+      seek: (from, to, progress) => {
+        const t = Math.max(0, Math.min(1, progress));
+        if (reducedMotion()) { setPose(t < .5 ? from : to); return true; }
+        // Without an observed path, refuse to interpolate through unknown space.
+        if (!grid || mode !== 'walk') return false;
+        if (seekCache.current?.from !== from || seekCache.current?.to !== to) {
+          const path = walkPath(grid, [from.position[0], from.position[2]], [to.position[0], to.position[2]]);
+          if (!path) return false;
+          seekCache.current = { from, to, sample: pathSampler(path) };
+        }
+        pendingIntro.current = null;
+        flight.current = null;
+        vel.current.set(0, 0, 0);
+        keys.current = {};
+        const [x, z] = seekCache.current.sample(t);
+        cam.position.set(x, from.position[1] + (to.position[1] - from.position[1]) * t, z);
+        cam.quaternion.slerpQuaternions(lookQuat(new THREE.Vector3(...from.position), new THREE.Vector3(...from.target)), lookQuat(new THREE.Vector3(...to.position), new THREE.Vector3(...to.target)), t);
+        syncAngles();
+        invalidate();
+        return true;
+      },
       setPose,
       pose: () => {
         cam.getWorldDirection(tmp.d);
@@ -400,7 +438,8 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
     const wheel = (e: WheelEvent) => { inputCb.current(); if (mode !== 'walk') return; e.preventDefault(); setFov(cam.fov + e.deltaY * 0.03); };
     const kd = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (!manualInput) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, button, a')) return;
       // Cmd/Ctrl/Alt shortcuts: macOS never sends the letter's keyup, so don't start walking.
       if (e.metaKey || e.ctrlKey || e.altKey) { keys.current = {}; return; }
       const k = e.key.toLowerCase();
@@ -426,6 +465,7 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
     window.addEventListener('keyup', ku);
     window.addEventListener('blur', blur);
     return () => {
+      keys.current = {};
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
@@ -435,7 +475,7 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
     };
-  }, [cam, gl, invalidate, mode, pitchMax, pitchMin, syncAngles, view.fovMaxDeg, view.fovMinDeg]);
+  }, [cam, gl, invalidate, mode, manualInput, pitchMax, pitchMin, syncAngles, view.fovMaxDeg, view.fovMinDeg]);
 
   useFrame((_, delta) => {
     // Cap the step at 0.25 s so a slow device still walks at real speed without jumping through walls.
@@ -680,7 +720,7 @@ function Minimap({ sceneId, poseBus, activeId, expanded, onExpand, onClose, onPi
 
 // ---------- the viewer ----------
 
-export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId, onStopChange, hashSync = true, variant = 'fullscreen', closeLabel = 'Close tour and return to the checklist' }: {
+export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId, onStopChange, hashSync = true, variant = 'fullscreen', closeLabel = 'Close tour' }: {
   initialSceneId: string;
   onClose: () => void;
   /** Start here instead of the scene's startCamera (Spatial Studio POIs). Splat coordinates. */
@@ -708,6 +748,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const openedAt = useRef(performance.now());
   const stripRef = useRef<HTMLDivElement | null>(null);
   const lastFlightMs = useRef(0);
+  const syncScrollRef = useRef<(p: number, seek: boolean) => void>();
 
   const [sceneId, setSceneId] = useState(initialSceneId);
   const scene = sceneById(sceneId) ?? TOUR.scenes[0];
@@ -740,8 +781,11 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const [fade, setFade] = useState(false);
   const [mapOpen, setMapOpen] = useState(!phone);
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [autoplay, setAutoplay] = useState(() => TOUR.autoplay.enabled);
+  const [exploration, setExploration] = useState<ExploreMode>(() => exploreMode(new URLSearchParams(window.location.search).get('explore')));
+  const reduce = useMedia('(prefers-reduced-motion: reduce)');
+  const [autoplay, setAutoplay] = useState(false);
   const [hintVisible, setHintVisible] = useState(true);
+  const [scrollBlocked, setScrollBlocked] = useState(false);
   const mapModalRef = useRef<HTMLDivElement | null>(null);
   // Expanded plan is a modal: focus goes in, Tab stays in, focus returns to the viewer on close.
   useEffect(() => {
@@ -912,7 +956,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     return !v;
   });
 
-  type GoSource = 'strip' | 'marker' | 'map' | 'step' | 'autoplay' | 'hash';
+  type GoSource = 'strip' | 'marker' | 'map' | 'step' | 'autoplay' | 'hash' | 'scroll';
   const goTo = useCallback((h: TourHotspot, source: GoSource = 'strip') => {
     if (source !== 'autoplay') setAutoplay(false);
     if (h.sceneId !== scene.id) {
@@ -920,6 +964,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       if (next) openScene(next, h);
       return;
     }
+    if (source !== 'scroll') syncScrollRef.current?.(Math.max(0, strip.findIndex((stop) => stop.id === h.id)) / Math.max(1, strip.length - 1), false);
     setActiveId(h.id);
     // Tapping the place itself opens its details; stepping keeps the card as it was.
     if (source === 'marker') openCard();
@@ -928,7 +973,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
     writeRoute(scene.id, h.id);
     const fixed = h.transitionMs;
     lastFlightMs.current = moveToPose(h.cameraPose, { autoplay: source === 'autoplay', ms: source === 'autoplay' ? undefined : fixed });
-  }, [moveToPose, onStopChange, openCard, openScene, phone, scene.id, writeRoute]);
+  }, [moveToPose, onStopChange, openCard, openScene, phone, scene.id, strip, writeRoute]);
 
   useEffect(() => {
     if (!hashSync) return;
@@ -954,17 +999,68 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   // Autoplay: next stop in guidedStops order once the flight has landed and the dwell has passed.
   // The active card follows along because every step goes through goTo.
   useEffect(() => {
-    if (!autoplay || phase !== 'ready' || strip.length < 2) return;
+    if (!autoplay || exploration !== 'guided' || reduce || phase !== 'ready' || strip.length < 2) return;
     const id = window.setTimeout(() => { const h = nextStop(1); if (h) goTo(h, 'autoplay'); }, lastFlightMs.current + TOUR.autoplay.dwellMs);
     return () => window.clearTimeout(id);
-  }, [activeId, autoplay, goTo, nextStop, phase, strip.length]);
+  }, [activeId, autoplay, exploration, reduce, goTo, nextStop, phase, strip.length]);
   const toggleAutoplay = () => {
     if (autoplay) { setAutoplay(false); return; }
+    setExploration('guided');
+    if (reduce) return;
     setAutoplay(true);
     const h = nextStop(1);
     if (h) goTo(h, 'autoplay');
   };
   const stopAutoplay = useCallback(() => setAutoplay(false), []);
+  const seekJourney = useCallback((p: number) => {
+    if (!strip.length || phase !== 'ready') return;
+    const segment = journeySegment(p, strip.length);
+    const nearest = strip[segment.nearest];
+    const ok = rigRef.current?.seek(strip[segment.from].cameraPose, strip[segment.to].cameraPose, segment.t);
+    if (!ok) {
+      setScrollBlocked(true);
+      // Retain safe navigation: a discrete stop change uses the existing cut/fly fallback.
+      if (activeId !== nearest.id) goTo(nearest, 'scroll');
+      return;
+    }
+    setScrollBlocked(false);
+    if (activeId !== nearest.id) {
+      setActiveId(nearest.id);
+      onStopChange?.(nearest);
+      writeRoute(scene.id, nearest.id);
+    }
+  }, [activeId, goTo, onStopChange, phase, scene.id, strip, writeRoute]);
+  const scrollJourney = useScrollExplore(rootRef, exploration === 'scroll' && phase === 'ready' && !mapExpanded, seekJourney);
+  syncScrollRef.current = scrollJourney.setProgress;
+  const selectExploration = (next: ExploreMode) => {
+    setAutoplay(false);
+    setExploration(next);
+    moveRef.current = { x: 0, y: 0 };
+    if (next === 'scroll') {
+      setMode('walk');
+      scrollJourney.setProgress(Math.max(0, strip.findIndex((h) => h.id === activeId)) / Math.max(1, strip.length - 1), false);
+    }
+    if (hashSync) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('explore', next);
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  };
+  useEffect(() => {
+    if (reduce) setAutoplay(false);
+  }, [reduce]);
+  useEffect(() => {
+    if (!hashSync) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('explore', exploration);
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [exploration, hashSync]);
+  useEffect(() => {
+    if (exploration !== 'scroll') return;
+    scrollJourney.setProgress(Math.max(0, strip.findIndex((h) => h.id === activeId)) / Math.max(1, strip.length - 1), false);
+    // Stop changes via the strip must re-anchor the slider, but not a scrub's nearest label.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene.id, exploration]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -1031,7 +1127,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const failed = !glOk || phase === 'error';
   const ready = !failed && phase === 'ready';
   const phoneSheetOpen = phone && (cardOpen || mapOpen || stripOpen || qualityOpen);
-  const joyVisible = ready && mode === 'walk' && phone && !phoneSheetOpen;
+  const joyVisible = ready && exploration === 'free' && mode === 'walk' && phone && !phoneSheetOpen;
   useEffect(() => {
     if (joyVisible) return;
     joyPointer.current = null;
@@ -1057,7 +1153,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const MAP_W = 340;
   const CARD_W = 360;
   const rightPanel = !phone && (cardOpen && active ? CARD_W : mapOpen && hasMap && !mapExpanded ? MAP_W : 0);
-  hudRef.current = { top: 72, bottom: phone ? aboveBar : stripVisible ? aboveStrip : aboveBar };
+  hudRef.current = { top: exploration === 'free' ? 112 : 260, bottom: phone ? aboveBar : stripVisible ? aboveStrip : aboveBar };
 
   const glyph = 'h-[18px] w-[18px]';
   const barBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#F7F3EA]/80 hover:bg-white/10 hover:text-[#F7F3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D97706] max-md:h-11 max-md:w-11';
@@ -1130,7 +1226,17 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       data-testid="tour-viewer"
       data-first-frame-ms={firstFrameMs}
       data-phase={phase}
+      data-explore-mode={exploration}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab' || mapExpanded) return;
+        const list = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]') ?? []).filter((el) => el.tabIndex >= 0 && el.getClientRects().length && !el.closest('[aria-hidden="true"]'));
+        const first = list[0]; const last = list[list.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === rootRef.current)) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || document.activeElement === rootRef.current)) { e.preventDefault(); first?.focus(); }
+      }}
     >
+      {!failed && phase !== 'gate' && strip.length > 1 && <ExploreControls mode={exploration} onMode={selectExploration} progress={scrollJourney.progress} onProgress={scrollJourney.setProgress} stopLabel={active ? shortTitle(active.title) : ''} reduced={reduce} />}
+      {scrollBlocked && exploration === 'scroll' && <p className="absolute left-6 top-[280px] z-[26] max-w-xs rounded bg-[#1F2A37]/95 p-3 text-xs" role="status">No continuous scan path connects these stops. Using individual stop views.</p>}
       {/* 3D canvas. Quality changes never remount it (no second download). */}
       {!failed && phase !== 'gate' && (
         <CanvasBoundary key={`${scene.id}:${attempt}:${splatMode}`} onError={(m) => { setError(m); setPhase('error'); }}>
@@ -1168,7 +1274,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
             />
             <CameraRig scene={scene} openingPose={openingPose} introRef={introRef} mode={mode} rigRef={rigRef} moveRef={moveRef}
               hotspots={scene.kind === 'capture' ? sceneHotspots : []} activeId={activeId} ready={phase === 'ready'} markerRefs={markerRefs}
-              hudRef={hudRef} poseBus={poseBus} onUserInput={stopAutoplay} />
+              hudRef={hudRef} poseBus={poseBus} onUserInput={stopAutoplay} manualInput={exploration !== 'scroll'} motionReduced={reduce} />
           </Canvas>
         </CanvasBoundary>
       )}
@@ -1267,6 +1373,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       {/* Header: title left; quality, full screen and close right. */}
       <div className="absolute inset-x-0 top-0 z-[40] flex min-h-[72px] items-start justify-between gap-2 px-3 pt-3 md:px-6 md:pt-4" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
         <div className="min-w-0 rounded-[16px] bg-[#1F2A37]/90 px-3 py-1.5">
+          <a className="inline-flex min-h-8 items-center gap-1 text-[11px] text-[#FBEBD0] underline" href={suiteRoomUrl(SUITE_HOME, scene.roomKey ?? scene.id)}>Open Suite room record</a>
           <h2 className="truncate text-[0.875rem] font-semibold leading-tight md:text-[0.9375rem]" data-testid="tour-title">{unit?.unit ?? scene.title}{unit?.drawingType ? <span className="font-normal text-[#F7F3EA]/70"> · {unit.drawingType.toLowerCase()}</span> : null}</h2>
           <button type="button" className="-ml-1 inline-flex min-h-7 items-center gap-1 rounded-full px-1 text-[0.6875rem] font-medium text-[#FBEBD0] max-md:min-h-8" aria-expanded={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
             <Info className="h-3.5 w-3.5" aria-hidden="true" /> {badge}
@@ -1327,7 +1434,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       )}
 
       {/* Walk hint: desktop, first seconds only */}
-      {ready && !phone && (
+      {ready && !phone && exploration === 'free' && (
         <p className="pointer-events-none absolute left-1/2 top-[84px] z-[15] -translate-x-1/2 rounded-full bg-[#1F2A37]/85 px-3 py-1 text-[0.75rem] text-[#F7F3EA]/80 transition-opacity"
           style={{ opacity: hintVisible ? 1 : 0, ...motion(520) }} aria-hidden={!hintVisible}>
           {mode === 'walk' ? 'Drag to look · WASD or arrows to walk · scroll to zoom' : 'Drag to orbit · scroll or pinch to zoom'}
@@ -1338,11 +1445,11 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       {ready && strip.length > 1 && (
         <>
           <button type="button" onClick={() => step(-1)} aria-label="Previous hotspot" data-testid="tour-prev"
-            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 max-md:left-3 md:left-6`} style={{ top: phone ? '36dvh' : '42%' }}>
+            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 max-md:left-3 md:left-6`} style={{ top: phone ? (exploration === 'scroll' ? 'max(320px, 48dvh)' : '36dvh') : '42%' }}>
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <button type="button" onClick={() => step(1)} aria-label="Next hotspot" data-testid="tour-next"
-            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 transition-[right]`} style={{ top: phone ? '36dvh' : '42%', right: phone ? 12 : 24 + (rightPanel ? rightPanel + 12 : 0), ...motion(420) }}>
+            className={`${topBtn} absolute z-[24] h-11 w-11 -translate-y-1/2 transition-[right]`} style={{ top: phone ? (exploration === 'scroll' ? 'max(320px, 48dvh)' : '36dvh') : '42%', right: phone ? 12 : 24 + (rightPanel ? rightPanel + 12 : 0), ...motion(420) }}>
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </>
@@ -1462,6 +1569,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
           <button type="button" className={barBtn} disabled={!ready}
             onClick={() => {
               stopAutoplay();
+              setExploration('free');
               if (mode === 'orbit') { if (scene.navigation) moveToPose(active?.cameraPose ?? scene.startCamera); else setMode('walk'); }
               else setMode('orbit');
             }}
@@ -1469,7 +1577,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
             {mode === 'orbit' ? <Footprints className={glyph} aria-hidden="true" /> : <Compass className={glyph} aria-hidden="true" />}
           </button>
           {strip.length > 1 && (
-            <button type="button" className={`${barBtn} ${autoplay ? barOn : ''}`} onClick={toggleAutoplay} disabled={!ready}
+            <button type="button" className={`${barBtn} ${autoplay ? barOn : ''}`} onClick={toggleAutoplay} disabled={!ready || reduce}
               aria-label={autoplay ? 'Pause hotspot autoplay' : 'Start hotspot autoplay'} aria-pressed={autoplay} data-testid="tour-autoplay">
               {autoplay ? <Pause className={glyph} aria-hidden="true" /> : <Play className={glyph} aria-hidden="true" />}
             </button>
