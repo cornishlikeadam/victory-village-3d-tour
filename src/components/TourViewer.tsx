@@ -579,15 +579,28 @@ function CameraRig({ scene, openingPose, introRef, mode, rigRef, moveRef, hotspo
         tmp.v.set(...h.position).project(cam);
         const x = ((tmp.v.x + 1) / 2) * size.width;
         const y = ((1 - tmp.v.y) / 2) * size.height;
-        const box = { left: x - el.offsetWidth / 2, right: x + el.offsetWidth / 2, top: y - el.offsetHeight, bottom: y };
-        const overlap = shown.some((b) => box.left < b.right + 8 && box.right > b.left - 8 && box.top < b.bottom + 8 && box.bottom > b.top - 8);
+        if (behind) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        // A marker behind a wall is dimmed, never removed: it is a navigation
+        // target, not a physical object, and the flight is path-checked.
+        let dy = 0;
+        let box = { left: x - el.offsetWidth / 2, right: x + el.offsetWidth / 2, top: y - el.offsetHeight, bottom: y };
+        const hits = (b: typeof box) => shown.some((s) => b.left < s.right + 8 && b.right > s.left - 8 && b.top < s.bottom + 8 && b.bottom > s.top - 8);
+        while (hits(box) && dy < 208) {
+          dy += 52;
+          box = { ...box, top: box.top + 52, bottom: box.bottom + 52 };
+        }
         const outside = box.left < 8 || box.right > size.width - 8 || box.top < hud.top || box.bottom > size.height - hud.bottom;
-        const hidden = behind || occluded || overlap || outside;
-        el.style.visibility = hidden ? 'hidden' : 'visible';
-        if (hidden) continue;
+        if (outside) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
         shown.push(box);
-        el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        el.style.opacity = String(THREE.MathUtils.clamp(1.2 - distance / diag, 0.3, 1));
+        el.style.visibility = 'visible';
+        el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${(y + dy).toFixed(1)}px)`;
+        el.style.opacity = String(THREE.MathUtils.clamp(1.2 - distance / diag, 0.35, 1) * (occluded ? 0.45 : 1));
       }
     }
 
@@ -1127,7 +1140,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const failed = !glOk || phase === 'error';
   const ready = !failed && phase === 'ready';
   const phoneSheetOpen = phone && (cardOpen || mapOpen || stripOpen || qualityOpen);
-  const joyVisible = ready && exploration === 'free' && mode === 'walk' && phone && !phoneSheetOpen;
+  const joyVisible = ready && exploration !== 'scroll' && mode === 'walk' && !phoneSheetOpen;
   useEffect(() => {
     if (joyVisible) return;
     joyPointer.current = null;
@@ -1483,6 +1496,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
           data-testid="tour-joystick"
         >
           <div className="h-11 w-11 rounded-full bg-[#F7F3EA]/75" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+          <span className="pointer-events-none absolute top-1.5 left-1 font-family-inherit font-mono text-[9px] uppercase tracking-[0.14em] text-[#F7F3EA]/55">Walk</span>
         </div>
       )}
 
