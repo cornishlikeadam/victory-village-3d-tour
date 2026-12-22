@@ -23,6 +23,20 @@ walkthroughs.
   and a "Load photoreal (X MB)" tap gate on phones, splats over 30 MB, and
   Save-Data connections.
 
+## Tower explorer and room journeys
+
+The default view is a cinematic tower explorer for Sand, Sail and Surf, built on
+the canonical 295-room Suite roster. The stage is a real three.js diorama:
+scroll rides the camera up the selected building, clicking a floor jumps there,
+and choosing a room swaps the stage for that room's actual GLB model with orbit
+controls. Sand 1101 also opens the Finish studio (live material colours,
+matte/satin/gloss, subway or hex tile, six light rigs). Captured tours still
+offer Guided, Scroll to explore, and Free explore modes. Suite room links return
+to the exact room record.
+
+See [Tower journey implementation and verification](docs/TOWER-JOURNEY.md) for
+routes, local environment settings, registry sync, and remaining media needs.
+
 ## Run / build / test
 
 ```sh

@@ -24,10 +24,15 @@ import { PLANS } from './data/floorplanRegistry';
 import { parseStudioHash, studioHash, type StudioRoute } from './lib/studioRoute';
 import { RoomVisual } from './components/RoomVisual';
 import { sceneBadge } from './lib/spatialData';
+import { readTowerRoute, towerHash, type ExploreMode, type JourneyRoom } from './lib/journey';
+import journeyRoster from './data/journeyRooms.json';
 
 const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
 const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
 const DataReport = lazy(() => import('./components/DataReport').then((m) => ({ default: m.DataReport })));
+const TowerJourney = lazy(() => import('./components/TowerJourney').then((m) => ({ default: m.TowerJourney })));
+const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
+
 const Walkthrough = lazy(() => import('./components/Walkthrough').then((m) => ({ default: m.Walkthrough })));
 
 type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
@@ -129,18 +134,32 @@ export function App() {
   // The Spatial Studio route stays set while a full-screen tour opened from it is up,
   // so closing the tour returns to the same stop (and the studio isn't unmounted).
   const studioRef = useRef<StudioRoute | null>(null);
-  const openTour = useCallback((sceneId: string) => {
+  const towerBackRef = useRef<string>('#/tower/sail/1');
+  const openTour = useCallback((sceneId: string, explore?: ExploreMode) => {
+    if (readTowerRoute(window.location.hash, JOURNEY_ROOMS)) towerBackRef.current = window.location.hash;
+    const url = new URL(window.location.href);
+    if (explore) url.searchParams.set('explore', explore);
+    else url.searchParams.delete('explore');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
     tourOpenerRef.current = document.activeElement as HTMLElement | null;
     window.location.hash = `#/tour/${sceneId}`;
   }, []);
   const closeTour = useCallback(() => {
     const back = studioRef.current;
-    const hash = back?.planId ? studioHash(back.planId, back.poiId) : '';
+    const room = JOURNEY_ROOMS.find((r) => r.id === sceneById(tourScene)?.roomKey);
+    const hash = back?.planId ? studioHash(back.planId, back.poiId) : room && towerBackRef.current === '#/tower/sail/1' ? towerHash({ building: room.building, floor: room.floor, roomId: room.id }) : towerBackRef.current;
     history.pushState(null, '', window.location.pathname + window.location.search + hash);
     setTourScene(null);
+    if (!back) setMode('tower');
     requestAnimationFrame(() => tourOpenerRef.current?.focus?.());
+  }, [tourScene]);
+  const [mode, setMode] = useState<'tower' | 'checklist' | 'walk'>(() => readTowerRoute(window.location.hash, JOURNEY_ROOMS) || !window.location.hash ? 'tower' : 'checklist');
+  useEffect(() => {
+    const sync = () => { if (readTowerRoute(window.location.hash, JOURNEY_ROOMS)) setMode('tower'); };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
   }, []);
-  const [mode, setMode] = useState<'checklist' | 'walk'>('checklist');
   // Spatial Studio route: #/studio/<planId>/<poiId>. ?poi=<id> on first load also opens it.
   const [studio, setStudio] = useState<StudioRoute | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -178,8 +197,8 @@ export function App() {
     setStudio({ planId, poiId });
   }, []);
   studioRef.current = studio;
-  const view: 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
-  const chooseView = (v: 'checklist' | 'walk' | 'studio') => {
+  const view: 'tower' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
+  const chooseView = (v: 'tower' | 'checklist' | 'walk' | 'studio') => {
     if (v === 'studio') {
       if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
       return;
@@ -188,6 +207,8 @@ export function App() {
       history.pushState(null, '', window.location.pathname + window.location.search);
       setStudio(null);
     }
+    if (v === 'tower') { window.location.hash = towerBackRef.current; }
+    else if (readTowerRoute(window.location.hash, JOURNEY_ROOMS)) history.pushState(null, '', window.location.pathname + window.location.search);
     setMode(v);
   };
   const detailRef = useRef<HTMLDivElement | null>(null);
@@ -349,7 +370,7 @@ export function App() {
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
           <h1 className="text-[1.125rem] font-semibold tracking-[-0.01em]">Victory Village · 3D Tour</h1>
           <span className="rounded-full border hairline-border-strong px-2.5 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
-            Sail &amp; Surf
+            {view === 'tower' ? 'Sand · Sail · Surf' : 'Sail & Surf'}
           </span>
           {showEditControls && (
             <span
@@ -412,12 +433,11 @@ export function App() {
       <div data-theme={view === 'studio' ? 'studio' : undefined} className={view === 'studio' ? 'min-h-[calc(100dvh-4rem)]' : undefined}>
       <main className="mx-auto max-w-[1360px] space-y-5 px-4 py-5 sm:px-6">
         <p className={view === 'studio' ? 'hidden max-w-[52rem] text-[13px] leading-[1.55] text-[var(--st-text-2)] lg:block' : 'max-w-[52rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]'}>
-          Explore Sail and Surf residences at SCAD Victory Village. Select any apartment or common space on the floor map or
-          directory to view its 3D model, floor-plan cutaway, or interactive walkthrough.
+          {view === 'tower' ? 'Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model.' : 'Explore Sail and Surf residences at SCAD Victory Village. Select any apartment or common space on the floor map or directory to view its 3D model, floor-plan cutaway, or interactive walkthrough.'}
         </p>
 
         <nav className="flex flex-wrap gap-2" aria-label="Tour views">
-          {(['checklist', 'walk', 'studio'] as const).map((m) => (
+          {(['tower', 'checklist', 'walk', 'studio'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -430,7 +450,7 @@ export function App() {
                   : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
               }`}
             >
-              {m === 'checklist' ? 'Floor map & rooms' : m === 'walk' ? 'Floor walkthrough' : 'Spatial Studio'}
+              {m === 'tower' ? 'Tower explorer' : m === 'checklist' ? 'Floor map & rooms' : m === 'walk' ? 'Floor walkthrough' : 'Spatial Studio'}
             </button>
           ))}
           {view === 'walk' && (
@@ -439,6 +459,8 @@ export function App() {
             </span>
           )}
         </nav>
+
+        {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} /></Suspense>}
 
         {/* Unmounted while the tour is open so its WASD listeners and canvas don't run under it. */}
         {view === 'studio' && (
@@ -453,7 +475,7 @@ export function App() {
           </Suspense>
         )}
 
-        {view !== 'studio' && (
+        {(view === 'checklist' || view === 'walk') && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)] lg:items-start">
           <div className="min-w-0 space-y-5">
             <section aria-labelledby="picker-title" className="space-y-4">
@@ -695,13 +717,13 @@ export function App() {
         )}
 
         <footer className="pb-6 text-[0.75rem] leading-relaxed text-[rgb(var(--c-85858b))]">
-          SCAD Victory Village · Sail &amp; Surf 3D Tour. Floor-plan positions and room dimensions are derived from architectural drawings for reference.
+          SCAD Victory Village · 3D Tour. Floor-plan positions and room dimensions are derived from architectural drawings for reference.
         </footer>
       </main>
       </div>
       {tourScene && (
         <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-[#1f2a37] text-white" role="status">Opening tour…</div>}>
-          <TourViewer key={tourScene === null ? 'x' : 'tour'} initialSceneId={tourScene} initialStopId={window.location.hash.split('/')[3]} onClose={closeTour} />
+          <TourViewer key={tourScene === null ? 'x' : 'tour'} initialSceneId={tourScene} initialStopId={window.location.hash.split('/')[3]} onClose={closeTour} closeLabel={studio ? "Back to Spatial Studio" : "Back to tower explorer"} />
         </Suspense>
       )}
     </div>
