@@ -1,0 +1,30 @@
+ok   390x844-webkit  Sand 1101 model opens with the finish studio
+ok   390x844-webkit  an idle room draws nothing  (0 draw calls in 1 s)
+ok   390x844-webkit  wall colour changes the picture
+ok   390x844-webkit  wall colour is written to the link  (#/tower/sand/1/sand-1101?walls=b7c0ad)
+ok   390x844-webkit  five tile shapes and "none" are six different pictures
+ok   390x844-webkit  grout colour changes the picture
+ok   390x844-webkit  tile colour changes the picture
+ok   390x844-webkit  matte, satin and gloss are three different pictures
+ok   390x844-webkit  six times of day are six different pictures
+ok   390x844-webkit  the vanity lamp lights the room
+ok   390x844-webkit  lamps are described as virtual
+ok   390x844-webkit  Compare shows the original and comes back
+ok   390x844-webkit  Copy link copies, or offers the link to copy
+ok   390x844-webkit  reload restores the same picture and link
+ok   390x844-webkit  reload restores the controls
+ok   390x844-webkit  Reset returns to the model as opened  (#/tower/sand/1/sand-1101)
+ok   390x844-webkit  orbiting a fully finished room keeps pace  (median 17.0 ms (59 fps), 95th percentile 18.0 ms)
+ok   390x844-webkit  Sail 2106 resolves to the Sail profile
+ok   390x844-webkit  Sail shower tile restyles
+ok   390x844-webkit  another room opens as modelled, with a clean link
+ok   390x844-webkit  Back restores the finished room  (#/tower/sail/1/sail-2106?view=bath&tile=aeb8a5.vertical)
+ok   390x844-webkit  Sand 1211 resolves to the third profile
+ok   390x844-webkit  a link this room cannot show is trimmed  (#/tower/sand/2/sand-1211)
+ok   390x844-webkit  no sideways scrolling  (0px)
+ok   390x844-webkit  the room stays in sight while picking a finish  (stage 105..426, swatch at 800)
+ok   390x844-webkit  swatches are round and finger sized  (44x44)
+ok   390x844-webkit  no console errors
+ok   390x844-webkit  reduced motion: light and camera jump instead of gliding
+
+28/28 checks passed
