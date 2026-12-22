@@ -96,6 +96,8 @@
 .tower-entry-modes button:hover { border-color: var(--tower-accent); }
 .tower-entry-modes button:first-child { border-color: var(--tower-accent); background: var(--tower-accent); color: var(--tower-accent-ink); }
 .tower-record-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; margin-top: 10px; font: 400 11px/1.4 var(--tower-mono); letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 3px; color: var(--tower-ink); }
+.tower-maintenance-link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 10px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--tower-line-strong); border-radius: 999px; font: 500 10px/1 var(--tower-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tower-ink); }
+.tower-maintenance-link:hover { border-color: var(--tower-accent); color: var(--tower-accent); }
 .tower-availability { margin-top: 12px; font-size: 11.5px; color: var(--tower-muted); }
 .tower-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; padding: 24px; text-align: center; color: var(--tower-muted); font-size: 13px; }
 

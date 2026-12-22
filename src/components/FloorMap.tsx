@@ -37,18 +37,26 @@ function boxFor(item: TourItem, floor: TourFloor): { w: number; h: number; horiz
   return { w: wFt * sx, h: hFt * sy, horizontal: true };
 }
 
+export interface MapMarker {
+  count: number;
+  tone: 'high' | 'medium' | 'low' | 'done';
+}
+
 export function FloorMap({
   floor,
   selectedId,
   progress,
   modelDone,
   onSelect,
+  markers,
 }: {
   floor: TourFloor;
   selectedId: string | null;
   progress: Record<string, TourItemProgress>;
   modelDone: (item: TourItem) => boolean;
   onSelect: (id: string) => void;
+  /** Optional maintenance blips keyed by item id (the map is one floor). */
+  markers?: Record<string, MapMarker>;
 }) {
   const H = Math.round(W / floor.aspect);
   const items = [...floor.units, ...floor.spaces, ...floor.vertical];
@@ -91,9 +99,10 @@ export function FloorMap({
 
   return (
     <div>
+      <div className="overflow-x-auto">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full rounded-[10px] border hairline-border"
+        className="w-full min-w-[680px] rounded-[10px] border hairline-border"
         role="group"
         aria-label={`${floor.building === 'sail' ? 'Sail' : 'Surf'} floor ${floor.level} plan`}
       >
@@ -123,6 +132,22 @@ export function FloorMap({
             </g>
           );
         })}
+        {placed.map((p) => {
+          const marker = markers?.[p.item.id];
+          if (!marker) return null;
+          const cx = p.x + p.w - 10;
+          const cy = p.y + 10;
+          const fill = marker.tone === 'high' ? '#dc2626' : marker.tone === 'medium' ? '#d97706' : marker.tone === 'low' ? '#2563eb' : '#16a34a';
+          return (
+            <g key={`marker-${p.item.id}`} pointerEvents="none" aria-hidden="true" className={marker.tone === 'high' ? 'maint-blip maint-blip--high' : 'maint-blip'}>
+              {marker.tone === 'high' && <circle className="maint-ring" cx={cx} cy={cy} r={11} fill="none" stroke={fill} strokeWidth={2} />}
+              <circle cx={cx} cy={cy} r={11} fill={fill} stroke="#fffdf8" strokeWidth={2.5} />
+              {marker.count > 0
+                ? <text x={cx} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">{marker.count}</text>
+                : <path d={`M ${cx - 4} ${cy} l 3 3 l 5 -6`} stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+            </g>
+          );
+        })}
         {placed.map((p) => (
           <rect
             key={`hit-${p.item.id}`}
@@ -147,6 +172,7 @@ export function FloorMap({
           />
         ))}
       </svg>
+      </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-label="Plan legend">
         <span className="inline-flex items-center gap-1.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
           <span className="inline-block h-2.5 w-3.5 rounded-[2px] border border-stone-500 bg-white" aria-hidden="true" /> Apartment / room

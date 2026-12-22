@@ -9,7 +9,7 @@
     "dev:pair": "node scripts/dev-pair.mjs",
     "build": "npm run validate:spatial && tsc && vite build",
     "preview": "vite preview --port 3457",
-    "test": "node --experimental-strip-types --test tests/splatUrl.test.mjs tests/tourData.test.mjs tests/floorplans.test.mjs tests/unitDetails.test.mjs tests/tourMotion.test.mjs tests/journey.test.mjs src/finish-studio/tests/state.test.mjs src/finish-studio/tests/tiles.test.mjs src/finish-studio/tests/profiles.test.mjs src/finish-studio/tests/studio.test.mjs",
+    "test": "node --experimental-strip-types --test tests/splatUrl.test.mjs tests/tourData.test.mjs tests/floorplans.test.mjs tests/unitDetails.test.mjs tests/tourMotion.test.mjs tests/journey.test.mjs tests/maintenance.test.mjs src/finish-studio/tests/state.test.mjs src/finish-studio/tests/tiles.test.mjs src/finish-studio/tests/profiles.test.mjs src/finish-studio/tests/studio.test.mjs",
     "validate:spatial": "node --experimental-strip-types scripts/validate-spatial-data.mjs",
     "check:splat-url": "node scripts/check-splat-url.mjs",
     "check:finish-coverage": "node --experimental-strip-types src/finish-studio/scripts/coverage.mjs",

@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, Footprints, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, Footprints, Loader2, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import bathRecords from '../data/bathRecords.json';
@@ -50,7 +50,7 @@ function recordedBath(roomId: string): RecordedSize | undefined {
 const outsideSail = (): TowerRoute => ({ building: 'sail', floor: 1, view: 'building' });
 const currentRoute = () => readTowerRoute(window.location.hash, ROOMS) ?? outsideSail();
 
-export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mode: ExploreMode) => void }) {
+export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (sceneId: string, mode: ExploreMode) => void; onOpenMaintenance?: (roomNumber: string) => void }) {
   const [route, setRoute] = useState<TowerRoute>(currentRoute);
   const [reduce, setReduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [finish, setFinish] = useState<FinishState>(currentFinish);
@@ -370,6 +370,11 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
                 </div>
               )}
               {!scene && <p className="tower-availability">A captured walkthrough is not available for this room yet.</p>}
+              {onOpenMaintenance && route.building !== 'sand' && (
+                <button className="tower-maintenance-link" type="button" onClick={() => onOpenMaintenance(selected.roomNumber)}>
+                  <Wrench size={14} aria-hidden="true" /> Log maintenance for {selected.roomNumber}
+                </button>
+              )}
               <a className="tower-record-link" href={suiteRoomUrl(SUITE_HOME, selected.id)}>Open this room in the Suite <ArrowUpRight size={14} aria-hidden="true" /></a>
             </div>
           ) : <div className="tower-empty"><Footprints size={28} aria-hidden="true" /><p>Go in, then pick a room number.</p></div>}

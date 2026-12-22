@@ -20,6 +20,7 @@ import {
   type TourUpdate,
 } from './lib/tour3d';
 import { FloorMap, itemTitle } from './components/FloorMap';
+import { MaintenanceBoard } from './components/MaintenanceBoard';
 import { PLANS } from './data/floorplanRegistry';
 import { parseStudioHash, studioHash, type StudioRoute } from './lib/studioRoute';
 import { RoomVisual } from './components/RoomVisual';
@@ -32,8 +33,6 @@ const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) =
 const DataReport = lazy(() => import('./components/DataReport').then((m) => ({ default: m.DataReport })));
 const TowerJourney = lazy(() => import('./components/TowerJourney').then((m) => ({ default: m.TowerJourney })));
 const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
-
-const Walkthrough = lazy(() => import('./components/Walkthrough').then((m) => ({ default: m.Walkthrough })));
 
 type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
 const PACKS = renderPacks as Record<string, SlimPack>;
@@ -229,6 +228,20 @@ export function App() {
   };
   const detailRef = useRef<HTMLDivElement | null>(null);
 
+  /** Tower room → its floor on the maintenance map. */
+  const openMaintenance = (roomNumber: string) => {
+    for (const f of TOUR_FLOORS) {
+      const item = [...f.units, ...f.spaces, ...f.vertical].find((i) => i.id === roomNumber);
+      if (!item) continue;
+      chooseView('walk');
+      setBuilding(f.building);
+      setLevel(f.level);
+      setSelectedId(item.id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+  };
+
   useEffect(() => {
     if (LOCAL_ONLY) {
       setBridge('offline');
@@ -377,8 +390,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setSelectedId(null);
-  }, [building, effLevel]);
+    // Keep a selection that exists on the new floor (tower → maintenance link),
+    // drop one that does not.
+    setSelectedId((id) => (id && items.some((i) => i.id === id) ? id : null));
+  }, [building, effLevel, items]);
 
   // The simple checker always keeps one room open: the first unfinished one,
   // else the first on the floor.
@@ -508,7 +523,7 @@ export function App() {
         </p>
 
         <nav className="flex flex-wrap gap-2" aria-label="Tour views">
-          {(['tower', 'checklist', 'walk', 'studio'] as const).map((m) => (
+          {(['tower', 'checklist', 'walk'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -521,12 +536,12 @@ export function App() {
                   : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
               }`}
             >
-              {m === 'tower' ? 'Tower explorer' : m === 'checklist' ? 'Floor map & rooms' : m === 'walk' ? 'Floor walkthrough' : 'Spatial Studio'}
+              {m === 'tower' ? 'Tower explorer' : m === 'checklist' ? 'Floor map & rooms' : 'Maintenance map'}
             </button>
           ))}
           {view === 'walk' && (
             <span className="self-center text-[0.75rem] text-[rgb(var(--c-85858b))]">
-              Interactive floor plan — choose a building and floor below to walk the corridors.
+              Maintenance board — pick a room on the map to log and track work.
             </span>
           )}
           {view === 'checklist' && (
@@ -536,7 +551,7 @@ export function App() {
           )}
         </nav>
 
-        {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} /></Suspense>}
+        {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} onOpenMaintenance={openMaintenance} /></Suspense>}
 
         {/* Unmounted while the tour is open so its WASD listeners and canvas don't run under it. */}
         {view === 'studio' && (
@@ -546,9 +561,43 @@ export function App() {
         )}
 
         {view === 'walk' && !tourScene && (
-          <Suspense fallback={<p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Opening the walkthrough…</p>}>
-            <Walkthrough floor={floor} selectedId={selected?.id ?? null} progress={progress.items} modelDone={modelDone} onSelect={(id) => select(id, true)} />
-          </Suspense>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Building">
+                {BUILDINGS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-pressed={building === b.id}
+                    onClick={() => { setBuilding(b.id); setLevel(1); }}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium ${
+                      building === b.id ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]' : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                    }`}
+                  >
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Floor">
+                {buildingFloors.map((f) => (
+                  <button
+                    key={f.level}
+                    type="button"
+                    aria-pressed={effLevel === f.level}
+                    onClick={() => setLevel(f.level)}
+                    className={`min-h-11 min-w-11 rounded-full border px-3 text-[0.875rem] font-medium ${
+                      effLevel === f.level ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]' : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                    }`}
+                  >
+                    Floor {f.level}
+                  </button>
+                ))}
+              </div>
+              <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">~{floor.widthFt} × {floor.depthFt} ft</span>
+            </div>
+            <MaintenanceBoard floor={floor} selected={selected} onSelect={(id) => select(id, true)} progress={progress.items} modelDone={modelDone} />
+          </div>
         )}
 
         {view === 'checklist' && simpleCheck && (() => {
@@ -726,7 +775,7 @@ export function App() {
           );
         })()}
 
-        {(view === 'walk' || (view === 'checklist' && !simpleCheck)) && (
+        {view === 'checklist' && !simpleCheck && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)] lg:items-start">
           <div className="min-w-0 space-y-5">
             <section aria-labelledby="picker-title" className="space-y-4">

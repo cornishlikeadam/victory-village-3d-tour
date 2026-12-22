@@ -1,0 +1,15 @@
+/* Maintenance blips on the SVG floor map: a soft pulse for high priority. */
+.maint-blip { transition: opacity 160ms ease; }
+.maint-blip--high .maint-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: maint-pulse 2.2s ease-out infinite;
+}
+@keyframes maint-pulse {
+  0% { opacity: 0.55; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.9); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maint-blip--high .maint-ring { animation: none; opacity: 0; }
+}
