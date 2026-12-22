@@ -1,6 +1,6 @@
 # Victory Village 3D Tour
 
-Interactive 3D tour site for SCAD Victory Village (Sail & Surf): floor-plan
+Interactive 3D tour site for SCAD Victory Village (Sand, Sail & Surf): floor-plan
 maps, Gaussian splat captures, 3D apartment dollhouse models, and corridor
 walkthroughs.
 
@@ -29,8 +29,11 @@ The default view is a cinematic tower explorer for Sand, Sail and Surf, built on
 the canonical 295-room Suite roster. The stage is a real three.js diorama:
 scroll rides the camera up the selected building, clicking a floor jumps there,
 and choosing a room swaps the stage for that room's actual GLB model with orbit
-controls. Sand 1101 also opens the Finish studio (live material colours,
-matte/satin/gloss, subway or hex tile, six light rigs). Captured tours still
+controls. Every room with a model also opens the
+[Finish studio](src/finish-studio/README.md): live colours, matte/satin/gloss,
+five tile shapes with grout, six times of day, virtual lamps, compare, and a
+link that carries the choices. These are previews, not the rooms' real
+finishes. Captured tours still
 offer Guided, Scroll to explore, and Free explore modes. Suite room links return
 to the exact room record.
 
@@ -41,10 +44,16 @@ routes, local environment settings, registry sync, and remaining media needs.
 
 ```sh
 npm install
-npm run dev     # http://localhost:3457
+npm run dev                      # http://localhost:3457
+npm run dev:pair                 # Suite on :3476 and tour on :3477, linked
 npm test
 npm run build
+npm run check:finish-coverage    # every room model's surfaces are recognised
 ```
+
+The live sites are currently down at the account level. See
+[Hosting](docs/HOSTING.md) for the cause, the owner's steps, and how to serve
+room files from somewhere else. Licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Hosting splats (Cloudflare R2 or Vercel Blob)
 

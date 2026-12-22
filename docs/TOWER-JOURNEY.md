@@ -14,20 +14,29 @@ record. The existing Sail 2106 point-cloud capture is still the only
 registered captured room; other rooms use the local dollhouse GLBs in the
 canonical Suite's render packs.
 
-## Finish studio (Sand 1101)
+## Finish studio
 
-Sand 1101 is the first room with live finishes layered on its real GLB:
+Every room with a model opens with live finishes on its real GLB: 126 models are
+covered, 125 of them registered here. How it works, and how to use it elsewhere,
+is in [src/finish-studio/README.md](../src/finish-studio/README.md). In short:
 
-- The panel groups the model's named materials into walls, wood floor, bath
-  floor, tile, counters, and doors/joinery. It writes only colour and
-  roughness (matte 0.86, satin 0.46, gloss 0.12) onto those materials.
-- Tile surfaces (the kitchen backsplash and shower walls) can switch between a
-  subway and a hex pattern drawn as a repeating texture.
-- Six light rigs (morning, noon, cloudy, sunset, dusk, night) move one key
-  light, one fill light and the window-glass tint. The room backdrop stays dark
-  so the stage overlay remains legible.
-- Nothing here changes geometry, dimensions, the unit record, or any cloud
-  state. Reset restores the default palette and rig.
+- Surfaces are found by material name from `profiles.json`. Three material
+  families cover all rooms: Sail (56), Sand 1101's (31) and other Sand (39).
+- **Tile and not tile are kept apart.** Sail showers and bath floors, and the
+  kitchen backsplash in seven Sand rooms, are tile. Fiberglass and acrylic
+  showers and Sand's vinyl bath floors are not: they stay smooth until someone
+  picks a tile shape, and the panel calls it a what-if.
+- **Lamps are virtual.** No model has a light fixture. Lamps are placed from the
+  mirrors, showers and kitchen counter, and the panel says so.
+- **Sizes.** Tile repeats at real scale in metres. The recorded bath size (Sand
+  1101: 7 ft 4 in × 5 ft 11.5 in) is shown with its source. Where the
+  record does not say how a size was measured, the panel says so.
+- Choices live in the page address. Reset clears them, Compare shows the model
+  as built, and Copy link shares them. Nothing is saved to a server.
+- Nothing here changes geometry, dimensions, the unit record or cloud state.
+
+`scripts/sync-bath-records.ts` refreshes the recorded sizes from the Suite, and
+`npm run check:finish-coverage` proves every model still resolves.
 
 ## Explore a captured room
 
@@ -47,12 +56,16 @@ The full-screen viewer keeps keyboard focus inside the dialog.
 
 - `#/tower/sail/3` — building and floor.
 - `#/tower/sail/1/sail-2106` or `#/room/sail-2106` — room destination.
+- `#/tower/sand/1/sand-1101?view=bath&shower=bcd2d8.gloss.hex` — a room with
+  chosen finishes.
 - `?explore=scroll#/tour/sail-2106` — captured viewer and exploration mode.
 - Suite `?room=sail-2106#rooms` — the exact returning room selection.
 
 Set `VITE_SUITE_URL` on the tour and `VITE_TOUR_URL` on the Suite to connect
-local or staging environments. Production URLs remain the defaults. Neither
-setting adds a write path. Existing local Vite API proxies forward GET only.
+local or staging environments; `npm run dev:pair` does both. Production URLs
+remain the defaults. The local Vite proxies used for reading forward GET only.
+Saving a progress tick posts straight to the Suite address in `VITE_SUITE_URL`
+and needs the edit key, as before.
 
 The changed Suite checkout is the canonical one identified by the engineering
 kit: `/Users/kjcornish/.gemini/antigravity/scratch/victory-village-suite`.
@@ -82,6 +95,10 @@ copies room files nor changes cloud state. Run the builds and tests afterward.
   mobile 390/320px, reduced-motion behavior, focus containment, free-mode
   joystick, and loading the existing Sand 1101 model.
 - Local screenshots are in ignored `output/playwright/`.
+- Finish studio: `scripts/verify-finish-studio.mjs` drives Chromium at 1440×900
+  and 390×844 and WebKit at 390×844. Results and screenshots are in
+  [evidence/finish-studio](evidence/finish-studio/results.txt). Phone runs are
+  emulated; a real iPhone has not been tested.
 
 The live Suite API returned HTTP 402 on `/api/state` and `/api/tour3d` during
 the initial browser pass. The local fallback remained usable. Subsequent
@@ -93,13 +110,33 @@ cloud state overwrite, original-asset deletion, or external messages occurred.
 ## Cinematic media still needed
 
 The tower concept is adapted from the MIT-licensed MotionSites Alpine Tower
-Ride reference, installed as the local `walk-in` skill. This implementation
+Ride reference, installed as the local `walk-in` skill (licence in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). This implementation
 uses the project's existing React/Three.js stack and room assets. It does not
 include the alpine reference's footage, branding, building or amenity claims.
 
 For a photographic tower ride, collect approved Victory Village exterior,
 entrance and public lobby views, plus short steady connecting clips (exterior
-→ entrance, entrance → lobby). Add measured/rendered building and floor views
-only when available. Room-to-room scrolling already uses the actual scan and
+→ entrance, entrance → lobby). None exists in the repository today, so for each
+of Sand, Sail and Surf the full list is missing:
+
+| Shot | Type |
+|---|---|
+| Building exterior | approved still |
+| Entrance | approved still |
+| Public lobby | approved still |
+| Exterior → entrance | short steady clip |
+| Entrance → lobby | short steady clip |
+
+Rooms are missing media too:
+
+- **Captures:** only Sail 2106 has one, from LiDAR points. Its sharper
+  replacement needs the 10-minute recording in
+  [SCAN-UPGRADE-CHECKLIST.md](SCAN-UPGRADE-CHECKLIST.md).
+- **Models:** 170 of 295 rooms have none registered: all 115 in Surf, 44 in Sand
+  and 11 in Sail (2114, 2501, 2507–2515). A model for Sail 2501 exists in the
+  Suite but is left out because its identity is still provisional.
+
+Add measured/rendered building and floor views only when available. Room-to-room scrolling already uses the actual scan and
 saved poses, so it does not require a new video. No generated architecture or
 invented dimensions were introduced.
