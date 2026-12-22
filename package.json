@@ -1,16 +1,18 @@
 {
   "name": "victory-village-3d-tour",
   "version": "0.1.0",
-  "description": "Victory Village 3D Tour \u2014 Sail and Surf interactive floor plans, 3D apartment models, and Gaussian splat walkthroughs.",
+  "description": "Victory Village 3D Tour — Sand, Sail and Surf interactive floor plans, 3D apartment models, and Gaussian splat walkthroughs.",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --port 3457 --host",
+    "dev:pair": "node scripts/dev-pair.mjs",
     "build": "npm run validate:spatial && tsc && vite build",
     "preview": "vite preview --port 3457",
     "test": "node --experimental-strip-types --test tests/splatUrl.test.mjs tests/tourData.test.mjs tests/floorplans.test.mjs tests/unitDetails.test.mjs tests/tourMotion.test.mjs tests/journey.test.mjs tests/finishStudio.test.mjs",
     "validate:spatial": "node --experimental-strip-types scripts/validate-spatial-data.mjs",
-    "check:splat-url": "node scripts/check-splat-url.mjs"
+    "check:splat-url": "node scripts/check-splat-url.mjs",
+    "collect:assets": "node scripts/collect-assets.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^8.18.0",

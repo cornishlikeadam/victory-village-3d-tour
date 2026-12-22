@@ -4,7 +4,7 @@ import {
   AppWindow, ArrowUpDown, Bath, Box, ChevronLeft, ChevronRight, CookingPot, DoorOpen, Footprints, Frame, Info, Pause, Play, Sofa, X,
   type LucideIcon,
 } from 'lucide-react';
-import { SUITE_BASE } from '../config';
+import { ASSET_BASE } from '../config';
 import { PLANS, planById } from '../data/floorplanRegistry';
 import { TOUR } from '../data/tourRegistry';
 import renderPacks from '../data/renderPacks.json';
@@ -48,7 +48,7 @@ function useReducedMotion() {
 }
 
 export function view3dTarget(poi: PlanPoi): View3dTarget | null {
-  return resolveView3d(poi, { scenes: TOUR.scenes, hotspots: TOUR.hotspots, packs: PACKS, suiteBase: SUITE_BASE });
+  return resolveView3d(poi, { scenes: TOUR.scenes, hotspots: TOUR.hotspots, packs: PACKS, suiteBase: ASSET_BASE });
 }
 
 /* ------------------------------------------------------------------ plan */
@@ -421,7 +421,7 @@ export function SpatialStudio({ planId, poiId, go }: {
   const Icon = selected ? POI_ICON[selected.type] : Info;
   const selectedStop = TOUR.hotspots.find((h) => h.id === selected?.view3d?.hotspotId);
   const thumbPath = selectedStop?.thumbnail ?? selected?.thumbnail ?? undefined;
-  const thumb = resolveOptionalAssetUrl(thumbPath, thumbPath?.startsWith('/tour-media/') ? '' : SUITE_BASE);
+  const thumb = resolveOptionalAssetUrl(thumbPath, thumbPath?.startsWith('/tour-media/') ? '' : ASSET_BASE);
   const badge = target?.kind === 'splat' ? sceneBadge(TOUR.scenes.find((s) => s.id === target.sceneId)) : undefined;
   const atStart = idx <= 0;
   const atEnd = idx >= pois.length - 1;

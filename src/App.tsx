@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Check, ExternalLink, KeyRound, Maximize2, Search, X } from 'lucide-react';
-import { STATE_API, SUITE_HOME, TOUR_API } from './config';
+import { STATE_API, SUITE_HOME, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
 import renderPacks from './data/renderPacks.json';
@@ -217,10 +217,11 @@ export function App() {
     let dead = false;
     (async () => {
       try {
-        const res = await fetch(TOUR_API);
+        const res = await fetch(TOUR_READ_API);
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { data?: TourState };
-        if (!dead && body.data) {
+        if (!body.data) throw new Error('no records');
+        if (!dead) {
           setProgress(overlayLocal(normalizeTourState(body.data), readLocalProgress()));
           setBridge('linked');
         }

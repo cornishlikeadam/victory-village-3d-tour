@@ -7,7 +7,7 @@ import { ACCEPTED_SPLAT_FORMATS, getSplatExtension, resolveSplatUrl, type SplatF
 export type Vec3 = [number, number, number];
 
 export interface SplatEntry {
-  /** Absolute https URL, or a path on the suite (prefixed with SUITE_BASE). */
+  /** Absolute https URL, or a path on the asset host (prefixed with ASSET_BASE). */
   url: string;
   format: SplatFormat;
   /** Shown on the viewer. Demo entries must say they are not captures of the room. */

@@ -1,6 +1,6 @@
 import React, { Component, Suspense, lazy, useState } from 'react';
 import { Clapperboard, Box, Footprints, Maximize2 } from 'lucide-react';
-import { SUITE_BASE } from '../config';
+import { ASSET_BASE } from '../config';
 import { sceneForRoom } from '../data/tourRegistry';
 import { resolveOptionalAssetUrl } from '../lib/splatUrl';
 import renderPacks from '../data/renderPacks.json';
@@ -58,14 +58,14 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
   const pack = item.kind === 'unit' ? PACKS[roomNumber] : undefined;
 
   const posterUrl = pack
-    ? `${SUITE_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}`
+    ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}`
     : scene
-      ? resolveOptionalAssetUrl(scene.poster, SUITE_BASE)
+      ? resolveOptionalAssetUrl(scene.poster, ASSET_BASE)
       : undefined;
 
   const glbRel = pack?.glbPath ? pack.glbPath : pack?.glbFile ? `${pack.dir}/${pack.glbFile}` : undefined;
   // A scanned room walks through its textured scan mesh; other rooms use the dollhouse GLB.
-  const glbUrl = scene?.scanGlb ?? (glbRel && pack ? `${SUITE_BASE}${glbRel}?${pack.v}` : undefined);
+  const glbUrl = scene?.scanGlb ?? (glbRel && pack ? `${ASSET_BASE}${glbRel}?${pack.v}` : undefined);
 
   const defaultMode: 'model' | 'poster' = glbUrl ? 'model' : 'poster';
   const [mode, setMode] = useState<'model' | 'poster' | 'walk'>(defaultMode);
@@ -209,7 +209,7 @@ const FILM_ROOMS = new Set<string>(((films as { rooms?: unknown }).rooms as unkn
 function FilmSlot({ item, floor }: { item: TourItem; floor: TourFloor }) {
   const label = item.kind === 'unit' ? `Room ${item.id}` : `${item.name ?? item.kind}${item.number ? ` ${item.number}` : ''}`;
   const filmKey = `${floor.building}-${item.id}`;
-  const filmUrl = `${SUITE_BASE}/films/${filmKey}.mp4`;
+  const filmUrl = `${ASSET_BASE}/films/${filmKey}.mp4`;
   const [filmMissing, setFilmMissing] = useState(false);
   // Only rooms listed in films.json request a video, so unrecorded rooms make no failing request.
   if (FILM_ROOMS.has(filmKey) && !filmMissing) {

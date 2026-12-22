@@ -6,9 +6,9 @@ things this site links to — that is the whole bridge:
 
 | Need | Suite endpoint | Used here for |
 |---|---|---|
-| Tour progress | `GET/POST /api/tour3d` (public read, edit-key write) | checklist ticks (`src/config.ts` → `TOUR_API`) |
+| Tour progress | `GET/POST /api/tour3d` (public read, edit-key write) | checklist ticks (`src/config.ts` → `TOUR_READ_API`, writes to `TOUR_API`) |
 | Room records | `GET /api/state` | derived “finished model” check + future room metadata |
-| 3D assets | static files under `/renders/…` (splats on R2/Vercel Blob) | GLB/poster URLs in `RoomVisual`; splat URLs from `src/data/splats.json`, shown by `TourViewer` |
+| 3D assets | static files under `/renders/…` (splats on R2/Vercel Blob) | GLB/poster URLs, from `ASSET_BASE`; splat URLs from `src/data/splats.json`, shown by `TourViewer` |
 
 ## What stayed in the suite (architecture, no UI)
 
@@ -41,7 +41,8 @@ The slot is visible-but-honest until then.
 
 ## Cutting the bridge later
 
-Set `VITE_SUITE_URL` to a mirror, or bundle assets into this site's `public/`
+Set `VITE_ASSET_BASE` to another host for the room files ([docs/HOSTING.md](docs/HOSTING.md)),
+or `VITE_SUITE_URL` to a mirror, or bundle assets into this site's `public/`
 and replace `TOUR_API` with a local function mirroring
 `createTour3dHandler`. Nothing else depends on the suite UI — the link can be
 made (or removed) without restructuring either app.

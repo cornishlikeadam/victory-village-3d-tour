@@ -13,7 +13,7 @@ import {
   Bath, BedDouble, ChevronLeft, ChevronRight, Compass, CookingPot, DoorOpen, Expand, Footprints, Info, Map as MapIcon,
   Maximize, Minimize, Pause, Play, RefreshCw, RotateCcw, SlidersHorizontal, Sofa, X, Footprints as StairsIcon,
 } from 'lucide-react';
-import { SUITE_BASE, SUITE_HOME } from '../config';
+import { ASSET_BASE, SUITE_HOME } from '../config';
 import { exploreMode, journeySegment, suiteRoomUrl, type ExploreMode } from '../lib/journey';
 import { useScrollExplore } from './useScrollExplore';
 import { ExploreControls } from './ExploreControls';
@@ -45,7 +45,7 @@ const LOADER_FADE_MS = 150;
 const OPENING_MS = 1130;
 const OPENING_BACKOFF_M = 0.6;
 const SLATE = '#1f2a37';
-const localMedia = (url?: string) => resolveOptionalAssetUrl(url, url?.startsWith('/tour-media/') ? '' : SUITE_BASE);
+const localMedia = (url?: string) => resolveOptionalAssetUrl(url, url?.startsWith('/tour-media/') ? '' : ASSET_BASE);
 const sceneMode = (scene: TourScene) => scene.kind === 'demo' ? 'orbit' : 'walk';
 const shortTitle = (t: string) => t.replace(/^\d+\s·\s/, '');
 
@@ -822,13 +822,13 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
   const hasMap = Boolean(TOUR.floorplan.alignments[scene.id]?.planId);
   const roomNumber = (scene.roomKey ?? scene.id).split('-').pop() ?? '';
   const pack = PACKS[roomNumber];
-  const posterUrl = localMedia(openingStop(scene)?.thumbnail ?? scene.poster) ?? (pack ? `${SUITE_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined);
-  const glbUrl = pack?.glbFile ? `${SUITE_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
+  const posterUrl = localMedia(openingStop(scene)?.thumbnail ?? scene.poster) ?? (pack ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined);
+  const glbUrl = pack?.glbFile ? `${ASSET_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
   const unit = UNIT_DETAILS.units[scene.id];
 
   let url = '';
   let urlError = '';
-  try { url = resolveSplatUrl(splatMode === 'smoothed' && scene.smoothedUrl ? scene.smoothedUrl : scene.url, SUITE_BASE); } catch (e) { urlError = (e as Error).message; }
+  try { url = resolveSplatUrl(splatMode === 'smoothed' && scene.smoothedUrl ? scene.smoothedUrl : scene.url, ASSET_BASE); } catch (e) { urlError = (e as Error).message; }
   const lodScale = quality === 'fast' ? 0.52 : quality === 'sharp' ? (phone ? 0.85 : 1) : lowPower ? 0.72 : 1;
   const budget = quality === 'fast' ? (phone ? 180_000 : 350_000) : phone ? 320_000 : undefined;
   const deviceDpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;

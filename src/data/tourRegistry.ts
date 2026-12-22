@@ -1,12 +1,12 @@
 // The validated splat registry and tour, loaded once. Add a room's splat in
 // splats.json, and scenes or hotspots in tour.json; nothing here needs to change.
-import { SUITE_BASE } from '../config';
+import { ASSET_BASE } from '../config';
 import splatsJson from './splats.json';
 import tourJson from './tour.json';
 import { validateSplats, type SplatRegistry } from '../lib/splatRegistry';
 import { validateTour, type TourData, type TourHotspot, type TourScene } from '../lib/tourData';
 
-const splatCheck = validateSplats(splatsJson, SUITE_BASE);
+const splatCheck = validateSplats(splatsJson, ASSET_BASE);
 for (const e of splatCheck.errors) console.error(`[splats] ${e}`);
 export const SPLATS: SplatRegistry = splatCheck.splats;
 

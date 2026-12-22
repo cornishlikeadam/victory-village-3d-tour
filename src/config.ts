@@ -18,6 +18,20 @@ export const SUITE_BASE: string =
   (import.meta.env.VITE_SUITE_URL as string | undefined)?.replace(/\/$/, '') ??
   'https://victory-village-suite.vercel.app';
 
+/**
+ * Where /renders, /films and relative splat paths are served from. Normally the
+ * suite; set VITE_ASSET_BASE to a bucket or CDN holding the same paths to move
+ * the files without touching anything else (docs/HOSTING.md).
+ */
+export const ASSET_BASE: string = (import.meta.env.VITE_ASSET_BASE as string | undefined)?.replace(/\/$/, '') || SUITE_BASE;
+
+/**
+ * `vite dev` reads records through its own /api proxy (vite.config.ts), which
+ * answers "no records" instead of an error when the live API is down. Built
+ * sites read the suite directly. Writes always go to the suite, as before.
+ */
+const READ_BASE = import.meta.env.DEV ? '' : SUITE_BASE;
+export const TOUR_READ_API = `${READ_BASE}/api/tour3d`;
+export const STATE_API = `${READ_BASE}/api/state`;
 export const TOUR_API = `${SUITE_BASE}/api/tour3d`;
-export const STATE_API = `${SUITE_BASE}/api/state`;
 export const SUITE_HOME = `${SUITE_BASE}/`;
