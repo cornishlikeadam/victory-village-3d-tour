@@ -22,6 +22,7 @@ test('every room deep link resolves to its own building and floor', () => {
     const route = { building: room.building, floor: room.floor, roomId: room.id };
     assert.deepEqual(readTowerRoute(towerHash(route), rooms), route);
     assert.deepEqual(readTowerRoute(`#/room/${room.id}`, rooms), route);
+    assert.deepEqual(readTowerRoute(`${towerHash(route)}?light=night&walls=b7c0ad.matte`, rooms), route);
     const url = new URL(suiteRoomUrl('http://localhost:3476/', room.id));
     assert.equal(url.searchParams.get('room'), room.id);
     assert.equal(url.hash, '#rooms');

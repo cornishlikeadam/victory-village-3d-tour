@@ -19,7 +19,9 @@ export function journeySegment(progress: number, count: number) {
 export function towerHash(route: TowerRoute) {
   return `#/tower/${route.building}/${route.floor}${route.roomId ? `/${route.roomId}` : ''}`;
 }
-export function readTowerRoute(hash: string, rooms: JourneyRoom[]): TowerRoute | null {
+/** Anything after "?" belongs to the finish studio and does not affect the route. */
+export function readTowerRoute(fullHash: string, rooms: JourneyRoom[]): TowerRoute | null {
+  const hash = fullHash.split('?')[0];
   const roomLink = /^#\/room\/([a-z]+-\d+)$/.exec(hash);
   if (roomLink) {
     const room = rooms.find((r) => r.id === roomLink[1]);

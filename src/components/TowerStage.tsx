@@ -4,24 +4,22 @@
 //    native scroll area (owned by TowerJourney) feeds `progress`; the camera
 //    rides up the floors with an exponential follow, and clicking a slab
 //    selects that floor.
-//  - RoomWorld: the real GLB for the selected room, framed like the Suite
-//    viewer. When a finish state is supplied, the named materials are
-//    recoloured live and the six light rigs restyle the room.
+//  - RoomModel: the real GLB for the selected room, with the finish studio
+//    (src/finish-studio) recolouring its named materials live. It renders on
+//    demand, so an idle room uses no GPU time.
 //
 // Everything degrades: no WebGL -> TowerJourney shows the poster/schematic,
 // reduced motion -> the camera cuts instead of gliding, and a failed GLB is
 // caught by the boundary in TowerJourney.
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { VControls } from './VControls';
 import type { JourneyBuilding } from '../lib/journey';
-import {
-  FINISH_SLOTS, applySlotStyle, groupMaterialsByName, lightRig, makeTileTexture, tileRepeat,
-  type FinishState,
-} from '../lib/finishStudio';
+import { FinishModel, type FinishModelProps } from '../finish-studio/FinishModel';
+import type { FinishState } from '../finish-studio/state';
+import type { StudioInfo } from '../finish-studio/studio';
 
 const BG = '#12100e';
 const SPACING = 1.42;
@@ -285,220 +283,9 @@ function TowerWorld({ building, floors, floor, progress, reduce, onSelectFloor }
 /* Room stage + live finishes                                          */
 /* ------------------------------------------------------------------ */
 
-function isBackdropName(name: string) {
-  return /studio_backdrop_plane|backdrop|ground_plane/i.test(name);
-}
-
-/** Clone a loaded GLB (materials cloned once each, names kept) and measure it. */
-function prepareRoom(source: THREE.Group) {
-  const root = source.clone(true);
-  const copies = new Map<THREE.Material, THREE.Material>();
-  const cloneOne = (material: THREE.Material) => {
-    let copy = copies.get(material);
-    if (!copy) {
-      copy = material.clone();
-      copy.name = material.name;
-      copies.set(material, copy);
-    }
-    return copy;
-  };
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(cloneOne) : cloneOne(mesh.material);
-  });
-  root.updateMatrixWorld(true);
-
-  const unitBox = new THREE.Box3();
-  const fullBox = new THREE.Box3();
-  const backdrops: THREE.Mesh[] = [];
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.geometry) return;
-    mesh.geometry.computeBoundingBox();
-    const box = mesh.geometry.boundingBox;
-    if (!box) return;
-    const worldBox = box.clone().applyMatrix4(mesh.matrixWorld);
-    fullBox.union(worldBox);
-    if (isBackdropName(mesh.name)) backdrops.push(mesh);
-    else unitBox.union(worldBox);
-  });
-  const effective = unitBox.isEmpty() ? fullBox : unitBox;
-  const center = effective.isEmpty() ? new THREE.Vector3() : effective.getCenter(new THREE.Vector3());
-  const size = effective.isEmpty() ? new THREE.Vector3(6, 2.5, 6) : effective.getSize(new THREE.Vector3());
-
-  for (const mesh of backdrops) {
-    mesh.geometry.computeBoundingBox();
-    const box = mesh.geometry.boundingBox;
-    if (!box) continue;
-    const gSize = box.getSize(new THREE.Vector3());
-    const w = Math.max(gSize.x * Math.abs(mesh.scale.x), 0.01);
-    const d = Math.max(gSize.z * Math.abs(mesh.scale.z), 0.01);
-    if (w > size.x * 1.35 || d > size.z * 1.35) {
-      mesh.scale.x *= (size.x + 0.8) / w;
-      mesh.scale.z *= (size.z + 0.8) / d;
-      mesh.position.x = center.x;
-      mesh.position.z = center.z;
-    }
-  }
-
-  return { root, center, size, groups: groupMaterialsByName(root) };
-}
-
-function RigLights({ rig }: { rig: ReturnType<typeof lightRig> }) {
-  const ambient = useRef<THREE.AmbientLight>(null);
-  const key = useRef<THREE.DirectionalLight>(null);
-  const fill = useRef<THREE.DirectionalLight>(null);
-  const { scene, gl } = useThree();
-  const target = useMemo(() => ({
-    // Keep the room backdrop dark so the stage overlay stays legible; the rig
-    // only tints it a little and does its real work on the model lights.
-    sky: new THREE.Color(rig.sky).lerp(new THREE.Color('#171310'), 0.8),
-    ambient: new THREE.Color(rig.ambient.color),
-    key: new THREE.Color(rig.key.color),
-    fill: new THREE.Color(rig.fill.color),
-  }), [rig]);
-  useEffect(() => {
-    if (!(scene.background instanceof THREE.Color)) scene.background = new THREE.Color('#171310');
-  }, [scene]);
-  useFrame((_, dt) => {
-    const k = Math.min(1, dt * 4);
-    if (scene.background instanceof THREE.Color) scene.background.lerp(target.sky, k);
-    if (ambient.current) {
-      ambient.current.color.lerp(target.ambient, k);
-      ambient.current.intensity += (rig.ambient.intensity - ambient.current.intensity) * k;
-    }
-    if (key.current) {
-      key.current.color.lerp(target.key, k);
-      key.current.intensity += (rig.key.intensity - key.current.intensity) * k;
-      key.current.position.lerp(new THREE.Vector3(...rig.key.position), k);
-    }
-    if (fill.current) {
-      fill.current.color.lerp(target.fill, k);
-      fill.current.intensity += (rig.fill.intensity - fill.current.intensity) * k;
-      fill.current.position.lerp(new THREE.Vector3(...rig.fill.position), k);
-    }
-    gl.toneMappingExposure += (rig.exposure - gl.toneMappingExposure) * k;
-  });
-  return (
-    <>
-      <ambientLight ref={ambient} intensity={rig.ambient.intensity} color={rig.ambient.color} />
-      <directionalLight ref={key} position={rig.key.position} intensity={rig.key.intensity} color={rig.key.color} />
-      <directionalLight ref={fill} position={rig.fill.position} intensity={rig.fill.intensity} color={rig.fill.color} />
-    </>
-  );
-}
-
-function RoomModel({ url, finish, onReady }: { url: string; finish?: FinishState; onReady?: () => void }) {
+function RoomModel({ url, ...props }: { url: string } & Omit<FinishModelProps, 'scene'>) {
   const gltf = useLoader(GLTFLoader, url, (loader) => { loader.setMeshoptDecoder(MeshoptDecoder); });
-  const prepared = useMemo(() => prepareRoom(gltf.scene), [gltf.scene]);
-  const groups = prepared.groups;
-  const tileTextures = useRef<Map<string, THREE.CanvasTexture>>(new Map());
-  const clonedMaps = useRef<Set<THREE.Texture>>(new Set());
-  const rig = lightRig(finish?.light ?? 'noon');
-  const onReadyRef = useRef(onReady);
-  onReadyRef.current = onReady;
-
-  const { camera, size } = useThree();
-  const framed = useRef(false);
-  const [showControls, setShowControls] = useState(false);
-  useEffect(() => {
-    if (framed.current || !(camera instanceof THREE.PerspectiveCamera)) return;
-    framed.current = true;
-    const maxHorizontal = Math.max(prepared.size.x, prepared.size.z, 1);
-    const maxDim = Math.max(prepared.size.x, prepared.size.y, prepared.size.z, 1);
-    const vFov = THREE.MathUtils.degToRad(camera.fov);
-    const aspect = Math.max(size.width / Math.max(size.height, 1), 0.5);
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    const dist = Math.max((maxDim * 0.55) / Math.tan(vFov / 2), (maxHorizontal * 0.62) / Math.tan(hFov / 2), 3.2);
-    const dir = new THREE.Vector3(0.58, 0.72, 0.68).normalize();
-    camera.position.copy(dir.multiplyScalar(dist));
-    camera.near = Math.max(0.02, dist / 200);
-    camera.far = Math.max(200, dist * 40);
-    camera.updateProjectionMatrix();
-    camera.lookAt(0, 0, 0);
-    // OrbitControls reads the camera when it mounts, so only mount it once the
-    // camera is framed; otherwise its first update snaps the view back.
-    setShowControls(true);
-    onReadyRef.current?.();
-  }, [camera, prepared, size.height, size.width]);
-
-  useEffect(() => {
-    if (!finish) return;
-    for (const slot of FINISH_SLOTS) {
-      const style = finish.slots[slot.id];
-      if (style) applySlotStyle(groups, slot, style);
-    }
-    // Tile surfaces swap their map; everything else only changes colour/roughness.
-    const tileSlot = FINISH_SLOTS.find((s) => s.surface === 'tile');
-    const tileStyle = tileSlot ? finish.slots[tileSlot.id] : undefined;
-    if (tileSlot && tileStyle) {
-      const key = `${finish.tile}-${tileStyle.hex}`;
-      let texture = tileTextures.current.get(key);
-      if (!texture) {
-        texture = makeTileTexture(finish.tile, tileStyle.hex) ?? undefined;
-        if (texture) tileTextures.current.set(key, texture);
-      }
-      for (const name of tileSlot.materials) {
-        const group = groups.get(name);
-        if (!group) continue;
-        for (const material of group.materials) {
-          const standard = material as THREE.MeshStandardMaterial;
-          if (!standard.isMeshStandardMaterial) continue;
-          standard.color.set('#ffffff');
-          if (texture) {
-            const map = texture.clone();
-            const [rx, ry] = tileRepeat(name);
-            map.repeat.set(rx, ry);
-            map.needsUpdate = true;
-            clonedMaps.current.add(map);
-            standard.map = map;
-            standard.needsUpdate = true;
-          }
-        }
-      }
-    }
-    // The light rig owns the window glass tint.
-    const glass = groups.get('Mat_Window_Glass');
-    if (glass) {
-      for (const material of glass.materials) {
-        const standard = material as THREE.MeshStandardMaterial;
-        if (!standard.isMeshStandardMaterial) continue;
-        standard.color.set(rig.window);
-        standard.emissive?.set(rig.window);
-        standard.emissiveIntensity = finish.light === 'night' || finish.light === 'dusk' ? 0.55 : 0.12;
-        standard.needsUpdate = true;
-      }
-    }
-  }, [finish, groups, rig.window]);
-
-  useEffect(() => () => {
-    for (const texture of tileTextures.current.values()) texture.dispose();
-    tileTextures.current.clear();
-    for (const map of clonedMaps.current) map.dispose();
-    clonedMaps.current.clear();
-    prepared.root.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of materials) {
-        (material as THREE.MeshStandardMaterial).map?.dispose();
-        material?.dispose();
-      }
-    });
-  }, [prepared]);
-
-  return (
-    <>
-      <RigLights rig={rig} />
-      <group position={[-prepared.center.x, -prepared.center.y, -prepared.center.z]}>
-        <primitive object={prepared.root} />
-      </group>
-      {showControls && (
-        <VControls target={[0, 0, 0]} lockTarget minDistance={1.4} maxDistance={26} maxPolarAngle={Math.PI * 0.49} minPolarAngle={0.12} enableDamping dampingFactor={0.09} />
-      )}
-    </>
-  );
+  return <FinishModel scene={gltf.scene} {...props} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -514,15 +301,21 @@ export interface TowerStageProps {
   onSelectFloor: (floor: number) => void;
   /** When set, the stage shows this room's GLB instead of the tower. */
   glbUrl?: string;
-  finish?: FinishState;
-  onModelReady?: (state: 'ready') => void;
+  finish: FinishState;
+  /** Changes on every press of a view button, so the camera returns even to the current view. */
+  viewTick: number;
+  onModelReady?: (info: StudioInfo) => void;
 }
 
-export function TowerStage({ building, floors, floor, progress, reduce, onSelectFloor, glbUrl, finish, onModelReady }: TowerStageProps) {
+export function TowerStage({ building, floors, floor, progress, reduce, onSelectFloor, glbUrl, finish, viewTick, onModelReady }: TowerStageProps) {
   const phone = typeof window !== 'undefined' && (window.matchMedia('(max-width: 767px)').matches || window.matchMedia('(pointer: coarse)').matches);
   return (
     <Canvas
-      dpr={phone ? [1, 1.25] : [1, 1.6]}
+      // The room only draws when something changes, so it can afford sharper grout lines.
+      dpr={glbUrl ? [1, phone ? 1.5 : 2] : [1, phone ? 1.25 : 1.6]}
+      frameloop={glbUrl ? 'demand' : 'always'}
+      // Pointer maths uses offsets inside the canvas, so page scrolling need not re-measure it (or redraw).
+      resize={{ scroll: false }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       camera={{ fov: 40, near: 0.05, far: 220, position: [10.6, 1.8, 12.8] }}
       style={{ width: '100%', height: '100%', display: 'block' }}
@@ -534,7 +327,7 @@ export function TowerStage({ building, floors, floor, progress, reduce, onSelect
     >
       {glbUrl ? (
         <Suspense fallback={null}>
-          <RoomModel key={glbUrl} url={glbUrl} finish={finish} onReady={() => onModelReady?.('ready')} />
+          <RoomModel key={glbUrl} url={glbUrl} state={finish} viewTick={viewTick} reduceMotion={reduce} onReady={onModelReady} />
         </Suspense>
       ) : (
         <TowerWorld building={building} floors={floors} floor={floor} progress={progress} reduce={reduce} onSelectFloor={onSelectFloor} />

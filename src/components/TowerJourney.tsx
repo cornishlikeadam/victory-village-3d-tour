@@ -1,18 +1,23 @@
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Building2, Footprints, Loader2 } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
+import bathRecords from '../data/bathRecords.json';
 import { sceneForRoom } from '../data/tourRegistry';
-import { SUITE_BASE, SUITE_HOME } from '../config';
+import { ASSET_BASE, SUITE_HOME } from '../config';
 import { BUILDING_NAMES, clampProgress, readTowerRoute, suiteRoomUrl, towerHash, type ExploreMode, type JourneyBuilding, type JourneyRoom, type TowerRoute } from '../lib/journey';
-import { initialFinishState, type FinishState } from '../lib/finishStudio';
-import { FinishPanel } from './FinishPanel';
+import {
+  decodeFinishState, encodeFinishState, fitFinishState, hashWithFinish, initialFinishState, splitHash, type FinishState, type ViewId,
+} from '../finish-studio/state';
+import { allowedFinishes } from '../finish-studio/profiles';
+import { FINISH_PROFILES } from '../finish-studio/profileRegistry';
+import { compareState, type StudioInfo } from '../finish-studio/studio';
+import { FinishPanel, type RecordedSize } from '../finish-studio/FinishPanel';
 import { TowerStage } from './TowerStage';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
 const PACKS = renderPacks as Record<string, { dir: string; dollhouseFile: string; glbFile: string; glbPath?: string; v: string }>;
-const FINISH_ROOM = 'sand-1101';
 
 function hasWebGL(): boolean {
   try {
@@ -31,17 +36,30 @@ class StageBoundary extends Component<{ fallback: React.ReactNode; onError?: () 
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const currentFinish = () => decodeFinishState(splitHash(window.location.hash).query);
+/** First bathroom of the room, exactly as the unit record states it. */
+function recordedBath(roomId: string): RecordedSize | undefined {
+  const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
+  if (!record) return undefined;
+  const { widthIn, depthIn, tapedIn } = record;
+  // Most records repeat a size without saying who measured it, so never let one pass for a tape reading.
+  const origin = !tapedIn ? 'how it was measured is not stated' : roomId.endsWith(tapedIn) ? 'taped' : `taped in ${tapedIn}`;
+  return { label: 'the first bath', widthIn, depthIn, source: `unit record, ${origin}` };
+}
 const currentRoute = () => readTowerRoute(window.location.hash, ROOMS) ?? { building: 'sail' as const, floor: 1 };
 
 export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mode: ExploreMode) => void }) {
   const [route, setRoute] = useState<TowerRoute>(currentRoute);
   const [progress, setProgress] = useState(0);
   const [reduce, setReduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [finish, setFinish] = useState<FinishState>(initialFinishState);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
+  const [finish, setFinish] = useState<FinishState>(currentFinish);
+  const [comparing, setComparing] = useState(false);
+  const [viewTick, setViewTick] = useState(0);
+  const [ready, setReady] = useState<{ url: string; info: StudioInfo } | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
   const routeRef = useRef(route);
   const syncing = useRef(false);
   const webglOk = useMemo(hasWebGL, []);
@@ -52,20 +70,39 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
   const selected = rooms.find((r) => r.id === route.roomId);
   const scene = selected ? sceneForRoom(selected.id) : undefined;
   const pack = selected ? PACKS[selected.roomNumber] : undefined;
-  const poster = pack?.dollhouseFile ? `${SUITE_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined;
-  const glbUrl = selected && pack?.glbFile ? `${SUITE_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
+  const poster = pack?.dollhouseFile ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined;
+  const glbUrl = selected && pack?.glbFile ? `${ASSET_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
   const inRoom = Boolean(selected && glbUrl);
-  const finishable = selected?.id === FINISH_ROOM && Boolean(glbUrl);
+  const studio = ready && ready.url === glbUrl ? ready.info : undefined;
+  const shown = useMemo(() => compareState(finish, comparing), [finish, comparing]);
+  const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReduce(mq.matches);
     mq.addEventListener('change', sync);
-    const onHash = () => { const next = readTowerRoute(window.location.hash, ROOMS); if (next) setRoute(next); };
+    const onHash = () => {
+      const next = readTowerRoute(window.location.hash, ROOMS);
+      if (!next) return;
+      setRoute(next);
+      setFinish(currentFinish());
+      setComparing(false);
+    };
     window.addEventListener('hashchange', onHash);
     return () => { mq.removeEventListener('change', sync); window.removeEventListener('hashchange', onHash); };
   }, []);
   useEffect(() => { setPosterFailed(false); }, [route.roomId]);
+
+  // The page header sticks too and wraps to two rows on a phone; the room parks just below it.
+  useLayoutEffect(() => {
+    const header = document.querySelector('header');
+    if (!header) return;
+    const measure = () => section.current?.style.setProperty('--tower-header', `${header.offsetHeight}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(header);
+    return () => watch.disconnect();
+  }, []);
 
   // Deep links, buttons, resizing and Back all position the same native scroller.
   useLayoutEffect(() => {
@@ -84,8 +121,28 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
     return () => ro.disconnect();
   }, [route.building, floors]);
 
+  // Finishes live in the link. Only a visitor's own change writes them, so
+  // moving to another room can never carry the last room's finishes along.
+  const changeFinish = useCallback((next: FinishState) => {
+    setFinish(next);
+    history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${hashWithFinish(towerHash(routeRef.current), next)}`);
+  }, []);
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  const modelReady = useCallback((info: StudioInfo) => {
+    if (glbUrl) setReady({ url: glbUrl, info });
+    // A link can name a surface or lamp this room does not have. Drop it, and say so in the link.
+    const fitted = fitFinishState(finishRef.current, allowedFinishes(info.profile, info.lamps.map((l) => l.id), info.views));
+    if (encodeFinishState(fitted) !== encodeFinishState(finishRef.current)) changeFinish(fitted);
+  }, [changeFinish, glbUrl]);
+  const flyTo = (view: ViewId) => { changeFinish({ ...finish, view }); setViewTick((n) => n + 1); };
+  const resetFinish = () => { setComparing(false); changeFinish(initialFinishState()); };
+
   const choose = (next: TowerRoute, push = true) => {
+    if (next.roomId && next.roomId === routeRef.current.roomId) return;
     setRoute(next);
+    setFinish(initialFinishState());
+    setComparing(false);
     routeRef.current = next;
     if (push) window.location.hash = towerHash(next);
     else history.replaceState(null, '', `${window.location.pathname}${window.location.search}${towerHash(next)}`);
@@ -116,7 +173,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
   );
 
   return (
-    <section className="tower-journey" aria-labelledby="tower-heading" data-testid="tower-journey">
+    <section ref={section} className="tower-journey" aria-labelledby="tower-heading" data-testid="tower-journey">
       <div className="tower-hero">
         <div className="tower-hero-copy">
           <p className="tower-kicker">Victory Village · building explorer</p>
@@ -130,7 +187,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
         </div>
       </div>
 
-      <div className="tower-experience">
+      <div className={`tower-experience${inRoom ? ' is-room' : ''}`}>
         <div className="tower-stage-shell">
           <div
             ref={viewport}
@@ -160,8 +217,9 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
                         reduce={reduce}
                         onSelectFloor={rideTo}
                         glbUrl={inRoom ? glbUrl : undefined}
-                        finish={finishable ? finish : undefined}
-                        onModelReady={() => setReadyUrl(glbUrl ?? null)}
+                        finish={shown}
+                        viewTick={viewTick}
+                        onModelReady={modelReady}
                       />
                     </StageBoundary>
                   : fallback}
@@ -187,7 +245,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
                 ? <button type="button" className="tower-exit" onClick={() => choose({ building: route.building, floor: route.floor })}><ArrowLeft size={14} aria-hidden="true" /> Back to tower</button>
                 : <p className="tower-hint">Scroll to ride <ArrowDown size={12} aria-hidden="true" /> Select a room</p>}
             </div>
-            {inRoom && readyUrl !== glbUrl && failedUrl !== glbUrl && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Opening {selected?.roomNumber}…</div>}
+            {inRoom && webglOk && !studio && failedUrl !== glbUrl && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Opening {selected?.roomNumber}…</div>}
           </div>
 
           {!inRoom && (
@@ -203,7 +261,7 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
           <div className="tower-floor-heading">
             <p className="tower-kicker">{BUILDING_NAMES[route.building]} / Floor {pad(route.floor)}</p>
             <h3>{inRoom && selected ? `Inside ${selected.roomNumber}` : 'Find your room.'}</h3>
-            <p>{inRoom ? (finishable ? 'The real model is open in the stage. Change its finishes below.' : 'The real model is open in the stage. Drag to orbit it.') : 'Select a room to ride into its 3D model or walkthrough.'}</p>
+            <p>{inRoom ? (studio ? 'The room model is open in the stage. Drag to orbit it, or change its finishes below.' : 'The room model opens in the stage.') : 'Select a room to ride into its 3D model or walkthrough.'}</p>
           </div>
           {rooms.some((r) => r.requiresFieldCheck) && <p className="tower-notice">Floor 5 layouts require field confirmation. Models are reference layouts.</p>}
           <div className="tower-rooms" role="group" aria-label="Rooms on this floor">
@@ -228,7 +286,14 @@ export function TowerJourney({ onOpenTour }: { onOpenTour: (sceneId: string, mod
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
 
-              {finishable && <FinishPanel state={finish} onChange={setFinish} onReset={() => setFinish(initialFinishState())} roomLabel={selected.roomNumber} />}
+              {studio && (
+                <FinishPanel
+                  state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
+                  onChange={changeFinish} onReset={resetFinish} onView={flyTo}
+                  comparing={comparing} onCompare={setComparing}
+                  shareUrl={() => window.location.href}
+                />
+              )}
 
               {!glbUrl && (poster && !posterFailed
                 ? <img className="tower-room-poster" src={poster} alt={`${BUILDING_NAMES[route.building]} ${selected.roomNumber} rendered layout`} onError={() => setPosterFailed(true)} />
