@@ -1,0 +1,66 @@
+/* Finish studio panel. Themeable: set any --finish-* variable on a parent.
+   The defaults match the tower explorer's dark stage. */
+.finish-studio {
+  --fs-ink: var(--finish-ink, #f2ece2);
+  --fs-muted: var(--finish-muted, rgba(242, 236, 226, 0.66));
+  --fs-line: var(--finish-line, rgba(242, 236, 226, 0.13));
+  --fs-line-strong: var(--finish-line-strong, rgba(242, 236, 226, 0.24));
+  --fs-accent: var(--finish-accent, #f3b562);
+  --fs-accent-ink: var(--finish-accent-ink, #1f1a13);
+  --fs-serif: var(--finish-serif, 'Newsreader', Georgia, 'Times New Roman', serif);
+  --fs-mono: var(--finish-mono, 'DM Mono', ui-monospace, SFMono-Regular, monospace);
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--fs-line);
+  color: var(--fs-ink);
+}
+.finish-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.finish-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.finish-kicker { font: 400 9px/1.4 var(--fs-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fs-accent); }
+.finish-head h4 { margin-top: 4px; font: 400 24px/1.1 var(--fs-serif); }
+.finish-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.finish-action { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--fs-line-strong); border-radius: 999px; font: 400 9.5px/1 var(--fs-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fs-ink); transition: border-color 160ms, background-color 160ms, color 160ms; }
+.finish-action:hover:not(:disabled) { border-color: var(--fs-accent); }
+.finish-action[aria-pressed='true'] { border-color: var(--fs-accent); background: var(--fs-accent); color: var(--fs-accent-ink); }
+.finish-action:disabled { opacity: 0.4; cursor: not-allowed; }
+.finish-link { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--fs-line-strong); border-radius: 8px; background: transparent; font: 400 11px/1.4 var(--fs-mono); color: var(--fs-ink); }
+
+.finish-group { margin-top: 16px; }
+.finish-label { margin-bottom: 8px; font: 400 9px/1 var(--fs-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fs-muted); }
+.finish-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.finish-choices button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border: 1px solid var(--fs-line); border-radius: 8px; background: rgba(242, 236, 226, 0.02); font: 400 9.5px/1 var(--fs-mono); letter-spacing: 0.04em; color: var(--fs-muted); transition: border-color 160ms, color 160ms, background-color 160ms; }
+.finish-choices button:hover { border-color: var(--fs-line-strong); color: var(--fs-ink); }
+.finish-choices button[aria-pressed='true'], .finish-choices button[aria-checked='true'] { border-color: var(--fs-accent); background: rgba(243, 181, 98, 0.12); color: var(--fs-accent); }
+
+.finish-slots { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.finish-slot { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--fs-line); border-radius: 12px; background: rgba(242, 236, 226, 0.02); transition: opacity 160ms; }
+.finish-slot:disabled { opacity: 0.45; }
+.finish-slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.finish-slot-label { flex: none; font: 400 15px/1.2 var(--fs-serif); }
+.finish-slot-surface { font: 400 9.5px/1.35 var(--fs-mono); letter-spacing: 0.02em; text-align: right; color: var(--fs-muted); }
+.finish-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.finish-swatch { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); background: var(--swatch); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.finish-swatch[aria-pressed='true']::after { content: ''; position: absolute; inset: -4px; border: 1.5px solid var(--fs-accent); border-radius: 50%; }
+/* A cut corner separates "as modelled" from a chosen colour without needing a caption. */
+.finish-swatch.is-modelled { border-radius: 50% 50% 50% 4px; }
+.finish-swatch.is-modelled[aria-pressed='true']::after { border-radius: 50% 50% 50% 6px; }
+.finish-levels, .finish-pattern { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; gap: 3px; margin-top: 10px; padding: 3px; border: 1px solid var(--fs-line); border-radius: 16px; }
+.finish-levels button, .finish-pattern button { min-height: 28px; padding: 0 10px; border-radius: 999px; font: 400 9px/1 var(--fs-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fs-muted); }
+.finish-levels button:hover, .finish-pattern button:hover { color: var(--fs-ink); }
+.finish-levels button[aria-pressed='true'], .finish-pattern button[aria-pressed='true'] { background: var(--fs-ink); color: var(--fs-accent-ink); }
+.finish-tile { margin-top: 14px; }
+.finish-tile .finish-pattern { margin: 0 0 12px; }
+.finish-hint { margin-top: 10px; font: 400 10px/1.55 var(--fs-mono); color: var(--fs-muted); }
+.finish-note { margin-top: 14px; font: 400 10px/1.55 var(--fs-mono); color: var(--fs-muted); }
+.finish-studio button:focus-visible, .finish-studio input:focus-visible { outline: 2px solid var(--fs-accent); outline-offset: 2px; }
+
+/* Fingers need bigger targets than a cursor. */
+@media (pointer: coarse), (max-width: 767px) {
+  .finish-swatch { width: 44px; height: 44px; }
+  .finish-action, .finish-levels button, .finish-pattern button { min-width: 44px; min-height: 44px; }
+  .finish-choices button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finish-studio * { transition: none !important; }
+}

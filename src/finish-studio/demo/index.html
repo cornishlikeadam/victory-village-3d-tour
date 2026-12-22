@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Finish studio demo</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      html { color-scheme: dark; }
+      body { background: #131110; color: #f2ece2; font: 15px/1.5 system-ui, sans-serif; }
+      button, input { font: inherit; color: inherit; }
+      button { background: none; border: 0; cursor: pointer; }
+      .demo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 100dvh; }
+      .demo-stage { position: relative; min-width: 0; }
+      .demo-stage canvas { display: block; }
+      .demo-panel { overflow-y: auto; padding: 20px; border-left: 1px solid #ffffff22; }
+      .demo-panel h1 { font: 400 26px/1.15 Georgia, serif; }
+      .demo-panel > p { margin: 8px 0 14px; color: #f2ece2a8; font-size: 13px; }
+      .demo-file { display: block; margin-bottom: 16px; font-size: 13px; }
+      .demo-file input { display: block; margin-top: 6px; max-width: 100%; }
+      .demo-report { margin: 0 0 16px; padding-left: 18px; font-size: 12px; color: #f2ece2a8; }
+      .demo-error { color: #ffb4a0; }
+      @media (max-width: 767px) {
+        .demo { display: block; height: auto; }
+        .demo-stage { position: sticky; top: 0; height: 44dvh; z-index: 1; background: #131110; }
+        .demo-panel { border-left: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./demo.tsx"></script>
+  </body>
+</html>

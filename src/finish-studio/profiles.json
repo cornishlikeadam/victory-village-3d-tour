@@ -1,0 +1,138 @@
+{
+  "$comment": "Which named GLB materials make up each editable surface. Resolution order per material: signature override, then family, then heuristics. baseColors restores colours that Blender's procedural materials lose on export (they arrive as plain white); each one cites where it came from. Nothing here is a measurement or a claim about the real room.",
+  "version": 1,
+  "slots": [
+    {
+      "id": "walls", "label": "Walls", "surface": "wall",
+      "swatches": [["#ece5d8", "Cream"], ["#f4efe6", "Soft white"], ["#d9c7a9", "Sand"], ["#b7c0ad", "Sage"], ["#c9a58c", "Clay"], ["#aebcc2", "Mist blue"], ["#5c5852", "Charcoal"], ["#b97a5c", "Terracotta"]]
+    },
+    {
+      "id": "tile", "label": "Wall tile", "surface": "tile",
+      "swatches": [["#f2efe8", "White"], ["#e8e0d2", "Ivory"], ["#aeb8a5", "Sage"], ["#bcd2d8", "Pale blue"], ["#d9b8b0", "Blush"], ["#2f5d57", "Deep green"], ["#4c4a47", "Graphite"], ["#d3c1a2", "Straw"]]
+    },
+    {
+      "id": "shower", "label": "Shower surround", "surface": "shower",
+      "swatches": [["#f4f2ec", "White"], ["#e8e0d2", "Ivory"], ["#aeb8a5", "Sage"], ["#bcd2d8", "Pale blue"], ["#d9b8b0", "Blush"], ["#2f5d57", "Deep green"], ["#4c4a47", "Graphite"]]
+    },
+    {
+      "id": "bath-floor", "label": "Bath floor", "surface": "bath-floor",
+      "swatches": [["#b9ae9c", "Taupe stone"], ["#6a6d6e", "Slate"], ["#c9b69a", "Travertine"], ["#4a4a4a", "Graphite"], ["#cfc8bb", "Pale stone"]]
+    },
+    {
+      "id": "wood", "label": "Wood floor", "surface": "wood-floor",
+      "swatches": [["#a98a62", "Natural oak"], ["#6f5138", "Walnut"], ["#c2ab8a", "Bleached oak"], ["#4e3d30", "Espresso"], ["#c08a52", "Honey"], ["#8a8175", "Gray oak"]]
+    },
+    {
+      "id": "counter", "label": "Counters", "surface": "counter",
+      "swatches": [["#d7d4cc", "Light stone"], ["#e6ded0", "Cream stone"], ["#555b57", "Soapstone"], ["#7a5a3c", "Butcher block"], ["#c9c2b4", "Greige"]]
+    },
+    {
+      "id": "joinery", "label": "Doors & joinery", "surface": "joinery",
+      "swatches": [["#eeeae2", "Off-white"], ["#b9b3a8", "Greige"], ["#a9b3a2", "Sage"], ["#4e4a45", "Charcoal"], ["#a9875e", "Oak"]]
+    },
+    { "id": "glass", "label": "Window glass", "surface": "glass", "control": "rig", "swatches": [] }
+  ],
+  "grouts": [["#f4f1ea", "White grout"], ["#cfc8bb", "Warm gray grout"], ["#9a968e", "Mid gray grout"], ["#5d5a55", "Dark gray grout"], ["#2b2a28", "Charcoal grout"]],
+  "families": [
+    {
+      "id": "sand-1101",
+      "label": "Sand, 1101 material family",
+      "all": ["Mat_Shower_Fiberglass", "Mat_GrayOak_LVP"],
+      "slots": {
+        "walls": ["Mat_Wall_Cream", "Mat_Wall_Cap_White"],
+        "tile": ["Mat_White_Subway_Tile"],
+        "shower": ["Mat_Shower_Fiberglass"],
+        "bath-floor": ["Mat_Bath_Stone_LVP"],
+        "wood": ["Mat_GrayOak_LVP"],
+        "counter": ["Mat_SaltPepper_Granite", "Mat_Cultured_Marble"],
+        "joinery": ["Mat_Door_White", "Mat_Furniture_White", "Mat_Furniture_Trim"],
+        "glass": ["Mat_Window_Glass"]
+      },
+      "details": {
+        "tile": "Kitchen backsplash", "shower": "Fiberglass", "bath-floor": "Gray-oak LVP", "wood": "Gray-oak LVP",
+        "counter": "Granite and cultured marble", "joinery": "Doors, vanities, white furniture"
+      }
+    },
+    {
+      "id": "sail",
+      "label": "Sail material family",
+      "showerSlots": ["shower", "tile"],
+      "all": ["Mat_Sail_Quartz"],
+      "slots": {
+        "walls": ["Mat_Wall_Cream", "Mat_Wall_Cap_White"],
+        "tile": ["Mat_Sail_Shower_Tile"],
+        "shower": ["Mat_Shower_Acrylic"],
+        "bath-floor": ["Mat_Sail_Bath_Tile_Pattern"],
+        "wood": ["Mat_Floor_WalnutOak"],
+        "counter": ["Mat_Sail_Quartz", "Mat_Marble_Vanity"],
+        "joinery": ["Mat_Door_White", "Mat_Furn_White", "Mat_Sail_Cabinet_Grey", "Mat_Sail_Cabinet_White"],
+        "glass": ["Mat_Window_Glass"]
+      },
+      "details": {
+        "tile": "Shower wall tile", "shower": "Shower pan and trim", "bath-floor": "Bath floor tile", "wood": "Wood-look floor",
+        "counter": "Kitchenette quartz and vanity tops", "joinery": "Doors, vanities, kitchenette cabinets"
+      }
+    },
+    {
+      "id": "sand-walnut",
+      "label": "Sand, walnut-oak material family",
+      "all": ["Mat_Floor_WalnutOak", "Mat_Shower_Acrylic"],
+      "none": ["Mat_Sail_Quartz"],
+      "slots": {
+        "walls": ["Mat_Wall_Cream", "Mat_Wall_Cap_White"],
+        "shower": ["Mat_Shower_Acrylic"],
+        "bath-floor": ["Mat_Floor_BathTile"],
+        "wood": ["Mat_Floor_WalnutOak"],
+        "counter": ["Mat_Granite", "Mat_Marble_Vanity"],
+        "joinery": ["Mat_Door_White", "Mat_Furn_White", "Mat_Furn_Trim"],
+        "glass": ["Mat_Window_Glass"]
+      },
+      "details": {
+        "shower": "Acrylic", "bath-floor": "Gray-oak LVP", "wood": "Gray-oak LVP",
+        "counter": "Granite and vanity tops", "joinery": "Doors, vanities, white furniture"
+      }
+    }
+  ],
+  "overrides": [
+    {
+      "signature": "98923393",
+      "rooms": ["sand-1314", "sand-1414"],
+      "reason": "The only Mat_Granite mesh in these two models is Bath_Vanity_Top; there is no kitchen counter to recolour.",
+      "details": { "counter": "Vanity top" }
+    }
+  ],
+  "tile": {
+    "$comment": "real = the surface is tile. preview = it is not tile; a pattern only appears if the visitor asks for one, and the panel says so. scale multiplies the nominal preview tile size.",
+    "Mat_White_Subway_Tile": { "mode": "real" },
+    "Mat_Sail_Shower_Tile": { "mode": "real" },
+    "Mat_Sail_Bath_Tile_Pattern": { "mode": "real", "scale": 4, "source": "scripts/sail_furniture.py tile_material: 12 x 24 in running bond, photos 7425-7428" },
+    "Mat_Floor_BathTile": { "mode": "preview", "real": "gray-oak LVP", "scale": 2, "source": "Named tile in the export, but photos and field checks show LVP" },
+    "Mat_Bath_Stone_LVP": { "mode": "preview", "real": "gray-oak LVP", "scale": 2 },
+    "Mat_Shower_Fiberglass": { "mode": "preview", "real": "fiberglass" },
+    "Mat_Shower_Acrylic": { "mode": "preview", "real": "acrylic" }
+  },
+  "baseColors": {
+    "Mat_GrayOak_LVP": { "hex": "#95918a", "source": "render_kit/detail_v2/detail_pass.py: photo-matched pale gray oak (0.30, 0.285, 0.255 linear), used by the approved renders" },
+    "Mat_Bath_Stone_LVP": { "hex": "#95918a", "source": "Same gray oak: render kit replaces this material in Sand baths (1101 photos IMG_5390-5395, field checks of 1102 and 1103)" },
+    "Mat_SaltPepper_Granite": { "hex": "#adaca8", "source": "scripts/build_sand_1101_blender.py make_granite_mat" },
+    "Mat_White_Subway_Tile": { "hex": "#f8f8f7", "source": "scripts/build_sand_1101_blender.py make_subway_tile_mat" },
+    "Mat_Cultured_Marble": { "hex": "#e2e1de", "source": "scripts/build_sand_1101_blender.py make_marble_vein_mat" },
+    "Mat_Floor_WalnutOak": { "hex": "#95918a", "source": "Same gray oak: render kit renames this material to Mat_GrayOak_LVP before rendering" },
+    "Mat_Floor_BathTile": { "hex": "#95918a", "source": "Same gray oak: render kit replaces this material in Sand baths (1101 photos IMG_5390-5395, field checks of 1102 and 1103)" },
+    "Mat_Granite": { "hex": "#b8b8ba", "source": "scripts/build_sand_1211_blender.py make_granite_mat" },
+    "Mat_Marble_Vanity": { "hex": "#e7e6e3", "source": "scripts/build_sand_1211_blender.py make_marble_mat" },
+    "Mat_Sail_Bath_Tile_Pattern": { "hex": "#d1cec8", "source": "scripts/sail_furniture.py tile_material" }
+  },
+  "heuristics": [
+    { "slot": null, "match": "mattress|\\bbed\\b|chair|sofa|couch|stool|fabric|cushion|pillow|curtain|shelf|\\bslat|metal|steel|stainless|chrome|nickel|brass|mirror|appliance|stove|oven|fridge|microwave|porcelain|toilet|basin|sink|faucet|backdrop|ground plane|window frame|teak|furniture walnut|sail walnut|\\brug\\b|plant|\\blamp\\b|light fixture|\\bbulb\\b" },
+    { "slot": "glass", "match": "window|\\bglass|glazing" },
+    { "slot": "bath-floor", "match": "(bath|wet ?room|shower).*(floor|stone|lvp|tile pattern)|floor.*(bath|tile)", "tile": "(tile)" },
+    { "slot": "tile", "match": "backsplash|subway|mosaic|tile" },
+    { "slot": "shower", "match": "shower|fiberglass|acrylic|surround|\\btub\\b" },
+    { "slot": "wood", "match": "floor|lvp|vinyl|plank|laminate|parquet|hardwood" },
+    { "slot": "counter", "match": "granite|quartz|marble|counter|worktop|soapstone|terrazzo" },
+    { "slot": "joinery", "match": "door|cabinet|joinery|millwork|trim|furn|vanity|baseboard" },
+    { "slot": "walls", "match": "wall|paint|plaster|drywall" }
+  ],
+  "critical": "wall|floor|lvp|plank|tile|granite|quartz|marble|counter|shower|splash|subway|fiberglass|acrylic"
+}
