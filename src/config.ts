@@ -19,6 +19,15 @@ export const SUITE_BASE: string =
   'https://victory-village-suite.vercel.app';
 
 /**
+ * Static hosting (GitHub Pages) has no Victory Village API behind it, and the
+ * Suite deployment is disabled (HTTP 402). On those origins the app keeps
+ * progress on the device instead of firing requests that can only fail.
+ */
+export const LOCAL_ONLY: boolean =
+  import.meta.env.VITE_LOCAL_ONLY === '1' ||
+  (typeof window !== 'undefined' && /\.github\.io$/.test(window.location.hostname));
+
+/**
  * Where /renders, /films and relative splat paths are served from.
  * Set VITE_ASSET_BASE to a bucket or CDN holding the same paths to move
  * the files without touching anything else (docs/HOSTING.md).

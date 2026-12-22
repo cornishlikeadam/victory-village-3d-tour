@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Check, ExternalLink, KeyRound, Maximize2, Search, X } from 'lucide-react';
-import { STATE_API, SUITE_HOME, TOUR_API, TOUR_READ_API } from './config';
+import { LOCAL_ONLY, STATE_API, SUITE_HOME, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
 import renderPacks from './data/renderPacks.json';
@@ -103,6 +103,22 @@ export function App() {
   }, [hasKey]);
 
   const [query, setQuery] = useState('');
+  // Simple checker: one room at a time for a walking review. Sticky per device.
+  const [simpleCheck, setSimpleCheck] = useState(() => {
+    try {
+      return localStorage.getItem('vv3d-checker-simple') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setSimple = (on: boolean) => {
+    setSimpleCheck(on);
+    try {
+      localStorage.setItem('vv3d-checker-simple', on ? '1' : '0');
+    } catch {
+      /* storage blocked: kept for this visit */
+    }
+  };
   // Deep link: #/tour/<sceneId> opens the full-screen tour over the checklist.
   const readTourHash = () => {
     const m = /^#\/tour\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/.exec(window.location.hash);
@@ -214,6 +230,10 @@ export function App() {
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (LOCAL_ONLY) {
+      setBridge('offline');
+      return;
+    }
     let dead = false;
     (async () => {
       try {
@@ -302,6 +322,11 @@ export function App() {
     async (update: TourUpdate) => {
       setProgress((s) => mergeTourUpdate(s, update));
       const keepLocal = () => writeLocalProgress(mergeTourUpdate(readLocalProgress(), update));
+      if (LOCAL_ONLY) {
+        keepLocal();
+        setSaveMsg('Saved on this device.');
+        return;
+      }
       const key = ensureKey();
       if (key.length < 24) {
         keepLocal();
@@ -355,12 +380,28 @@ export function App() {
     setSelectedId(null);
   }, [building, effLevel]);
 
+  // The simple checker always keeps one room open: the first unfinished one,
+  // else the first on the floor.
+  useEffect(() => {
+    if (view !== 'checklist' || !simpleCheck) return;
+    if (selectedId && items.some((i) => i.id === selectedId)) return;
+    const firstTodo = items.find((i) => !(itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip));
+    setSelectedId((firstTodo ?? items[0])?.id ?? null);
+  }, [view, simpleCheck, selectedId, items, floor.level, progress, modelDone]);
+
   const q = query.trim().toLowerCase();
   const visibleItems = q ? items.filter((i) => itemTitle(i).toLowerCase().includes(q) || (i.planType ?? '').toLowerCase().includes(q)) : items;
   const stepRoom = (dir: -1 | 1) => {
     if (!visibleItems.length) return;
     const index = selectedId ? visibleItems.findIndex((item) => item.id === selectedId) : -1;
     select(visibleItems[(index + dir + visibleItems.length) % visibleItems.length].id, true);
+  };
+  /** Jump to the next room on this floor that still needs a tick. */
+  const nextUnchecked = () => {
+    const start = selected ? items.findIndex((i) => i.id === selected.id) : -1;
+    const ordered = [...items.slice(start + 1), ...items.slice(0, start + 1)];
+    const next = ordered.find((i) => !(itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip));
+    if (next) select(next.id, true);
   };
   const groups = KIND_ORDER.map((kind) => ({ kind, list: visibleItems.filter((i) => i.kind === kind) })).filter((g) => g.list.length > 0);
   const floorChecks = checksFor('floor', floor.level);
@@ -486,7 +527,162 @@ export function App() {
           </Suspense>
         )}
 
-        {(view === 'checklist' || view === 'walk') && (
+        {view === 'checklist' && simpleCheck && (() => {
+          const floorDone = items.filter((i) => itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip).length;
+          const totals = buildingTotals(building);
+          const position = selected ? items.findIndex((i) => i.id === selected.id) + 1 : 0;
+          return (
+            <section aria-labelledby="simple-checker-title" className="mx-auto w-full max-w-[760px] space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="simple-checker-title" className="text-[1.05rem] font-semibold">Simple checker</h2>
+                <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">Sail to finish today · Surf next</span>
+                <button type="button" onClick={() => setSimple(false)} className="ml-auto min-h-11 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-4 text-[0.8125rem]">
+                  Full view
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Building and floor">
+                {BUILDINGS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-pressed={building === b.id}
+                    onClick={() => { setBuilding(b.id); setLevel(1); }}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium ${
+                      building === b.id
+                        ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
+                        : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                    }`}
+                  >
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                    {b.label}
+                  </button>
+                ))}
+                <span className="mx-1 h-6 w-px bg-[rgb(var(--c-ededed)/0.12)]" aria-hidden="true" />
+                {buildingFloors.map((f) => (
+                  <button
+                    key={f.level}
+                    type="button"
+                    aria-pressed={effLevel === f.level}
+                    onClick={() => setLevel(f.level)}
+                    className={`min-h-11 min-w-11 rounded-full border px-3 text-[0.875rem] font-medium ${
+                      effLevel === f.level
+                        ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
+                        : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
+                    }`}
+                  >
+                    F{f.level}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-mono text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
+                    {building === 'sail' ? 'Sail' : 'Surf'} · Floor {floor.level} · {floorDone}/{items.length} this floor
+                  </p>
+                  <p className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">{totals.done}/{totals.total} whole building</p>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={`${building === 'sail' ? 'Sail' : 'Surf'} floor ${floor.level} checked`}
+                  aria-valuemin={0}
+                  aria-valuemax={items.length}
+                  aria-valuenow={floorDone}
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-[rgb(var(--c-ededed)/0.08)]"
+                >
+                  <div className="h-full rounded-full bg-[rgb(var(--c-f59e0b))] transition-[width] duration-300" style={{ width: `${items.length ? (floorDone / items.length) * 100 : 0}%` }} />
+                </div>
+
+                {selected ? (
+                  <div className="mt-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-[1.35rem] font-semibold leading-tight">{itemTitle(selected)}</h3>
+                        <p className="mt-0.5 text-[0.8125rem] text-[rgb(var(--c-85858b))]">
+                          {KIND_LABEL[selected.kind]}
+                          {selected.planType ? ` · ${describePlanType(selected.planType)}` : ''}
+                          {position ? ` · ${position} of ${items.length}` : ''}
+                        </p>
+                      </div>
+                      {selected.kind === 'unit' && (
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] ${modelDone(selected) ? 'border-[rgb(var(--c-4cc38a)/0.5)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border text-[rgb(var(--c-85858b))]'}`}>
+                          {modelDone(selected) ? '3D READY' : 'NO MODEL'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-3 space-y-1.5">
+                      {checksFor(selected.kind, floor.level).map((c) => {
+                        const on = progress.items[selected.id]?.checks[c.key] === true;
+                        return (
+                          <label key={c.key} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-[0.9375rem] ${on ? 'border-[rgb(var(--c-4cc38a)/0.45)] bg-[rgb(var(--c-4cc38a)/0.1)]' : 'hairline-border bg-[rgb(var(--c-232325))]'}`}>
+                            <input
+                              type="checkbox"
+                              className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                              checked={on}
+                              onChange={(e) => void save({ itemId: selected.id, checks: { [c.key]: e.target.checked } })}
+                            />
+                            {c.label}
+                          </label>
+                        );
+                      })}
+                      {canSkip(selected.id) && (
+                        <label className="flex min-h-12 items-center gap-3 rounded-[10px] border hairline-border px-3 text-[0.9375rem] text-[rgb(var(--c-a1a1a6))]">
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                            checked={progress.items[selected.id]?.skip === true}
+                            onChange={(e) => void save({ itemId: selected.id, skip: e.target.checked })}
+                          />
+                          {SKIP_LABEL}
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                      <button type="button" onClick={() => stepRoom(-1)} className="min-h-12 rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">↑ Previous</button>
+                      <button type="button" onClick={() => stepRoom(1)} className="min-h-12 rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">Next room ↓</button>
+                      <button type="button" onClick={nextUnchecked} className="col-span-2 min-h-12 rounded-[10px] border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.875rem] font-medium sm:col-span-1">Next unchecked</button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Tap a room below to start.</p>
+                )}
+                {saveMsg && (
+                  <p role="status" className="mt-3 text-[0.8125rem] text-[rgb(var(--c-e9b44c))]">{saveMsg}</p>
+                )}
+              </div>
+
+              <ul className="flex flex-wrap gap-1.5" aria-label="Rooms on this floor">
+                {items.map((i) => {
+                  const done = itemComplete(i, floor.level, progress.items[i.id], modelDone(i)) || progress.items[i.id]?.skip;
+                  const isSel = selected?.id === i.id;
+                  return (
+                    <li key={i.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isSel}
+                        onClick={() => select(i.id)}
+                        className={`min-h-9 rounded-full border px-2.5 font-mono text-[0.6875rem] ${
+                          isSel
+                            ? 'border-[rgb(var(--c-f59e0b)/0.7)] bg-[rgb(var(--c-f59e0b)/0.16)]'
+                            : done
+                              ? 'border-[rgb(var(--c-4cc38a)/0.4)] text-[rgb(var(--c-6ee7b7))]'
+                              : 'hairline-border text-[rgb(var(--c-a1a1a6))]'
+                        }`}
+                      >
+                        {i.kind === 'unit' ? i.id : (i.number ?? i.id)}{done ? ' ✓' : ''}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })()}
+
+        {(view === 'walk' || (view === 'checklist' && !simpleCheck)) && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)] lg:items-start">
           <div className="min-w-0 space-y-5">
             <section aria-labelledby="picker-title" className="space-y-4">
