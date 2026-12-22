@@ -23,6 +23,23 @@ walkthroughs.
   and a "Load photoreal (X MB)" tap gate on phones, splats over 30 MB, and
   Save-Data connections.
 
+## Live on a phone (GitHub Pages)
+
+The working public build is
+[cornishlikeadam.github.io/victory-village-3d-tour](https://cornishlikeadam.github.io/victory-village-3d-tour/)
+served from the `gh-pages` branch. The Vercel deployments answer HTTP 402
+while that hosting account is disabled, so Pages is the path to use.
+
+```sh
+# rebuild the phone site (base /victory-village-3d-tour/, assets from the same origin)
+GITHUB_PAGES=true VITE_SUITE_URL=https://cornishlikeadam.github.io/victory-village-3d-tour npm run build
+# then copy dist/ over a gh-pages checkout and push it; keep renders/ and asset-manifest.json
+```
+
+Room posters and GLBs on `gh-pages` come from the canonical Suite with
+`node scripts/collect-assets.mjs <suite-root> <out-folder>`. Without the Suite
+API, progress on the published site is kept in the device's localStorage.
+
 ## Tower explorer and room journeys
 
 The default view is a cinematic tower explorer for Sand, Sail and Surf, built on
