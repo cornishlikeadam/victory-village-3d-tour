@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeTasks, tasksForRoom, roomMarkers, upsertTask, removeTask, setTaskStatus, taskTotals, newTaskId, roomKey,
+  normalizeTasks, tasksForRoom, roomMarkers, upsertTask, removeTask, setTaskStatus, taskTotals, newTaskId, roomKey, dispatchSummary, estimateCompletion,
 } from '../src/lib/maintenance.ts';
 
 const task = (over = {}) => ({
@@ -74,4 +74,32 @@ test('totals separate open, in progress, done, high and rooms', () => {
 test('task ids are stable for a given clock and random value', () => {
   assert.equal(newTaskId(1000, 0.5), newTaskId(1000, 0.5));
   assert.notEqual(newTaskId(1000, 0.5), newTaskId(1001, 0.5));
+});
+
+test('dispatch groups open work by trade and leaves done tasks out', () => {
+  const list = [
+    task({ id: 'a', category: 'Plumbing', priority: 'high', roomId: '2106' }),
+    task({ id: 'b', category: 'Plumbing', priority: 'low', roomId: '2107' }),
+    task({ id: 'c', category: 'HVAC', priority: 'medium', roomId: '2112' }),
+    task({ id: 'd', category: 'Electrical', status: 'done' }),
+  ];
+  const dispatch = dispatchSummary(list, 'Victory Village · Sail');
+  assert.deepEqual(dispatch.groups.map((g) => [g.trade, g.tasks.length]), [['Water', 2], ['AC & heat', 1]]);
+  assert.match(dispatch.subject, /3 open/);
+  assert.match(dispatch.body, /WATER \(2\)/);
+  assert.match(dispatch.body, /2106 · HIGH/);
+  assert.doesNotMatch(dispatch.body, /Electrical/);
+});
+
+test('the estimate grows as adherence drops and a long-lead part adds a month', () => {
+  const list = Array.from({ length: 12 }, (_, i) => task({ id: `t${i}`, priority: 'high' }));
+  const full = estimateCompletion(list, 1);
+  const none = estimateCompletion(list, 0);
+  assert.ok(none.days > full.days);
+  assert.ok(full.days < 7);
+  const glass = estimateCompletion([task({ longLead: true })], 1);
+  assert.ok(glass.days >= 30);
+  assert.equal(glass.label, '1 month');
+  assert.equal(estimateCompletion([], 1).label, 'clear');
+  assert.equal(estimateCompletion([task()], 1).label, '2 hours');
 });

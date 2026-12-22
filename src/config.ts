@@ -52,4 +52,11 @@ const READ_BASE = import.meta.env.DEV ? '' : SUITE_BASE;
 export const TOUR_READ_API = `${READ_BASE}/api/tour3d`;
 export const STATE_API = `${READ_BASE}/api/state`;
 export const TOUR_API = `${SUITE_BASE}/api/tour3d`;
-export const SUITE_HOME = `${SUITE_BASE}/`;
+/**
+ * The full directory site. Usually the Suite, but it is not the asset host:
+ * on GitHub Pages the room files are local while the directory stays the
+ * Suite deployment, so this is kept separate from SUITE_BASE.
+ */
+export const DIRECTORY_URL: string =
+  (import.meta.env.VITE_DIRECTORY_URL as string | undefined)?.replace(/\/$/, '') ?? SUITE_BASE;
+export const SUITE_HOME = `${DIRECTORY_URL}/`;

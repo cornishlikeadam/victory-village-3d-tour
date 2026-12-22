@@ -596,7 +596,7 @@ export function App() {
               </div>
               <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">~{floor.widthFt} × {floor.depthFt} ft</span>
             </div>
-            <MaintenanceBoard floor={floor} selected={selected} onSelect={(id) => select(id, true)} progress={progress.items} modelDone={modelDone} />
+            <MaintenanceBoard floor={floor} selected={selected} onSelect={(id) => select(id, true)} progress={progress.items} modelDone={modelDone} onGoToRoom={openMaintenance} />
           </div>
         )}
 

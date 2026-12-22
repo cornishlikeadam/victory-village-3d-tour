@@ -1,15 +1,16 @@
 // The maintenance board: the architect floor map plus one room's task log.
 // Tasks save to this device (localStorage); nothing here needs a backend.
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, MapPin, Plus, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, Bell, Mail, MapPin, Play, Plus, Trash2, Wrench } from 'lucide-react';
 import type { TourFloor, TourItem } from '../data/tour3dPlan';
 import type { TourItemProgress } from '../lib/tour3d';
 import {
   MAINTENANCE_CATEGORIES, MAINTENANCE_PRIORITIES, MAINTENANCE_STATUSES, PRIORITY_LABEL, STATUS_LABEL,
-  newTaskId, readTasks, removeTask, roomMarkers, setTaskStatus, taskTotals, tasksForRoom, upsertTask, writeTasks,
+  dispatchSummary, newTaskId, readReminder, readTasks, removeTask, roomMarkers, setTaskStatus, taskTotals, tasksForRoom, upsertTask, writeReminder, writeTasks,
   type MaintenanceCategory, type MaintenancePriority, type MaintenanceTask, type RoomMarker,
 } from '../lib/maintenance';
 import { FloorMap, itemTitle } from './FloorMap';
+import { MaintenanceDemo } from './MaintenanceDemo';
 import './maintenance.css';
 
 type Filter = 'all' | 'open' | 'high' | 'done';
@@ -26,25 +27,29 @@ const PRIORITY_CLASS: Record<MaintenancePriority, string> = {
   low: 'bg-sky-500/20 text-sky-300',
 };
 
-export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDone }: {
+export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDone, onGoToRoom }: {
   floor: TourFloor;
   selected: TourItem | null;
   onSelect: (id: string) => void;
   progress: Record<string, TourItemProgress>;
   modelDone: (item: TourItem) => boolean;
+  onGoToRoom?: (roomId: string) => void;
 }) {
   const [tasks, setTasks] = useState<MaintenanceTask[]>(readTasks);
   const [filter, setFilter] = useState<Filter>('all');
   const [category, setCategory] = useState<MaintenanceCategory>('Plumbing');
   const [priority, setPriority] = useState<MaintenancePriority>('medium');
   const [note, setNote] = useState('');
+  const [longLead, setLongLead] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [reminder, setReminder] = useState<string | null>(readReminder);
+  const [sent, setSent] = useState('');
 
   useEffect(() => { writeTasks(tasks); }, [tasks]);
   // A note typed for one room must not follow you to the next.
   useEffect(() => { setNote(''); }, [selected?.id]);
 
   const items = useMemo(() => [...floor.units, ...floor.spaces, ...floor.vertical], [floor]);
-  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const floorMarkers = useMemo(() => {
     const prefix = `${floor.building}-${floor.level}-`;
@@ -59,19 +64,51 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
   const roomTasks = selected ? tasksForRoom(tasks, floor.building, floor.level, selected.id) : [];
   const shownTasks = roomTasks.filter((t) =>
     filter === 'all' ? true : filter === 'open' ? t.status !== 'done' : filter === 'high' ? t.status !== 'done' && t.priority === 'high' : t.status === 'done');
-  const floorOpen = tasks
-    .filter((t) => t.building === floor.building && t.floor === floor.level && t.status !== 'done')
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   const addTask = () => {
     if (!selected) return;
+    logTask({ roomId: selected.id, category, priority, note, longLead });
+    setNote('');
+    setLongLead(false);
+  };
+
+  const logTask = (input: { roomId: string; category: MaintenanceCategory; priority: MaintenancePriority; note: string; longLead?: boolean }) => {
     const now = new Date().toISOString();
     setTasks((list) => upsertTask(list, {
-      id: newTaskId(), roomId: selected.id, building: floor.building, floor: floor.level,
-      category, priority, status: 'open', note: note.trim().slice(0, 600), createdAt: now, updatedAt: now,
+      id: newTaskId(), building: floor.building, floor: floor.level, status: 'open',
+      createdAt: now, updatedAt: now, ...input, note: input.note.trim().slice(0, 600),
     }));
-    setNote('');
   };
+
+  const dispatch = useMemo(
+    () => dispatchSummary(tasks.filter((t) => t.building === floor.building), `Victory Village · ${floor.building === 'sail' ? 'Sail' : 'Surf'}`),
+    [tasks, floor.building],
+  );
+  const openEmail = () => {
+    window.location.href = `mailto:?subject=${encodeURIComponent(dispatch.subject)}&body=${encodeURIComponent(dispatch.body)}`;
+  };
+  const copyDispatch = async () => {
+    try {
+      await navigator.clipboard.writeText(`${dispatch.subject}\n\n${dispatch.body}`);
+      setSent('Dispatch copied.');
+    } catch {
+      setSent('Copy blocked by the browser.');
+    }
+  };
+
+  if (demo) {
+    return <MaintenanceDemo
+      floor={floor}
+      selectedRoomId={selected?.id ?? null}
+      onSelectRoom={onSelect}
+      progress={progress}
+      modelDone={modelDone}
+      onAddTask={logTask}
+      onClose={() => setDemo(false)}
+      reminder={reminder}
+      onReminder={(time) => { setReminder(time); writeReminder(time); }}
+    />;
+  }
 
   return (
     <div className="space-y-4">
@@ -87,6 +124,25 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setDemo(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.8125rem] font-medium">
+          <Play size={13} aria-hidden="true" /> Run demo
+        </button>
+        <button type="button" onClick={openEmail} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-4 text-[0.8125rem]">
+          <Mail size={13} aria-hidden="true" /> Email maintenance
+        </button>
+        <button type="button" onClick={() => void copyDispatch()} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border hairline-border-strong px-4 text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">
+          Copy dispatch
+        </button>
+        {reminder && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border hairline-border px-3 py-1.5 font-mono text-[0.6875rem] text-[rgb(var(--c-a1a1a6))]">
+            <Bell size={11} aria-hidden="true" /> Morning reminder {reminder}
+            <button type="button" aria-label="Clear morning reminder" onClick={() => { setReminder(null); writeReminder(null); }} className="text-[rgb(var(--c-85858b))] hover:text-[rgb(var(--c-ededed))]">×</button>
+          </span>
+        )}
+        {sent && <span role="status" className="font-mono text-[0.6875rem] text-[rgb(var(--c-e9b44c))]">{sent}</span>}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] lg:items-start">
@@ -141,9 +197,15 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                   aria-label="Maintenance note"
                   className="w-full rounded-[8px] border hairline-border-strong bg-[rgb(var(--c-19191b))] p-2 text-[0.875rem] text-[rgb(var(--c-ededed))] placeholder:text-[rgb(var(--c-85858b))]"
                 />
-                <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.8125rem] font-medium">
-                  <Plus size={14} aria-hidden="true" /> Log task
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
+                    <input type="checkbox" checked={longLead} onChange={(e) => setLongLead(e.target.checked)} className="h-4 w-4 accent-[#f59e0b]" />
+                    Part or vendor needed
+                  </label>
+                  <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.8125rem] font-medium">
+                    <Plus size={14} aria-hidden="true" /> Log task
+                  </button>
+                </div>
               </form>
 
               <ul className="mt-3 space-y-2">
@@ -185,23 +247,29 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                 Tap any rectangle to log a maintenance note, set its priority and track it to done.
               </p>
               <h4 className="mt-4 flex items-center gap-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-a1a1a6))]">
-                <Wrench size={14} aria-hidden="true" /> Open on this floor
+                <Wrench size={14} aria-hidden="true" /> Trade pad · {floor.building === 'sail' ? 'Sail' : 'Surf'}
               </h4>
-              {floorOpen.length ? (
-                <ul className="mt-2 space-y-1.5">
-                  {floorOpen.slice(0, 12).map((t) => (
-                    <li key={t.id}>
-                      <button type="button" onClick={() => onSelect(t.roomId)}
-                        className="flex w-full items-center gap-2 rounded-[8px] border hairline-border px-2.5 py-2 text-left text-[0.8125rem] hover:bg-[rgb(var(--c-232325))]">
-                        <span className={`h-2 w-2 shrink-0 rounded-full ${t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-sky-500'}`} aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{t.note || `${t.category} task`}</span>
-                        <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-85858b))]">{byId.get(t.roomId)?.id ?? t.roomId}</span>
-                      </button>
-                    </li>
+              {dispatch.groups.length ? (
+                <div className="mt-2 space-y-2">
+                  {dispatch.groups.map((group) => (
+                    <div key={group.trade} className="rounded-[8px] border hairline-border p-2">
+                      <p className="flex items-baseline justify-between text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[rgb(var(--c-f59e0b))]">
+                        {group.trade}<span className="font-mono text-[0.625rem] text-[rgb(var(--c-85858b))]">{group.tasks.length}</span>
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {group.tasks.map((t) => (
+                          <button key={t.id} type="button" onClick={() => onGoToRoom?.(t.roomId)}
+                            className="inline-flex items-center gap-1 rounded-full border hairline-border px-2 py-0.5 font-mono text-[0.625rem] text-[rgb(var(--c-a1a1a6))] hover:border-[rgb(var(--c-f59e0b)/0.6)]">
+                            <span className={`h-1.5 w-1.5 rounded-full ${t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-sky-500'}`} aria-hidden="true" />
+                            {t.roomId}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
-                </ul>
+                </div>
               ) : (
-                <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-[rgb(var(--c-85858b))]"><AlertTriangle size={13} aria-hidden="true" /> No open maintenance on this floor.</p>
+                <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-[rgb(var(--c-85858b))]"><AlertTriangle size={13} aria-hidden="true" /> No open maintenance in this building.</p>
               )}
               <p className="mt-4 border-t hairline-border pt-3 font-mono text-[0.6875rem] leading-relaxed text-[rgb(var(--c-85858b))]">
                 Saved on this device. Export from the checker to move answers to another device.

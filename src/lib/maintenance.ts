@@ -16,6 +16,8 @@ export interface MaintenanceTask {
   priority: MaintenancePriority;
   status: MaintenanceStatus;
   note: string;
+  /** Waiting on a part or vendor: the estimate adds a month. */
+  longLead?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +63,7 @@ export function normalizeTasks(value: unknown): MaintenanceTask[] {
       priority: isOneOf(MAINTENANCE_PRIORITIES, t.priority) ? t.priority : 'medium',
       status: isOneOf(MAINTENANCE_STATUSES, t.status) ? t.status : 'open',
       note: typeof t.note === 'string' ? t.note.slice(0, 600) : '',
+      ...(t.longLead === true ? { longLead: true } : {}),
       createdAt: typeof t.createdAt === 'string' ? t.createdAt : '',
       updatedAt: typeof t.updatedAt === 'string' ? t.updatedAt : '',
     });
@@ -122,6 +125,71 @@ export function taskTotals(tasks: MaintenanceTask[]) {
   };
 }
 
+/** Which trade a category goes to (water is not AC). */
+export const TRADE_BY_CATEGORY: Record<MaintenanceCategory, string> = {
+  Plumbing: 'Water',
+  Electrical: 'Electrical',
+  HVAC: 'AC & heat',
+  'Paint & walls': 'Paint & walls',
+  Furniture: 'Furniture',
+  Cleaning: 'Housekeeping',
+  Appliance: 'Appliances',
+  Other: 'General',
+};
+
+/** One email-ready dispatch, grouped by trade, for the open work. */
+export function dispatchSummary(tasks: MaintenanceTask[], siteLabel = 'Victory Village'): { subject: string; body: string; groups: Array<{ trade: string; tasks: MaintenanceTask[] }> } {
+  const open = tasks.filter((t) => t.status !== 'done');
+  const byTrade = new Map<string, MaintenanceTask[]>();
+  for (const t of open) {
+    const trade = TRADE_BY_CATEGORY[t.category];
+    const list = byTrade.get(trade);
+    if (list) list.push(t);
+    else byTrade.set(trade, [t]);
+  }
+  const groups = [...byTrade.entries()]
+    .map(([trade, list]) => ({ trade, tasks: [...list].sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority] || a.roomId.localeCompare(b.roomId)) }))
+    .sort((a, b) => b.tasks.length - a.tasks.length || a.trade.localeCompare(b.trade));
+  const urgent = open.filter((t) => t.priority === 'high').length;
+  const subject = `${siteLabel} maintenance · ${open.length} open${urgent ? ` · ${urgent} high priority` : ''}`;
+  const lines = [`${siteLabel} maintenance dispatch`, `${open.length} open tasks${urgent ? `, ${urgent} high priority` : ''}`, ''];
+  for (const group of groups) {
+    lines.push(`${group.trade.toUpperCase()} (${group.tasks.length})`);
+    for (const t of group.tasks) {
+      lines.push(`- ${t.building.toUpperCase()} ${t.roomId} · ${t.priority.toUpperCase()} · ${t.note || `${t.category} task`}${t.longLead ? ' [waiting on part/vendor]' : ''}`);
+    }
+    lines.push('');
+  }
+  if (!groups.length) lines.push('Nothing open. ');
+  return { subject, body: lines.join('\n'), groups };
+}
+
+const TASK_HOURS: Record<MaintenancePriority, number> = { high: 5, medium: 2.5, low: 1 };
+/** Task-hours one coordinator and crew can clear in a working day. */
+const CREW_HOURS_PER_DAY = 12;
+/** A part or vendor item is not done inside a month, no matter the plan. */
+const LONG_LEAD_DAYS = 30;
+
+/**
+ * Rough time to clear the open work. `adherence` is 0..1: 1 = follow the plan.
+ * This is a demo estimate, not a promise about any real job.
+ */
+export function estimateCompletion(tasks: MaintenanceTask[], adherence: number): { days: number; label: string; longLead: boolean } {
+  const open = tasks.filter((t) => t.status !== 'done');
+  const effort = open.reduce((sum, t) => sum + TASK_HOURS[t.priority], 0);
+  const a = Math.max(0, Math.min(1, Number.isFinite(adherence) ? adherence : 1));
+  const longLead = open.some((t) => t.longLead === true);
+  let days = effort / CREW_HOURS_PER_DAY / (0.4 + 0.6 * a);
+  if (longLead) days = Math.max(days, LONG_LEAD_DAYS);
+  days = Math.max(open.length ? 0.25 : 0, days);
+  const label = !open.length ? 'clear'
+    : days < 1 ? `${Math.max(1, Math.round(days * 8))} hours`
+      : days < 7 ? `${Math.round(days * 10) / 10} ${Math.round(days * 10) / 10 === 1 ? 'day' : 'days'}`
+        : days < 28 ? (() => { const weeks = Math.max(1, Math.round(days / 7)); return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`; })()
+          : (() => { const months = Math.max(1, Math.round(days / 30)); return `${months} ${months === 1 ? 'month' : 'months'}`; })();
+  return { days, label, longLead };
+}
+
 /** A stable id without needing crypto.randomUUID on older phones. */
 export function newTaskId(now = Date.now(), random = Math.random()): string {
   return `m-${now.toString(36)}-${Math.floor(random * 1e6).toString(36)}`;
@@ -140,5 +208,26 @@ export function writeTasks(tasks: MaintenanceTask[]): void {
     localStorage.setItem(MAINTENANCE_STORAGE, JSON.stringify(tasks));
   } catch {
     /* storage blocked: kept for this visit only */
+  }
+}
+
+export const REMINDER_STORAGE = 'vv3d-maintenance-reminder';
+
+/** A morning reminder is a saved time, not a push: it shows when the app opens. */
+export function readReminder(): string | null {
+  try {
+    const value = localStorage.getItem(REMINDER_STORAGE);
+    return value && /^\d{2}:\d{2}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeReminder(time: string | null): void {
+  try {
+    if (time) localStorage.setItem(REMINDER_STORAGE, time);
+    else localStorage.removeItem(REMINDER_STORAGE);
+  } catch {
+    /* storage blocked */
   }
 }
