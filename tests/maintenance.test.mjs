@@ -103,3 +103,9 @@ test('the estimate grows as adherence drops and a long-lead part adds a month', 
   assert.equal(estimateCompletion([], 1).label, 'clear');
   assert.equal(estimateCompletion([task()], 1).label, '2 hours');
 });
+
+test('a bigger crew shortens the estimate', () => {
+  const list = Array.from({ length: 8 }, (_, i) => task({ id: `c${i}`, priority: 'high' }));
+  assert.ok(estimateCompletion(list, 1, 2).days < estimateCompletion(list, 1, 1).days);
+  assert.ok(estimateCompletion(list, 1, 0.5).days > estimateCompletion(list, 1, 1).days);
+});

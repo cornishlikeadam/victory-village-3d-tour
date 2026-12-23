@@ -172,14 +172,16 @@ const LONG_LEAD_DAYS = 30;
 
 /**
  * Rough time to clear the open work. `adherence` is 0..1: 1 = follow the plan.
- * This is a demo estimate, not a promise about any real job.
+ * `crew` scales the crew (1 = the baseline team). This is a demo estimate,
+ * not a promise about any real job.
  */
-export function estimateCompletion(tasks: MaintenanceTask[], adherence: number): { days: number; label: string; longLead: boolean } {
+export function estimateCompletion(tasks: MaintenanceTask[], adherence: number, crew = 1): { days: number; label: string; longLead: boolean } {
   const open = tasks.filter((t) => t.status !== 'done');
   const effort = open.reduce((sum, t) => sum + TASK_HOURS[t.priority], 0);
   const a = Math.max(0, Math.min(1, Number.isFinite(adherence) ? adherence : 1));
+  const crewFactor = Math.max(0.25, Math.min(4, Number.isFinite(crew) ? crew : 1));
   const longLead = open.some((t) => t.longLead === true);
-  let days = effort / CREW_HOURS_PER_DAY / (0.4 + 0.6 * a);
+  let days = effort / CREW_HOURS_PER_DAY / (0.4 + 0.6 * a) / crewFactor;
   if (longLead) days = Math.max(days, LONG_LEAD_DAYS);
   days = Math.max(open.length ? 0.25 : 0, days);
   const label = !open.length ? 'clear'

@@ -12,15 +12,29 @@ import {
 } from '../lib/maintenance';
 import { FloorMap, itemTitle } from './FloorMap';
 
-type Phase = 'intro' | 'burst' | 'plan' | 'log' | 'resolve' | 'done';
+type Phase = 'intro' | 'burst' | 'report' | 'ask' | 'plan' | 'log' | 'resolve' | 'done';
 interface DemoTask {
   id: string; roomId: string; category: MaintenanceCategory; priority: MaintenancePriority;
   note: string; status: 'open' | 'done'; longLead?: boolean;
 }
 
-const PHASES: Phase[] = ['intro', 'burst', 'plan', 'log', 'resolve', 'done'];
-const PHASE_LABEL: Record<Phase, string> = { intro: 'Start', burst: 'Alerts', plan: 'Plan', log: 'Log one', resolve: 'Clear', done: 'Done' };
+const PHASES: Phase[] = ['intro', 'burst', 'report', 'ask', 'plan', 'log', 'resolve', 'done'];
+const PHASE_LABEL: Record<Phase, string> = { intro: 'Start', burst: 'Alerts', report: 'Report', ask: 'Ask', plan: 'Plan', log: 'Log one', resolve: 'Clear', done: 'Done' };
 const PRIORITY_COLOR: Record<MaintenancePriority, string> = { high: 'bg-red-500', medium: 'bg-amber-500', low: 'bg-sky-500' };
+/** The morning report's recommendation for each seeded issue. */
+const ACTIONS = [
+  'Shut-off tagged and the vendor is booked for 9:00.',
+  'Thermostat reset remotely; a tech has the part.',
+  'Bulb and ballast are on the cart.',
+  'Drain filter cleared, rinse cycle running.',
+  'Queued for the next turn day - not urgent.',
+];
+const QUESTIONS: Array<{ id: 'staff' | 'hours' | 'first'; q: string; options: Array<{ label: string; value: string }> }> = [
+  { id: 'staff', q: 'How many staff do you have today?', options: [{ label: 'Just me', value: '1' }, { label: '2 of us', value: '2' }, { label: 'A full crew', value: '4' }] },
+  { id: 'hours', q: 'How long do you have this morning?', options: [{ label: '1 hour', value: '1' }, { label: '3 hours', value: '3' }, { label: 'All morning', value: '6' }] },
+  { id: 'first', q: 'What gets fixed first?', options: [{ label: 'Water', value: 'water' }, { label: 'AC & heat', value: 'ac' }, { label: 'Resident comfort', value: 'comfort' }] },
+];
+const FIRST_LABEL: Record<string, string> = { water: 'water', ac: 'AC & heat', comfort: 'resident comfort' };
 const SEED: Array<{ category: MaintenanceCategory; priority: MaintenancePriority; note: string; longLead?: boolean }> = [
   { category: 'Plumbing', priority: 'high', note: 'Burst pipe under the vanity' },
   { category: 'HVAC', priority: 'high', note: 'No heat · thermostat fault' },
@@ -63,7 +77,12 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
   const [targetRoom, setTargetRoom] = useState(selectedRoomId ?? '');
   const [remind, setRemind] = useState(Boolean(reminder));
   const [remindAt, setRemindAt] = useState(reminder ?? '08:00');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const logged = useRef(0);
+
+  const staff = Number(answers.staff ?? '2');
+  const hours = Number(answers.hours ?? '3');
+  const first = answers.first ?? 'comfort';
 
   const units = useMemo(() => [...floor.units, ...floor.spaces], [floor]);
   const roomLabel = (id: string) => units.find((u) => u.id === id)?.id ?? id;
@@ -101,7 +120,13 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
   }, [demoTasks, phase, revealed]);
 
   const open = demoTasks.filter((t) => t.status !== 'done');
-  const estimate = estimateCompletion(open.map((t) => ({ ...t, building: floor.building, floor: floor.level, createdAt: '', updatedAt: '' })), adherence / 100);
+  const estimate = estimateCompletion(open.map((t) => ({ ...t, building: floor.building, floor: floor.level, createdAt: '', updatedAt: '' })), adherence / 100, Math.max(0.5, staff / 2));
+
+  // The morning report has already run three of the fixes when it opens.
+  useEffect(() => {
+    if (phase !== 'report') return;
+    setDemoTasks((list) => list.map((t, i) => (i < 3 ? { ...t, status: 'done' } : t)));
+  }, [phase]);
 
   useEffect(() => {
     if (phase === 'resolve' && demoTasks.length && demoTasks.every((t) => t.status === 'done')) setPhase('done');
@@ -120,7 +145,9 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
   const resolveNext = () => {
     setDemoTasks((list) => {
       const rank = { high: 3, medium: 2, low: 1 };
-      const index = list.reduce((best, t, i) => (t.status === 'open' && (best < 0 || rank[t.priority] > rank[list[best].priority]) ? i : best), -1);
+      const prefer = (t: DemoTask) => first === 'water' ? t.category === 'Plumbing' : first === 'ac' ? t.category === 'HVAC' : true;
+      const score = (t: DemoTask) => rank[t.priority] + (prefer(t) ? 0.5 : 0);
+      const index = list.reduce((best, t, i) => (t.status === 'open' && (best < 0 || score(t) > score(list[best])) ? i : best), -1);
       if (index < 0) return list;
       const next = [...list];
       next[index] = { ...next[index], status: 'done' };
@@ -185,9 +212,67 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
               {phase === 'burst' && (
                 <>
                   <p className="demo-dock-copy">They arrive one by one, already triaged by trade and urgency.</p>
-                  <button type="button" disabled={revealed < SEED.length} onClick={() => setPhase('plan')} className="demo-primary">Open Streamline <ArrowRight size={15} aria-hidden="true" /></button>
+                  <button type="button" disabled={revealed < SEED.length} onClick={() => setPhase('report')} className="demo-primary">Open Streamline <ArrowRight size={15} aria-hidden="true" /></button>
                 </>
               )}
+
+              {phase === 'report' && (
+                <div className="w-full">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                      <p className="demo-kicker">Morning report · 5 issues, 3 already handled</p>
+                      <p id="demo-title" className="demo-estimate">2 need you</p>
+                    </div>
+                    <button type="button" onClick={() => setPhase('ask')} className="demo-primary">Take the questions <ArrowRight size={15} aria-hidden="true" /></button>
+                  </div>
+                  <ul className="demo-report mt-2">
+                    {demoTasks.slice(0, SEED.length).map((t, i) => (
+                      <li key={t.id} className="demo-report-row">
+                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${PRIORITY_COLOR[t.priority]}`}><CategoryIcon category={t.category} className="h-3 w-3" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12px] font-semibold">{t.roomId} · {TRADE_BY_CATEGORY[t.category]}</span>
+                          <span className="block truncate text-[11px] text-[#f2ece2]/60">{t.note}</span>
+                          <span className="block text-[11px] text-[#f2ece2]/80">{ACTIONS[i] ?? 'Reviewed.'}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${t.status === 'done' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{t.status === 'done' ? 'Handled' : 'Needs you'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {phase === 'ask' && (() => {
+                const answered = QUESTIONS.filter((q) => answers[q.id]);
+                const current = QUESTIONS.find((q) => !answers[q.id]);
+                return (
+                  <div className="w-full">
+                    <div className="flex items-center gap-2">
+                      <p className="demo-kicker">A few questions · {answered.length}/{QUESTIONS.length}</p>
+                      <span className="ml-auto flex gap-1" aria-hidden="true">{QUESTIONS.map((q) => <i key={q.id} className={`h-1.5 w-6 rounded-full ${answers[q.id] ? 'bg-[#f3b562]' : 'bg-[#f2ece2]/15'}`} />)}</span>
+                    </div>
+                    {current ? (
+                      <>
+                        <p id="demo-title" className="mt-1 text-[1.15rem] font-semibold">{current.q}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {current.options.map((o) => (
+                            <button key={o.value} type="button" onClick={() => setAnswers((a) => ({ ...a, [current.id]: o.value }))} className="demo-ghost">{o.label}</button>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p id="demo-title" className="mt-1 text-[1.05rem] font-semibold">{staff} staff · {hours} hours · {FIRST_LABEL[first]} first</p>
+                        <p className="mt-1 max-w-[60ch] text-[12px] leading-relaxed text-[#f2ece2]/65">
+                          With {staff === 1 ? 'just you' : `${staff} staff`} and {hours} hour{hours === 1 ? '' : 's'}, the board clears in about {estimate.label}.{' '}
+                          {first === 'water' ? 'Water goes first, so the burst pipe leads.' : first === 'ac' ? 'AC goes first, so the no-heat room leads.' : 'Residents first, so the occupied rooms lead.'}
+                          {hours < 3 ? ' You will need a second pass tomorrow for the rest.' : ''}
+                        </p>
+                        <div className="mt-3 flex justify-end"><button type="button" onClick={() => setPhase('plan')} className="demo-primary">Follow the plan <ArrowRight size={15} aria-hidden="true" /></button></div>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
 
               {phase === 'plan' && (
                 <div className="w-full">

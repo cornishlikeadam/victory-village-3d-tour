@@ -87,3 +87,10 @@
 @media (prefers-reduced-motion: reduce) {
   .demo-note { transition: none; transform: none; }
 }
+
+/* Morning report rows inside the demo dock */
+.demo-report { display: grid; gap: 6px; max-height: 34vh; overflow-y: auto; padding-right: 2px; }
+.demo-report-row {
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px;
+  border: 1px solid rgba(242, 236, 226, 0.12); border-radius: 10px; background: rgba(28, 24, 20, 0.7);
+}

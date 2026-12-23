@@ -1057,6 +1057,10 @@ export function App() {
 
         <footer className="pb-6 text-[0.75rem] leading-relaxed text-[rgb(var(--c-85858b))]">
           SCAD Victory Village · 3D Tour. Floor-plan positions and room dimensions are derived from architectural drawings for reference.
+          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <a className="underline underline-offset-2 hover:text-[rgb(var(--c-ededed))]" href="https://github.com/cornishlikeadam/victory-village-suite" target="_blank" rel="noreferrer">Victory Village Suite source on GitHub</a>
+            <a className="underline underline-offset-2 hover:text-[rgb(var(--c-ededed))]" href="https://github.com/cornishlikeadam/victory-village-3d-tour" target="_blank" rel="noreferrer">3D Tour source on GitHub</a>
+          </span>
         </footer>
       </main>
       </div>
