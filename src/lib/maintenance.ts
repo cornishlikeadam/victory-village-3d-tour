@@ -213,6 +213,19 @@ export function writeTasks(tasks: MaintenanceTask[]): void {
   }
 }
 
+/**
+ * Change the saved list as it is now, not as this page last saw it: the pad can
+ * have the maintenance map and its own work list open side by side.
+ * `known` is only used when the browser blocks storage.
+ */
+export function changeTasks(known: MaintenanceTask[], change: (tasks: MaintenanceTask[]) => MaintenanceTask[]): MaintenanceTask[] {
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(MAINTENANCE_STORAGE); } catch { /* storage blocked */ }
+  const next = change(saved === null ? known : readTasks());
+  writeTasks(next);
+  return next;
+}
+
 export const REMINDER_STORAGE = 'vv3d-maintenance-reminder';
 
 /** A morning reminder is a saved time, not a push: it shows when the app opens. */

@@ -1,0 +1,803 @@
+{
+ "source": "Victory Village Suite: src/data/victoryVillageData.ts, by scripts/sync-directory.mjs. Do not hand-edit.",
+ "buildings": {
+  "sand": {
+   "name": "Sand at Victory Village",
+   "address": "1 W. Victory Drive, Savannah, GA",
+   "floors": 4,
+   "style": "Apartment-Style",
+   "recordUnits": 114,
+   "recordBeds": 337
+  },
+  "sail": {
+   "name": "Sail at Victory Village",
+   "address": "201 W. Victory Drive, Savannah, GA",
+   "floors": 5,
+   "style": "Suite-Style",
+   "recordUnits": 66,
+   "recordBeds": 240
+  },
+  "surf": {
+   "name": "Surf at Victory Village",
+   "address": "301 W. Victory Drive, Savannah, GA",
+   "floors": 4,
+   "style": "Suite-Style",
+   "recordUnits": 115,
+   "recordBeds": 410
+  }
+ },
+ "layouts": {
+  "SAND_4BR_CORNER": {
+   "building": "sand",
+   "beds": 4,
+   "baths": 2,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Common Space",
+     "lengthIn": 197,
+     "widthIn": 149
+    },
+    {
+     "code": "C",
+     "label": "Room C",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "D",
+     "label": "Room D",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "E",
+     "label": "Room E",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "F",
+     "label": "Room F",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "BATH-1",
+     "label": "Bathroom A",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    },
+    {
+     "code": "BATH-2",
+     "label": "Bathroom B",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    }
+   ],
+   "measuredIn": null
+  },
+  "SAND_1BR_STD:1102": {
+   "building": "sand",
+   "beds": 1,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Common Kitchen / Dining / Entry Foyer",
+     "lengthIn": 162,
+     "widthIn": 121
+    },
+    {
+     "code": "LIVING",
+     "label": "NW Living / Study Den",
+     "lengthIn": 143,
+     "widthIn": 114
+    },
+    {
+     "code": "-1",
+     "label": "Bedroom -1",
+     "lengthIn": 143,
+     "widthIn": 110
+    },
+    {
+     "code": "BATH-1",
+     "label": "Bathroom 1",
+     "lengthIn": 146,
+     "widthIn": 62
+    }
+   ],
+   "measuredIn": "1102"
+  },
+  "SAND_4BR_INLINE": {
+   "building": "sand",
+   "beds": 4,
+   "baths": 2,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Living Room & Full Kitchen",
+     "lengthIn": 197,
+     "widthIn": 149
+    },
+    {
+     "code": "C",
+     "label": "Bedroom C",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "D",
+     "label": "Bedroom D",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "E",
+     "label": "Bedroom E",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "F",
+     "label": "Bedroom F",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "BATH-1",
+     "label": "Bathroom 1",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    },
+    {
+     "code": "BATH-2",
+     "label": "Bathroom 2",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    }
+   ],
+   "measuredIn": null
+  },
+  "SAND_2BR_STD": {
+   "building": "sand",
+   "beds": 2,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Living Room & Full Kitchen",
+     "lengthIn": 197,
+     "widthIn": 149
+    },
+    {
+     "code": "A",
+     "label": "Room A / A-1",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "B",
+     "label": "Room B / B-1",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "BATH-1",
+     "label": "Shared Bathroom",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    }
+   ],
+   "measuredIn": null
+  },
+  "SAND_1BR_STD": {
+   "building": "sand",
+   "beds": 1,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Living Room & Kitchen",
+     "lengthIn": 197,
+     "widthIn": 144
+    },
+    {
+     "code": "-1",
+     "label": "Bedroom",
+     "lengthIn": 147,
+     "widthIn": 116
+    },
+    {
+     "code": "BATH-1",
+     "label": "Bathroom 1",
+     "lengthIn": 88,
+     "widthIn": 71.5
+    }
+   ],
+   "measuredIn": null
+  },
+  "SAIL_4P_SUITE": {
+   "building": "sail",
+   "beds": 4,
+   "baths": 2,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Suite Shared Living Room",
+     "lengthIn": 180,
+     "widthIn": 144
+    },
+    {
+     "code": "A",
+     "label": "Double Bedroom A",
+     "lengthIn": 186,
+     "widthIn": 138
+    },
+    {
+     "code": "B",
+     "label": "Double Bedroom B",
+     "lengthIn": 186,
+     "widthIn": 138
+    },
+    {
+     "code": "BATH-1",
+     "label": "Suite Bathroom A",
+     "lengthIn": 96,
+     "widthIn": 64
+    },
+    {
+     "code": "BATH-2",
+     "label": "Suite Bathroom B",
+     "lengthIn": 96,
+     "widthIn": 64
+    }
+   ],
+   "measuredIn": null
+  },
+  "SAIL_2P_SUITE": {
+   "building": "sail",
+   "beds": 2,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Suite Living Area",
+     "lengthIn": 162,
+     "widthIn": 132
+    },
+    {
+     "code": "-1",
+     "label": "Double Bedroom",
+     "lengthIn": 184,
+     "widthIn": 138
+    },
+    {
+     "code": "BATH-1",
+     "label": "Suite Bathroom",
+     "lengthIn": 96,
+     "widthIn": 64
+    }
+   ],
+   "measuredIn": null
+  },
+  "SURF_2P_SUITE": {
+   "building": "surf",
+   "beds": 2,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Suite Living Area",
+     "lengthIn": 162,
+     "widthIn": 132
+    },
+    {
+     "code": "-1",
+     "label": "Double Bedroom",
+     "lengthIn": 184,
+     "widthIn": 138
+    },
+    {
+     "code": "BATH-1",
+     "label": "Suite Bathroom",
+     "lengthIn": 96,
+     "widthIn": 64
+    }
+   ],
+   "measuredIn": null
+  },
+  "SURF_4P_SUITE": {
+   "building": "surf",
+   "beds": 4,
+   "baths": 2,
+   "spaces": [
+    {
+     "code": "COMMON",
+     "label": "Suite Shared Living Room",
+     "lengthIn": 180,
+     "widthIn": 144
+    },
+    {
+     "code": "A",
+     "label": "Double Bedroom A",
+     "lengthIn": 186,
+     "widthIn": 138
+    },
+    {
+     "code": "B",
+     "label": "Double Bedroom B",
+     "lengthIn": 186,
+     "widthIn": 138
+    },
+    {
+     "code": "BATH-1",
+     "label": "Suite Bathroom A",
+     "lengthIn": 96,
+     "widthIn": 64
+    },
+    {
+     "code": "BATH-2",
+     "label": "Suite Bathroom B",
+     "lengthIn": 96,
+     "widthIn": 64
+    }
+   ],
+   "measuredIn": null
+  },
+  "SURF_STUDIO": {
+   "building": "surf",
+   "beds": 1,
+   "baths": 1,
+   "spaces": [
+    {
+     "code": "STUDIO",
+     "label": "1BR Single Studio & Living",
+     "lengthIn": 210,
+     "widthIn": 148
+    },
+    {
+     "code": "BATH-1",
+     "label": "Private Bathroom",
+     "lengthIn": 92,
+     "widthIn": 64
+    }
+   ],
+   "measuredIn": null
+  }
+ },
+ "rooms": {
+  "sand-1101": "SAND_4BR_CORNER",
+  "sand-1102": "SAND_1BR_STD:1102",
+  "sand-1103": "SAND_4BR_INLINE",
+  "sand-1104": "SAND_4BR_INLINE",
+  "sand-1105": "SAND_4BR_INLINE",
+  "sand-1106": "SAND_4BR_INLINE",
+  "sand-1107": "SAND_2BR_STD",
+  "sand-1109": "SAND_4BR_INLINE",
+  "sand-1111": "SAND_2BR_STD",
+  "sand-1112": "SAND_1BR_STD",
+  "sand-1113": "SAND_1BR_STD",
+  "sand-1116": "SAND_1BR_STD",
+  "sand-1117": "SAND_1BR_STD",
+  "sand-1119": "SAND_2BR_STD",
+  "sand-1121": "SAND_4BR_INLINE",
+  "sand-1125": "SAND_2BR_STD",
+  "sand-1126": "SAND_4BR_INLINE",
+  "sand-1127": "SAND_4BR_INLINE",
+  "sand-1128": "SAND_4BR_INLINE",
+  "sand-1129": "SAND_4BR_INLINE",
+  "sand-1130": "SAND_4BR_INLINE",
+  "sand-1131": "SAND_4BR_INLINE",
+  "sand-1132": "SAND_4BR_INLINE",
+  "sand-1133": "SAND_4BR_CORNER",
+  "sand-1201": "SAND_4BR_CORNER",
+  "sand-1202": "SAND_2BR_STD",
+  "sand-1203": "SAND_4BR_INLINE",
+  "sand-1204": "SAND_4BR_INLINE",
+  "sand-1205": "SAND_4BR_INLINE",
+  "sand-1206": "SAND_4BR_INLINE",
+  "sand-1207": "SAND_2BR_STD",
+  "sand-1209": "SAND_4BR_INLINE",
+  "sand-1211": "SAND_2BR_STD",
+  "sand-1212": "SAND_2BR_STD",
+  "sand-1213": "SAND_2BR_STD",
+  "sand-1214": "SAND_1BR_STD",
+  "sand-1215": "SAND_1BR_STD",
+  "sand-1216": "SAND_2BR_STD",
+  "sand-1217": "SAND_2BR_STD",
+  "sand-1219": "SAND_2BR_STD",
+  "sand-1221": "SAND_4BR_INLINE",
+  "sand-1223": "SAND_1BR_STD",
+  "sand-1225": "SAND_2BR_STD",
+  "sand-1226": "SAND_4BR_INLINE",
+  "sand-1227": "SAND_4BR_INLINE",
+  "sand-1228": "SAND_4BR_INLINE",
+  "sand-1229": "SAND_4BR_INLINE",
+  "sand-1230": "SAND_4BR_INLINE",
+  "sand-1231": "SAND_4BR_INLINE",
+  "sand-1232": "SAND_4BR_INLINE",
+  "sand-1233": "SAND_4BR_CORNER",
+  "sand-1234": "SAND_4BR_CORNER",
+  "sand-1235": "SAND_1BR_STD",
+  "sand-1237": "SAND_2BR_STD",
+  "sand-1301": "SAND_4BR_CORNER",
+  "sand-1302": "SAND_2BR_STD",
+  "sand-1303": "SAND_4BR_INLINE",
+  "sand-1304": "SAND_4BR_INLINE",
+  "sand-1305": "SAND_4BR_INLINE",
+  "sand-1306": "SAND_4BR_INLINE",
+  "sand-1307": "SAND_2BR_STD",
+  "sand-1309": "SAND_4BR_INLINE",
+  "sand-1311": "SAND_2BR_STD",
+  "sand-1312": "SAND_2BR_STD",
+  "sand-1313": "SAND_2BR_STD",
+  "sand-1314": "SAND_1BR_STD",
+  "sand-1315": "SAND_1BR_STD",
+  "sand-1316": "SAND_2BR_STD",
+  "sand-1317": "SAND_2BR_STD",
+  "sand-1319": "SAND_2BR_STD",
+  "sand-1321": "SAND_4BR_INLINE",
+  "sand-1323": "SAND_1BR_STD",
+  "sand-1325": "SAND_2BR_STD",
+  "sand-1326": "SAND_4BR_INLINE",
+  "sand-1327": "SAND_4BR_INLINE",
+  "sand-1328": "SAND_4BR_INLINE",
+  "sand-1329": "SAND_4BR_INLINE",
+  "sand-1330": "SAND_4BR_INLINE",
+  "sand-1331": "SAND_4BR_INLINE",
+  "sand-1332": "SAND_4BR_INLINE",
+  "sand-1333": "SAND_4BR_CORNER",
+  "sand-1334": "SAND_4BR_CORNER",
+  "sand-1335": "SAND_1BR_STD",
+  "sand-1337": "SAND_2BR_STD",
+  "sand-1401": "SAND_4BR_CORNER",
+  "sand-1402": "SAND_2BR_STD",
+  "sand-1403": "SAND_4BR_INLINE",
+  "sand-1404": "SAND_4BR_INLINE",
+  "sand-1405": "SAND_4BR_INLINE",
+  "sand-1406": "SAND_4BR_INLINE",
+  "sand-1407": "SAND_2BR_STD",
+  "sand-1409": "SAND_4BR_INLINE",
+  "sand-1411": "SAND_2BR_STD",
+  "sand-1412": "SAND_2BR_STD",
+  "sand-1413": "SAND_2BR_STD",
+  "sand-1414": "SAND_1BR_STD",
+  "sand-1415": "SAND_1BR_STD",
+  "sand-1416": "SAND_2BR_STD",
+  "sand-1417": "SAND_2BR_STD",
+  "sand-1419": "SAND_2BR_STD",
+  "sand-1421": "SAND_4BR_INLINE",
+  "sand-1423": "SAND_1BR_STD",
+  "sand-1425": "SAND_2BR_STD",
+  "sand-1426": "SAND_4BR_INLINE",
+  "sand-1427": "SAND_4BR_INLINE",
+  "sand-1428": "SAND_4BR_INLINE",
+  "sand-1429": "SAND_4BR_INLINE",
+  "sand-1430": "SAND_4BR_INLINE",
+  "sand-1431": "SAND_4BR_INLINE",
+  "sand-1432": "SAND_4BR_INLINE",
+  "sand-1433": "SAND_4BR_CORNER",
+  "sand-1434": "SAND_4BR_CORNER",
+  "sand-1435": "SAND_1BR_STD",
+  "sand-1437": "SAND_2BR_STD",
+  "sail-2106": "SAIL_4P_SUITE",
+  "sail-2107": "SAIL_4P_SUITE",
+  "sail-2109": "SAIL_4P_SUITE",
+  "sail-2110": "SAIL_4P_SUITE",
+  "sail-2111": "SAIL_4P_SUITE",
+  "sail-2112": "SAIL_4P_SUITE",
+  "sail-2114": "SAIL_2P_SUITE",
+  "sail-2115": "SAIL_4P_SUITE",
+  "sail-2201": "SAIL_4P_SUITE",
+  "sail-2202": "SAIL_4P_SUITE",
+  "sail-2203": "SAIL_4P_SUITE",
+  "sail-2204": "SAIL_4P_SUITE",
+  "sail-2205": "SAIL_4P_SUITE",
+  "sail-2206": "SAIL_4P_SUITE",
+  "sail-2207": "SAIL_4P_SUITE",
+  "sail-2208": "SAIL_4P_SUITE",
+  "sail-2209": "SAIL_4P_SUITE",
+  "sail-2210": "SAIL_4P_SUITE",
+  "sail-2211": "SAIL_4P_SUITE",
+  "sail-2212": "SAIL_4P_SUITE",
+  "sail-2213": "SAIL_4P_SUITE",
+  "sail-2214": "SAIL_4P_SUITE",
+  "sail-2215": "SAIL_4P_SUITE",
+  "sail-2301": "SAIL_4P_SUITE",
+  "sail-2302": "SAIL_4P_SUITE",
+  "sail-2303": "SAIL_4P_SUITE",
+  "sail-2304": "SAIL_4P_SUITE",
+  "sail-2305": "SAIL_4P_SUITE",
+  "sail-2306": "SAIL_4P_SUITE",
+  "sail-2307": "SAIL_4P_SUITE",
+  "sail-2308": "SAIL_4P_SUITE",
+  "sail-2309": "SAIL_4P_SUITE",
+  "sail-2310": "SAIL_4P_SUITE",
+  "sail-2311": "SAIL_4P_SUITE",
+  "sail-2312": "SAIL_4P_SUITE",
+  "sail-2313": "SAIL_4P_SUITE",
+  "sail-2314": "SAIL_4P_SUITE",
+  "sail-2315": "SAIL_4P_SUITE",
+  "sail-2401": "SAIL_4P_SUITE",
+  "sail-2402": "SAIL_4P_SUITE",
+  "sail-2403": "SAIL_4P_SUITE",
+  "sail-2404": "SAIL_4P_SUITE",
+  "sail-2405": "SAIL_4P_SUITE",
+  "sail-2406": "SAIL_4P_SUITE",
+  "sail-2407": "SAIL_4P_SUITE",
+  "sail-2408": "SAIL_4P_SUITE",
+  "sail-2409": "SAIL_4P_SUITE",
+  "sail-2410": "SAIL_4P_SUITE",
+  "sail-2411": "SAIL_4P_SUITE",
+  "sail-2412": "SAIL_4P_SUITE",
+  "sail-2413": "SAIL_4P_SUITE",
+  "sail-2414": "SAIL_4P_SUITE",
+  "sail-2415": "SAIL_4P_SUITE",
+  "sail-2501": "SAIL_2P_SUITE",
+  "sail-2502": "SAIL_4P_SUITE",
+  "sail-2503": "SAIL_4P_SUITE",
+  "sail-2506": "SAIL_2P_SUITE",
+  "sail-2507": "SAIL_2P_SUITE",
+  "sail-2508": "SAIL_2P_SUITE",
+  "sail-2509": "SAIL_2P_SUITE",
+  "sail-2510": "SAIL_2P_SUITE",
+  "sail-2511": "SAIL_2P_SUITE",
+  "sail-2512": "SAIL_2P_SUITE",
+  "sail-2513": "SAIL_2P_SUITE",
+  "sail-2514": "SAIL_2P_SUITE",
+  "sail-2515": "SAIL_2P_SUITE",
+  "surf-3103": "SURF_2P_SUITE",
+  "surf-3104": "SURF_2P_SUITE",
+  "surf-3105": "SURF_4P_SUITE",
+  "surf-3106": "SURF_STUDIO",
+  "surf-3107": "SURF_4P_SUITE",
+  "surf-3108": "SURF_4P_SUITE",
+  "surf-3109": "SURF_4P_SUITE",
+  "surf-3110": "SURF_4P_SUITE",
+  "surf-3111": "SURF_4P_SUITE",
+  "surf-3112": "SURF_4P_SUITE",
+  "surf-3113": "SURF_4P_SUITE",
+  "surf-3114": "SURF_STUDIO",
+  "surf-3115": "SURF_2P_SUITE",
+  "surf-3117": "SURF_4P_SUITE",
+  "surf-3118": "SURF_4P_SUITE",
+  "surf-3119": "SURF_2P_SUITE",
+  "surf-3123": "SURF_4P_SUITE",
+  "surf-3124": "SURF_STUDIO",
+  "surf-3125": "SURF_4P_SUITE",
+  "surf-3126": "SURF_4P_SUITE",
+  "surf-3127": "SURF_4P_SUITE",
+  "surf-3128": "SURF_4P_SUITE",
+  "surf-3130": "SURF_4P_SUITE",
+  "surf-3131": "SURF_4P_SUITE",
+  "surf-3133": "SURF_4P_SUITE",
+  "surf-3201": "SURF_4P_SUITE",
+  "surf-3202": "SURF_4P_SUITE",
+  "surf-3203": "SURF_4P_SUITE",
+  "surf-3204": "SURF_4P_SUITE",
+  "surf-3205": "SURF_4P_SUITE",
+  "surf-3206": "SURF_STUDIO",
+  "surf-3207": "SURF_4P_SUITE",
+  "surf-3208": "SURF_4P_SUITE",
+  "surf-3209": "SURF_4P_SUITE",
+  "surf-3210": "SURF_4P_SUITE",
+  "surf-3211": "SURF_4P_SUITE",
+  "surf-3212": "SURF_4P_SUITE",
+  "surf-3213": "SURF_4P_SUITE",
+  "surf-3214": "SURF_STUDIO",
+  "surf-3215": "SURF_2P_SUITE",
+  "surf-3217": "SURF_4P_SUITE",
+  "surf-3218": "SURF_4P_SUITE",
+  "surf-3219": "SURF_4P_SUITE",
+  "surf-3220": "SURF_4P_SUITE",
+  "surf-3221": "SURF_4P_SUITE",
+  "surf-3223": "SURF_4P_SUITE",
+  "surf-3224": "SURF_STUDIO",
+  "surf-3225": "SURF_4P_SUITE",
+  "surf-3226": "SURF_4P_SUITE",
+  "surf-3227": "SURF_4P_SUITE",
+  "surf-3228": "SURF_4P_SUITE",
+  "surf-3229": "SURF_4P_SUITE",
+  "surf-3230": "SURF_4P_SUITE",
+  "surf-3231": "SURF_4P_SUITE",
+  "surf-3233": "SURF_4P_SUITE",
+  "surf-3301": "SURF_4P_SUITE",
+  "surf-3302": "SURF_4P_SUITE",
+  "surf-3303": "SURF_4P_SUITE",
+  "surf-3304": "SURF_4P_SUITE",
+  "surf-3305": "SURF_4P_SUITE",
+  "surf-3306": "SURF_STUDIO",
+  "surf-3307": "SURF_4P_SUITE",
+  "surf-3308": "SURF_4P_SUITE",
+  "surf-3309": "SURF_4P_SUITE",
+  "surf-3310": "SURF_4P_SUITE",
+  "surf-3311": "SURF_4P_SUITE",
+  "surf-3312": "SURF_4P_SUITE",
+  "surf-3313": "SURF_4P_SUITE",
+  "surf-3314": "SURF_STUDIO",
+  "surf-3315": "SURF_2P_SUITE",
+  "surf-3317": "SURF_4P_SUITE",
+  "surf-3318": "SURF_4P_SUITE",
+  "surf-3319": "SURF_4P_SUITE",
+  "surf-3320": "SURF_4P_SUITE",
+  "surf-3321": "SURF_4P_SUITE",
+  "surf-3323": "SURF_4P_SUITE",
+  "surf-3324": "SURF_STUDIO",
+  "surf-3325": "SURF_4P_SUITE",
+  "surf-3326": "SURF_4P_SUITE",
+  "surf-3327": "SURF_4P_SUITE",
+  "surf-3328": "SURF_4P_SUITE",
+  "surf-3329": "SURF_4P_SUITE",
+  "surf-3330": "SURF_4P_SUITE",
+  "surf-3331": "SURF_4P_SUITE",
+  "surf-3333": "SURF_4P_SUITE",
+  "surf-3401": "SURF_4P_SUITE",
+  "surf-3402": "SURF_4P_SUITE",
+  "surf-3403": "SURF_4P_SUITE",
+  "surf-3404": "SURF_4P_SUITE",
+  "surf-3405": "SURF_4P_SUITE",
+  "surf-3406": "SURF_STUDIO",
+  "surf-3407": "SURF_4P_SUITE",
+  "surf-3408": "SURF_4P_SUITE",
+  "surf-3409": "SURF_4P_SUITE",
+  "surf-3410": "SURF_4P_SUITE",
+  "surf-3411": "SURF_4P_SUITE",
+  "surf-3412": "SURF_4P_SUITE",
+  "surf-3413": "SURF_4P_SUITE",
+  "surf-3414": "SURF_STUDIO",
+  "surf-3415": "SURF_2P_SUITE",
+  "surf-3417": "SURF_4P_SUITE",
+  "surf-3418": "SURF_4P_SUITE",
+  "surf-3419": "SURF_4P_SUITE",
+  "surf-3420": "SURF_4P_SUITE",
+  "surf-3421": "SURF_4P_SUITE",
+  "surf-3423": "SURF_4P_SUITE",
+  "surf-3424": "SURF_STUDIO",
+  "surf-3425": "SURF_4P_SUITE",
+  "surf-3426": "SURF_4P_SUITE",
+  "surf-3427": "SURF_4P_SUITE",
+  "surf-3428": "SURF_4P_SUITE",
+  "surf-3429": "SURF_4P_SUITE",
+  "surf-3430": "SURF_4P_SUITE",
+  "surf-3431": "SURF_4P_SUITE",
+  "surf-3433": "SURF_4P_SUITE"
+ },
+ "furniture": [
+  {
+   "id": "furn-sand-bed",
+   "scope": "sand",
+   "category": "Bedroom",
+   "name": "Sand Full/Double White Wood Bed Frame + Bare Mattress",
+   "widthIn": 54.5,
+   "depthIn": 80,
+   "heightIn": 46.5
+  },
+  {
+   "id": "furn-dresser-sand",
+   "scope": "sand",
+   "category": "Bedroom",
+   "name": "Sand Underbed 2-Drawer Storage Dresser Unit",
+   "widthIn": 21,
+   "depthIn": 24,
+   "heightIn": 20
+  },
+  {
+   "id": "furn-desk",
+   "scope": "all",
+   "category": "Bedroom",
+   "name": "Sand White Study Desk",
+   "widthIn": 48,
+   "depthIn": 24,
+   "heightIn": 31
+  },
+  {
+   "id": "furn-chair",
+   "scope": "all",
+   "category": "Bedroom",
+   "name": "SCAD Red/Coral Perforated Molded Chair",
+   "widthIn": 18,
+   "depthIn": 20,
+   "heightIn": 31.5
+  },
+  {
+   "id": "furn-sofa",
+   "scope": "all",
+   "category": "Living Room",
+   "name": "Living Room 3-Seat Charcoal Upholstered Sofa",
+   "widthIn": 75,
+   "depthIn": 32.5,
+   "heightIn": 23.5
+  },
+  {
+   "id": "furn-coffee-table",
+   "scope": "all",
+   "category": "Living Room",
+   "name": "White Metal-Frame Coffee Table",
+   "widthIn": 33.75,
+   "depthIn": 21.75,
+   "heightIn": 18
+  },
+  {
+   "id": "furn-media-stand",
+   "scope": "all",
+   "category": "Living Room",
+   "name": "White 2-Tier Rolling Media Cart / TV Stand",
+   "widthIn": 59.5,
+   "depthIn": 17.75,
+   "heightIn": 20.5
+  },
+  {
+   "id": "furn-dining-sand",
+   "scope": "sand",
+   "category": "Kitchen / Wet Bar",
+   "name": "Sand White Dining Table + 4 Red Perforated Chairs",
+   "widthIn": 48.5,
+   "depthIn": 30,
+   "heightIn": 30
+  },
+  {
+   "id": "furn-kitchen-appliances-sand",
+   "scope": "sand",
+   "category": "Kitchen / Wet Bar",
+   "name": "Sand Full Kitchen Appliances & Speckled Granite Counter",
+   "widthIn": 105.5,
+   "depthIn": 27.5,
+   "heightIn": 30.5
+  },
+  {
+   "id": "furn-bath-vanity-sand",
+   "scope": "sand",
+   "category": "Bathroom",
+   "name": "Sand Double-Sink Bathroom Vanity + Walk-In Shower",
+   "widthIn": 59,
+   "depthIn": 22,
+   "heightIn": 34
+  },
+  {
+   "id": "furn-loveseat-sand",
+   "scope": "all",
+   "category": "Living Room",
+   "name": "2-Seat Charcoal Upholstered Loveseat",
+   "widthIn": 52,
+   "depthIn": 32.5,
+   "heightIn": 23.5
+  },
+  {
+   "id": "furn-bistro-sand",
+   "scope": "sand",
+   "category": "Kitchen / Wet Bar",
+   "name": "2-Person Compact Pedestal Bistro Table + 2 Coral Chairs",
+   "widthIn": 26,
+   "depthIn": 26,
+   "heightIn": 30
+  },
+  {
+   "id": "furn-desk-compact-sand",
+   "scope": "sand",
+   "category": "Bedroom",
+   "name": "Sand Compact Study Desk — 1BR Nook",
+   "widthIn": 36,
+   "depthIn": 24,
+   "heightIn": 31
+  },
+  {
+   "id": "furn-bathtub-sand",
+   "scope": "all",
+   "category": "Bathroom",
+   "name": "60\"×32\" White Acrylic Bathtub / Tub-Shower Combo",
+   "widthIn": 60,
+   "depthIn": 32,
+   "heightIn": 74
+  },
+  {
+   "id": "furn-sailsurf-bed",
+   "scope": "all",
+   "category": "Bedroom",
+   "name": "SCAD Twin XL Bed Frame + Bare Blue Mattress",
+   "widthIn": 38.5,
+   "depthIn": 84.5,
+   "heightIn": 46.5
+  }
+ ]
+}

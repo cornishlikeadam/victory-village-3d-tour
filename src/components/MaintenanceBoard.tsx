@@ -5,8 +5,8 @@ import { AlertTriangle, Bell, Mail, MapPin, Play, Plus, Trash2, Wrench } from 'l
 import type { TourFloor, TourItem } from '../data/tour3dPlan';
 import type { TourItemProgress } from '../lib/tour3d';
 import {
-  MAINTENANCE_CATEGORIES, MAINTENANCE_PRIORITIES, MAINTENANCE_STATUSES, PRIORITY_LABEL, STATUS_LABEL,
-  dispatchSummary, newTaskId, readReminder, readTasks, removeTask, roomMarkers, setTaskStatus, taskTotals, tasksForRoom, upsertTask, writeReminder, writeTasks,
+  MAINTENANCE_CATEGORIES, MAINTENANCE_PRIORITIES, MAINTENANCE_STATUSES, MAINTENANCE_STORAGE, PRIORITY_LABEL, STATUS_LABEL,
+  dispatchSummary, newTaskId, readReminder, readTasks, removeTask, roomMarkers, setTaskStatus, taskTotals, tasksForRoom, upsertTask, writeReminder, changeTasks,
   type MaintenanceCategory, type MaintenancePriority, type MaintenanceTask, type RoomMarker,
 } from '../lib/maintenance';
 import { FloorMap, itemTitle } from './FloorMap';
@@ -45,7 +45,12 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
   const [reminder, setReminder] = useState<string | null>(readReminder);
   const [sent, setSent] = useState('');
 
-  useEffect(() => { writeTasks(tasks); }, [tasks]);
+  const changeSaved = (change: (list: MaintenanceTask[]) => MaintenanceTask[]) => setTasks(changeTasks(tasks, change));
+  useEffect(() => {
+    const sync = (e: StorageEvent) => { if (e.key === MAINTENANCE_STORAGE || e.key === null) setTasks(readTasks()); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   // A note typed for one room must not follow you to the next.
   useEffect(() => { setNote(''); }, [selected?.id]);
 
@@ -74,7 +79,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
 
   const logTask = (input: { roomId: string; category: MaintenanceCategory; priority: MaintenancePriority; note: string; longLead?: boolean }) => {
     const now = new Date().toISOString();
-    setTasks((list) => upsertTask(list, {
+    changeSaved((list) => upsertTask(list, {
       id: newTaskId(), building: floor.building, floor: floor.level, status: 'open',
       createdAt: now, updatedAt: now, ...input, note: input.note.trim().slice(0, 600),
     }));
@@ -214,7 +219,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${PRIORITY_CLASS[t.priority]}`}>{PRIORITY_LABEL[t.priority]}</span>
                       <span className="rounded-full border hairline-border px-2 py-0.5 text-[0.6875rem] text-[rgb(var(--c-a1a1a6))]">{t.category}</span>
-                      <button type="button" onClick={() => setTasks((list) => removeTask(list, t.id))} aria-label={`Delete ${t.category} task`}
+                      <button type="button" onClick={() => changeSaved((list) => removeTask(list, t.id))} aria-label={`Delete ${t.category} task`}
                         className="ml-auto grid h-9 w-9 place-items-center rounded-full text-[rgb(var(--c-85858b))] hover:text-[rgb(var(--c-e5484d))]">
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
@@ -222,7 +227,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                     {t.note && <p className="mt-1.5 text-[0.875rem] leading-relaxed">{t.note}</p>}
                     <div className="mt-2 flex gap-1" role="group" aria-label="Task status">
                       {MAINTENANCE_STATUSES.map((s) => (
-                        <button key={s} type="button" aria-pressed={t.status === s} onClick={() => setTasks((list) => setTaskStatus(list, t.id, s))}
+                        <button key={s} type="button" aria-pressed={t.status === s} onClick={() => changeSaved((list) => setTaskStatus(list, t.id, s))}
                           className={`min-h-8 rounded-full border px-2.5 text-[0.6875rem] ${t.status === s ? 'border-[rgb(var(--c-4cc38a)/0.5)] bg-[rgb(var(--c-4cc38a)/0.12)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border text-[rgb(var(--c-85858b))]'}`}>
                           {STATUS_LABEL[s]}
                         </button>

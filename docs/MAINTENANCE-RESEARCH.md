@@ -52,5 +52,5 @@ The recurring pain points in the sources:
 - The estimate separates ordinary labour from long-lead items.
 - The demo runs the "Monday morning" loop: alerts arrive, rooms light up,
   a plan is chosen, a problem is logged, and the queue drains.
-- Not built yet: the RA/Discord-style channel, resident-facing status, and
-  merging the full Suite directory into this app.
+- Not built yet: the RA/Discord-style channel, resident-facing status. The Suite's
+  room facts are now copied in; see `DIRECTORY-PAD.md`.

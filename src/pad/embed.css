@@ -1,0 +1,36 @@
+/* Loaded with the site itself: the button that opens the small box, and how a
+   page looks when it is shown inside one. */
+.pop-button { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 999px; background: #f3b562; color: #1f1a13; font-size: 14px; font-weight: 600; box-shadow: 0 10px 28px rgb(0 0 0 / 0.45); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pop-button:hover { transform: translateY(-2px); }
+.pop-button:active { transform: scale(0.97); }
+.pop-button:focus-visible { outline: 2px solid #f2ece2; outline-offset: 3px; }
+
+html[data-embed] main { padding-top: 12px; }
+html[data-embed] body { overscroll-behavior: contain; }
+/* The tower fills its box: the picture is the page. */
+html[data-embed] main:has(> .tower-journey) { padding: 0; max-width: none; }
+html[data-embed] .tower-journey { --tower-stage-h: 100dvh; --tower-header: 0px; }
+html[data-embed] .tower-journey .tower-hero-copy,
+html[data-embed] .tower-journey .tower-panel,
+html[data-embed] .tower-journey .tower-stage-name,
+html[data-embed] .tower-journey .tower-stage-chip,
+html[data-embed] .tower-journey .tower-hint,
+html[data-embed] .tower-journey .tower-floor-display,
+html[data-embed] .tower-journey .tower-stage-actions > .tower-exit[aria-label='Reset the 3D view'],
+html[data-embed] .tower-journey .tower-stage-actions > .tower-exit[aria-live] { display: none; }
+html[data-embed] .tower-journey .tower-experience { display: block; }
+html[data-embed] .tower-journey .tower-stage-shell { height: 100dvh; border: 0; border-radius: 0; }
+html[data-embed] .tower-journey .tower-stage-ui { padding: 14px; }
+html[data-embed] .tower-journey .tower-stage-top { justify-content: flex-end; }
+html[data-embed] .tower-journey .tower-hero { position: fixed; left: 12px; bottom: 12px; z-index: 5; padding: 0; }
+html[data-embed] .tower-journey .tower-buildings { background: rgb(19 17 16 / 0.78); backdrop-filter: blur(8px); }
+html[data-embed] .tower-journey .tower-buildings button { min-height: 40px; padding: 0 15px; font-size: 11px; }
+html[data-embed] .tower-journey .tower-floor-rail { top: auto; bottom: 12px; transform: none; gap: 3px; }
+html[data-embed] .tower-journey .tower-floor-rail button { width: 40px; height: 40px; background: rgb(19 17 16 / 0.8); color: #f2ece2; }
+html[data-embed] .tower-journey .tower-floor-rail button[aria-label$=' floor'] { display: none; }
+@media (max-height: 330px) {
+  html[data-embed] .tower-journey .tower-floor-rail { bottom: 8px; gap: 1px; }
+  html[data-embed] .tower-journey .tower-floor-rail button { width: 34px; height: 34px; }
+}
+html[data-embed] .tower-journey > .tower-notice { position: fixed; left: 12px; right: 12px; top: 64px; z-index: 6; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .pop-button { transition: none; } }

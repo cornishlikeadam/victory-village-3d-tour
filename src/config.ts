@@ -1,6 +1,7 @@
 /**
  * The bridge to the Victory Village suite. This site is standalone (its own
  * Vercel project) and deliberately does NOT merge into the suite yet.
+ * Room facts for the directory pad are copied from it (npm run sync:directory).
  *
  * - Room records + render/splat assets are served by the suite deployment
  *   (SUITE_BASE). When a splat lands in the suite at public/splats/<roomId>/,

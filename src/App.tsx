@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Check, KeyRound, Maximize2, Search, X } from 'lucide-react';
+import { Building2, Check, KeyRound, LayoutGrid, Maximize2, PictureInPicture2, Search, X } from 'lucide-react';
 import { LOCAL_ONLY, STATE_API, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
@@ -27,11 +27,16 @@ import { RoomVisual } from './components/RoomVisual';
 import { sceneBadge } from './lib/spatialData';
 import { readTowerRoute, towerHash, type ExploreMode, type JourneyRoom } from './lib/journey';
 import journeyRoster from './data/journeyRooms.json';
+import { EMBED } from './pad/embed';
+import { popStore, usePop } from './pad/pop';
+import './pad/embed.css';
 
 const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
 const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
 const DataReport = lazy(() => import('./components/DataReport').then((m) => ({ default: m.DataReport })));
 const TowerJourney = lazy(() => import('./components/TowerJourney').then((m) => ({ default: m.TowerJourney })));
+const PadPage = lazy(() => import('./pad/PadPage').then((m) => ({ default: m.PadPage })));
+const PopBox = lazy(() => import('./pad/PopBox').then((m) => ({ default: m.PopBox })));
 const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
 
 type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
@@ -170,8 +175,9 @@ export function App() {
     if (!back) setMode('tower');
     requestAnimationFrame(() => tourOpenerRef.current?.focus?.());
   }, [tourScene]);
-  const [mode, setMode] = useState<'tower' | 'checklist' | 'walk'>(() => {
+  const [mode, setMode] = useState<'tower' | 'pad' | 'checklist' | 'walk'>(() => {
     const hash = window.location.hash;
+    if (hash === '#/pad') return 'pad';
     if (hash === '#/map') return 'checklist';
     if (hash === '#/maintenance') return 'walk';
     if (towerHashLike(hash)) return 'tower';
@@ -180,9 +186,11 @@ export function App() {
   useEffect(() => {
     const sync = () => {
       const hash = window.location.hash;
-      if (hash === '#/map') setMode('checklist');
+      if (hash === '#/pad') setMode('pad');
+      else if (hash === '#/map') setMode('checklist');
       else if (hash === '#/maintenance') setMode('walk');
-      else if (towerHashLike(hash)) setMode('tower');
+      // No address at all is the front page, which is the tower.
+      else if (!hash || towerHashLike(hash)) setMode('tower');
     };
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
@@ -225,23 +233,21 @@ export function App() {
     setStudio({ planId, poiId });
   }, []);
   studioRef.current = studio;
-  const view: 'tower' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
-  const chooseView = (v: 'tower' | 'checklist' | 'walk' | 'studio') => {
+  const view: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
+  const chooseView = (v: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio') => {
     if (v === 'studio') {
       if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
       return;
     }
-    if (studio) {
-      history.pushState(null, '', window.location.pathname + window.location.search);
-      setStudio(null);
-    }
+    if (studio) setStudio(null);
     if (v === 'tower') { window.location.hash = towerBackRef.current; }
     else {
-      const hash = v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : '';
-      history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+      const hash = v === 'pad' ? '#/pad' : v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : '';
+      if (window.location.hash !== hash) history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
     }
     setMode(v);
   };
+  const pop = usePop();
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   /** Tower room → its floor on the maintenance map. */
@@ -467,12 +473,12 @@ export function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]">
-      <header className="sticky top-0 z-30 border-b hairline-border bg-[rgb(var(--c-141415)/0.92)] backdrop-blur">
+    <div className={`${view === 'pad' ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-dvh'} bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]`}>
+      {!EMBED && <header className="sticky top-0 z-30 border-b hairline-border bg-[rgb(var(--c-141415)/0.92)] backdrop-blur">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
           <h1 className="text-[1.125rem] font-semibold tracking-[-0.01em]">Victory Village · 3D Tour</h1>
-          <span className="rounded-full border hairline-border-strong px-2.5 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
-            {view === 'tower' ? 'Sand · Sail · Surf' : 'Sail & Surf'}
+          <span className={`${view === 'pad' ? 'hidden sm:inline ' : ''}rounded-full border hairline-border-strong px-2.5 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]`}>
+            {view === 'tower' || view === 'pad' ? 'Sand · Sail · Surf' : 'Sail & Surf'}
           </span>
           {showEditControls && (
             <span
@@ -509,7 +515,16 @@ export function App() {
                 {hasKey ? 'Edit key set' : 'Add edit key'}
               </button>
             )}
-            {TOUR.scenes.length > 0 && (
+            {view === 'pad' && (
+              <button
+                type="button"
+                onClick={() => chooseView('tower')}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
+              >
+                Tower <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {TOUR.scenes.length > 0 && view !== 'pad' && (
               <button
                 type="button"
                 onClick={() => openTour(TOUR_STOPS[0]?.sceneId ?? TOUR.scenes[0].id)}
@@ -521,24 +536,29 @@ export function App() {
               </button>
             )}
             <a
-              href="#/map"
-              onClick={(e) => { e.preventDefault(); chooseView('checklist'); }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
+              href="#/pad"
+              onClick={(e) => { e.preventDefault(); chooseView('pad'); }}
+              aria-current={view === 'pad' ? 'page' : undefined}
+              data-testid="open-pad"
+              className={`${view === 'pad' ? 'hidden sm:inline-flex border-[rgb(var(--c-f59e0b)/0.6)]' : 'inline-flex'}  min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]`}
             >
-              Full Directory <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Full Directory <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </span>
         </div>
-      </header>
+      </header>}
 
+      {view === 'pad' ? (
+        <Suspense fallback={<p className="p-6 text-[0.875rem]" role="status">Opening the directory pad…</p>}><PadPage /></Suspense>
+      ) : (
       <div data-theme={view === 'studio' ? 'studio' : undefined} className={view === 'studio' ? 'min-h-[calc(100dvh-4rem)]' : undefined}>
       <main className="mx-auto max-w-[1360px] space-y-5 px-4 py-5 sm:px-6">
-        <p className={view === 'studio' ? 'hidden max-w-[52rem] text-[13px] leading-[1.55] text-[var(--st-text-2)] lg:block' : 'max-w-[52rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]'}>
+        {!EMBED && <p className={view === 'studio' ? 'hidden max-w-[52rem] text-[13px] leading-[1.55] text-[var(--st-text-2)] lg:block' : 'max-w-[52rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]'}>
           {view === 'tower' ? 'Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model.' : 'Explore Sail and Surf residences at SCAD Victory Village. Select any apartment or common space on the floor map or directory to view its 3D model, floor-plan cutaway, or interactive walkthrough.'}
-        </p>
+        </p>}
 
-        <nav className="flex flex-wrap gap-2" aria-label="Tour views">
-          {(['tower', 'checklist', 'walk'] as const).map((m) => (
+        {!EMBED && <nav className="flex flex-wrap gap-2" aria-label="Tour views">
+          {(['tower', 'pad', 'checklist', 'walk'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -551,7 +571,7 @@ export function App() {
                   : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
               }`}
             >
-              {m === 'tower' ? 'Tower explorer' : m === 'checklist' ? 'Floor map & rooms' : 'Maintenance map'}
+              {m === 'tower' ? 'Tower explorer' : m === 'pad' ? 'Directory pad' : m === 'checklist' ? 'Floor map & rooms' : 'Maintenance map'}
             </button>
           ))}
           {view === 'walk' && (
@@ -564,7 +584,7 @@ export function App() {
               Check every room: Next room, or swipe the picture left and right.
             </span>
           )}
-        </nav>
+        </nav>}
 
         {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} onOpenMaintenance={openMaintenance} /></Suspense>}
 
@@ -1055,15 +1075,22 @@ export function App() {
         </div>
         )}
 
-        <footer className="pb-6 text-[0.75rem] leading-relaxed text-[rgb(var(--c-85858b))]">
+        {!EMBED && <footer className="pb-6 text-[0.75rem] leading-relaxed text-[rgb(var(--c-85858b))]">
           SCAD Victory Village · 3D Tour. Floor-plan positions and room dimensions are derived from architectural drawings for reference.
           <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             <a className="underline underline-offset-2 hover:text-[rgb(var(--c-ededed))]" href="https://github.com/cornishlikeadam/victory-village-suite" target="_blank" rel="noreferrer">Victory Village Suite source on GitHub</a>
             <a className="underline underline-offset-2 hover:text-[rgb(var(--c-ededed))]" href="https://github.com/cornishlikeadam/victory-village-3d-tour" target="_blank" rel="noreferrer">3D Tour source on GitHub</a>
           </span>
-        </footer>
+        </footer>}
       </main>
       </div>
+      )}
+      {!EMBED && !tourScene && view !== 'pad' && !pop.open && (
+        <button type="button" data-pop-open data-testid="pop-open" className="pop-button" onClick={() => popStore.set({ open: true })}>
+          <PictureInPicture2 className="h-4 w-4" aria-hidden="true" /> Pop out tower
+        </button>
+      )}
+      {!EMBED && !tourScene && pop.open && <Suspense fallback={null}><PopBox onPad={() => chooseView('pad')} /></Suspense>}
       {tourScene && (
         <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-[#1f2a37] text-white" role="status">Opening tour…</div>}>
           <TourViewer key={tourScene === null ? 'x' : 'tour'} initialSceneId={tourScene} initialStopId={window.location.hash.split('/')[3]} onClose={closeTour} closeLabel={studio ? "Back to Spatial Studio" : "Back to tower explorer"} />
