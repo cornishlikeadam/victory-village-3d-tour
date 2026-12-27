@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#141415" />
+    <script>
+      // Resume an unlocked tab before first paint (value must match ENTRY_SESSION in the gate script below).
+      try {
+        if (sessionStorage.getItem('vv-entry-unlocked') === 'v1') {
+          document.documentElement.classList.add('entry-resume');
+          document.documentElement.dataset.entryUnlocked = 'true';
+        }
+      } catch (e) {}
+    </script>
     <title>Victory Village · 3D Tour</title>
     <meta name="description" content="Explore SCAD Victory Village Sand, Sail and Surf apartments in 3D — interactive floor plans, room models, and corridor walkthroughs." />
     <link rel="icon" href="/victory-village-3d-tour/favicon.ico" sizes="any" />
@@ -13,6 +22,198 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Oswald:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" />
+
+    <style>
+      /* Entry gate. Inline so it paints before the app bundle and never leaves content uncovered. */
+      html { background-color: #141415; }
+      html.entry-resume #entry-gate,
+      #entry-gate[hidden],
+      #root[hidden] { display: none !important; }
+      .vv-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: clamp(20px, 5vh, 56px) 20px max(20px, env(safe-area-inset-bottom));
+        background-color: #131110;
+        background-image:
+          radial-gradient(ellipse 80% 60% at 50% 28%, rgba(243, 181, 98, 0.14), transparent 65%),
+          radial-gradient(rgba(242, 236, 226, 0.07) 1px, transparent 1.2px);
+        background-size: auto, 24px 24px;
+        color: #f2ece2;
+        font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .vv-gate__inner {
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 0 28px;
+      }
+      .vv-gate__card {
+        width: min(100%, 470px);
+        padding: clamp(26px, 5vw, 42px);
+        border: 1px solid rgba(242, 236, 226, 0.14);
+        border-radius: 24px;
+        background: linear-gradient(180deg, rgba(27, 23, 20, 0.96), rgba(21, 18, 16, 0.96));
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        animation: vv-gate-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes vv-gate-rise {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+      }
+      .vv-gate__kicker {
+        margin: 0;
+        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f3b562;
+      }
+      .vv-gate h1 {
+        margin: 14px 0 10px;
+        font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+        font-size: clamp(34px, 7.4vw, 46px);
+        font-weight: 400;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+        color: #f2ece2;
+      }
+      .vv-gate h1 em { font-style: italic; color: #f3b562; }
+      .vv-gate__lede {
+        margin: 0;
+        max-width: 38ch;
+        font-size: 14px;
+        line-height: 1.6;
+        color: rgba(242, 236, 226, 0.62);
+      }
+      .vv-gate__form { margin-top: 26px; }
+      .vv-gate__label {
+        display: block;
+        margin-bottom: 8px;
+        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(242, 236, 226, 0.7);
+      }
+      .vv-gate__field { position: relative; }
+      .vv-gate__input {
+        display: block;
+        width: 100%;
+        height: 56px;
+        margin: 0;
+        padding: 0 82px 0 16px;
+        border: 1px solid rgba(242, 236, 226, 0.22);
+        border-radius: 14px;
+        background: rgba(13, 11, 9, 0.62);
+        color: #f2ece2;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+      }
+      .vv-gate__input:hover { border-color: rgba(242, 236, 226, 0.36); }
+      .vv-gate__input:focus {
+        outline: none;
+        border-color: #f3b562;
+        background: rgba(13, 11, 9, 0.86);
+        box-shadow: 0 0 0 3px rgba(243, 181, 98, 0.2);
+      }
+      .vv-gate__input[aria-invalid='true'] { border-color: #ff8b8e; box-shadow: 0 0 0 3px rgba(255, 139, 142, 0.14); }
+      .vv-gate__input::-moz-placeholder { color: rgba(242, 236, 226, 0.3); letter-spacing: 0.02em; }
+      .vv-gate__input::placeholder { color: rgba(242, 236, 226, 0.3); letter-spacing: 0.02em; }
+      .vv-gate__reveal {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        min-width: 60px;
+        height: 44px;
+        margin: 0;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: rgba(242, 236, 226, 0.7);
+        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .vv-gate__reveal:hover { color: #f3b562; background: rgba(242, 236, 226, 0.06); }
+      .vv-gate__error {
+        min-height: 20px;
+        margin: 9px 2px 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #ff9da0;
+      }
+      .vv-gate__submit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 52px;
+        margin: 4px 0 0;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 999px;
+        background: #f3b562;
+        color: #1f1a13;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color 160ms ease, opacity 160ms ease;
+      }
+      .vv-gate__submit:hover:not(:disabled) { background: #f7c47d; }
+      .vv-gate__submit:disabled { opacity: 0.65; cursor: progress; }
+      .vv-gate__submit svg { flex: none; }
+      .vv-gate__note {
+        margin: 18px 0 0;
+        padding-top: 16px;
+        border-top: 1px solid rgba(242, 236, 226, 0.1);
+        font-size: 12px;
+        line-height: 1.55;
+        color: rgba(242, 236, 226, 0.48);
+      }
+      .vv-gate__foot {
+        margin: 0;
+        text-align: center;
+        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(242, 236, 226, 0.36);
+      }
+      @media (max-width: 420px) {
+        .vv-gate { padding-left: 16px; padding-right: 16px; }
+        .vv-gate__card { border-radius: 20px; }
+      }
+      @media (max-width: 360px) {
+        .vv-gate__kicker { font-size: 9px; letter-spacing: 0.08em; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .vv-gate__card { animation: none; }
+        .vv-gate__input, .vv-gate__submit, .vv-gate__reveal { transition: none; }
+      }
+    </style>
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Victory Village · 3D Tour" />
@@ -26,10 +227,157 @@
     <meta name="twitter:title" content="Victory Village · 3D Tour" />
     <meta name="twitter:description" content="Explore SCAD Victory Village Sand, Sail and Surf apartments in 3D — interactive floor plans, room models, and corridor walkthroughs." />
     <meta name="twitter:image" content="https://victory-village-3d-tour.vercel.app/og-image.png" />
-    <script type="module" crossorigin src="/victory-village-3d-tour/assets/index-DsbjPpfQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/victory-village-3d-tour/assets/index-CVEo4bP5.css">
+    <script type="module" crossorigin src="/victory-village-3d-tour/assets/index-Bz45Z0QU.js"></script>
+    <link rel="stylesheet" crossorigin href="/victory-village-3d-tour/assets/index-XUJgKHin.css">
   </head>
   <body>
-    <div id="root"></div>
+    <main id="entry-gate" class="vv-gate" aria-labelledby="entry-gate-title">
+      <div class="vv-gate__inner">
+        <section class="vv-gate__card">
+          <p class="vv-gate__kicker">Victory Village · Sand · Sail · Surf</p>
+          <h1 id="entry-gate-title">You&rsquo;re at the gate. <em>Step inside.</em></h1>
+          <p class="vv-gate__lede">This 3D tour is private. Enter the password to continue.</p>
+          <form id="entry-gate-form" class="vv-gate__form" novalidate>
+            <label class="vv-gate__label" for="entry-password">Password</label>
+            <div class="vv-gate__field">
+              <input class="vv-gate__input" id="entry-password" name="password" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Enter password" aria-describedby="entry-gate-error entry-gate-note" required />
+              <button class="vv-gate__reveal" id="entry-gate-reveal" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+            <p class="vv-gate__error" id="entry-gate-error" role="alert"></p>
+            <button class="vv-gate__submit" id="entry-gate-submit" type="submit">
+              <span id="entry-gate-submit-label">Enter the tour</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <noscript><p class="vv-gate__error">JavaScript is required to enter the tour.</p></noscript>
+          </form>
+          <p class="vv-gate__note" id="entry-gate-note">Unlocks this browser tab only. Close the tab and the password is asked again.</p>
+        </section>
+      </div>
+      <p class="vv-gate__foot">SCAD Victory Village · Savannah, Georgia</p>
+    </main>
+    <div id="root" hidden></div>
+    <script>
+      (function () {
+        'use strict';
+        // Entry gate. To change the password, replace ENTRY_HASH with the SHA-256 hex of
+        // "victory-village-entry:v1:" + the new password (spaces are ignored while typing), and
+        // bump ENTRY_SESSION here and the stored 'v1' in the head check so open tabs must enter it again:
+        //   node -e "console.log(require('crypto').createHash('sha256').update('victory-village-entry:v1:' + process.argv[1]).digest('hex'))" 'new-password'
+        var ENTRY_SESSION = 'v1';
+        var ENTRY_SALT = 'victory-village-entry:v1:';
+        var ENTRY_HASH = '940252fbe325abe7701d22b2db24cf82512d33e93e356542176819443c3bc808';
+        var STORAGE_KEY = 'vv-entry-unlocked';
+        var doc = document.documentElement;
+        var gate = document.getElementById('entry-gate');
+        var root = document.getElementById('root');
+        var form = document.getElementById('entry-gate-form');
+        var input = document.getElementById('entry-password');
+        var error = document.getElementById('entry-gate-error');
+        var submit = document.getElementById('entry-gate-submit');
+        var submitLabel = document.getElementById('entry-gate-submit-label');
+        var reveal = document.getElementById('entry-gate-reveal');
+        var busy = false;
+
+        function readSession() {
+          try { return sessionStorage.getItem(STORAGE_KEY) === ENTRY_SESSION; } catch (e) { return false; }
+        }
+        function setError(message) {
+          error.textContent = message || '';
+          if (message) input.setAttribute('aria-invalid', 'true');
+          else input.removeAttribute('aria-invalid');
+        }
+        function resetSubmit() {
+          busy = false;
+          submit.disabled = false;
+          submit.removeAttribute('aria-busy');
+          submitLabel.textContent = 'Enter the tour';
+        }
+        function openGate() {
+          busy = true;
+          submit.disabled = true;
+          submit.setAttribute('aria-busy', 'true');
+          submitLabel.textContent = 'Opening\u2026';
+          setError('');
+          try { sessionStorage.setItem(STORAGE_KEY, ENTRY_SESSION); } catch (e) {}
+          doc.dataset.entryUnlocked = 'true';
+          window.dispatchEvent(new Event('vv:entry-unlocked'));
+        }
+        function sha256(text) {
+          try {
+            return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buffer) {
+              return Array.prototype.map.call(new Uint8Array(buffer), function (byte) {
+                return byte.toString(16).padStart(2, '0');
+              }).join('');
+            });
+          } catch (e) {
+            return Promise.reject(e);
+          }
+        }
+
+        if (readSession()) {
+          doc.dataset.entryUnlocked = 'true';
+          gate.hidden = true;
+          root.hidden = false;
+        }
+
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (busy) return;
+          var entered = input.value.replace(/\s+/g, '');
+          if (!entered) {
+            setError('Enter the password to continue.');
+            input.focus();
+            return;
+          }
+          if (!window.crypto || !window.crypto.subtle) {
+            setError('This browser cannot check the password here. Open the site over HTTPS.');
+            return;
+          }
+          busy = true;
+          submit.disabled = true;
+          submit.setAttribute('aria-busy', 'true');
+          submitLabel.textContent = 'Checking\u2026';
+          setError('');
+          sha256(ENTRY_SALT + entered).then(function (digest) {
+            if (digest === ENTRY_HASH) {
+              openGate();
+              return;
+            }
+            resetSubmit();
+            setError('That password doesn\u2019t match. Try again.');
+            input.focus();
+            input.select();
+          }, function () {
+            resetSubmit();
+            setError('This browser cannot check the password here. Open the site over HTTPS.');
+          });
+        });
+
+        input.addEventListener('input', function () {
+          if (error.textContent) setError('');
+        });
+
+        reveal.addEventListener('click', function () {
+          var show = input.type === 'password';
+          var end = input.value.length;
+          input.type = show ? 'text' : 'password';
+          reveal.textContent = show ? 'Hide' : 'Show';
+          reveal.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          reveal.setAttribute('aria-pressed', String(show));
+          input.focus();
+          try { input.setSelectionRange(end, end); } catch (e) {}
+        });
+
+        window.addEventListener('vv:entry-load-error', function () {
+          root.hidden = true;
+          resetSubmit();
+          setError('The tour could not load. Check your connection and try again.');
+        });
+
+        if (!readSession() && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+          input.focus();
+        }
+      })();
+    </script>
   </body>
 </html>
