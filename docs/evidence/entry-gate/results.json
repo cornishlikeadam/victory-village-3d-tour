@@ -1,6 +1,6 @@
 {
-  "checkedAt": "2026-12-27T00:17:48.162Z",
-  "tourUrl": "http://localhost:8765/victory-village-3d-tour/",
+  "checkedAt": "2026-12-27T00:19:15.336Z",
+  "tourUrl": "https://cornishlikeadam.github.io/victory-village-3d-tour/",
   "results": [
     {
       "run": "1440x900",
@@ -196,9 +196,9 @@
     },
     {
       "run": "320x568",
-      "label": "deep link survives unlock and opens 2201",
+      "label": "deep link survives unlock and opens Sand 1101",
       "ok": true,
-      "detail": "#/tower/sail/2/sail-2201 :: Victory Village · 3D Tour Sand · Sail · Surf Tour Full Directory Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model. "
+      "detail": "#/tower/sand/1/sand-1101 :: Victory Village · 3D Tour Sand · Sail · Surf Tour Full Directory Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model. "
     },
     {
       "run": "320x568",
