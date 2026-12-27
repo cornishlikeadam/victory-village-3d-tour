@@ -1,0 +1,210 @@
+{
+  "checkedAt": "2026-12-27T00:17:48.162Z",
+  "tourUrl": "http://localhost:8765/victory-village-3d-tour/",
+  "results": [
+    {
+      "run": "1440x900",
+      "label": "gate is visible at entry, app root hidden and empty",
+      "ok": true,
+      "detail": "{\"gate\":true,\"rootHidden\":true,\"rootChildren\":0}"
+    },
+    {
+      "run": "1440x900",
+      "label": "app bundle is not requested before unlock",
+      "ok": true,
+      "detail": "index-Bz45Z0QU.js, index-XUJgKHin.css"
+    },
+    {
+      "run": "1440x900",
+      "label": "no session or local unlock before the password",
+      "ok": true,
+      "detail": "{\"session\":null,\"local\":[]}"
+    },
+    {
+      "run": "1440x900",
+      "label": "password field has focus for typing",
+      "ok": true,
+      "detail": "focused=entry-password fine=true"
+    },
+    {
+      "run": "1440x900",
+      "label": "heading and label are exposed to assistive tech",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "1440x900",
+      "label": "empty password is rejected with a message",
+      "ok": true,
+      "detail": "Enter the password to continue. / aria-invalid=true"
+    },
+    {
+      "run": "1440x900",
+      "label": "editing clears the error state",
+      "ok": true,
+      "detail": "\"\" / null"
+    },
+    {
+      "run": "1440x900",
+      "label": "Show reveals the typed password",
+      "ok": true,
+      "detail": "{\"type\":\"text\",\"text\":\"Hide\",\"pressed\":\"true\",\"label\":\"Hide password\"}"
+    },
+    {
+      "run": "1440x900",
+      "label": "Hide masks it again",
+      "ok": true,
+      "detail": "{\"type\":\"password\",\"text\":\"Show\",\"pressed\":\"false\",\"label\":\"Show password\"}"
+    },
+    {
+      "run": "1440x900",
+      "label": "wrong password stays on the gate",
+      "ok": true,
+      "detail": "That password doesn’t match. Try again. / session=null"
+    },
+    {
+      "run": "1440x900",
+      "label": "wrong password requests no app chunk",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "1440x900",
+      "label": "error text sits in an alert region",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "1440x900",
+      "label": "correct password opens the app",
+      "ok": true,
+      "detail": "{\"gate\":false,\"rootHidden\":false,\"session\":\"v1\"}"
+    },
+    {
+      "run": "1440x900",
+      "label": "app chunk loads only after unlock",
+      "ok": true,
+      "detail": "App-SYBykDKm.js, App-AuTrLfpc.css"
+    },
+    {
+      "run": "1440x900",
+      "label": "tower tour content is on screen",
+      "ok": true,
+      "detail": "Victory Village · 3D Tour Sand · Sail · Surf Tour Full Directory Explore Victory Village by building"
+    },
+    {
+      "run": "1440x900",
+      "label": "reload resumes straight into the app, gate hidden before paint",
+      "ok": true,
+      "detail": "{\"resume\":true,\"gateHidden\":true,\"gateDisplay\":\"none\",\"rootHidden\":false,\"dataset\":\"true\"}"
+    },
+    {
+      "run": "1440x900",
+      "label": "reloaded app content is visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "1440x900",
+      "label": "a second tab starts locked",
+      "ok": true,
+      "detail": "{\"gate\":true,\"rootHidden\":true,\"session\":null}"
+    },
+    {
+      "run": "1440x900",
+      "label": "second tab requests no app chunk before unlock",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "1440x900",
+      "label": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "390x844",
+      "label": "gate is visible at entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "390x844",
+      "label": "no horizontal overflow",
+      "ok": true,
+      "detail": "{\"docOverflow\":0,\"bodyOverflow\":0}"
+    },
+    {
+      "run": "390x844",
+      "label": "heading, input, reveal and submit fit the viewport",
+      "ok": true,
+      "detail": "{\"vw\":390,\"vh\":844,\"input\":{\"x\":43,\"y\":423.34375,\"w\":304,\"h\":56,\"visible\":true},\"submit\":{\"x\":43,\"y\":512.34375,\"w\":304,\"h\":52,\"visible\":true},\"reveal\":{\"x\":281,\"y\":429.34375,\"w\":60,\"h\":44,\"visible\":true},\"heading\":{\"x\":43,\"y\":248.09375,\"w\":304,\"h\":70.71875,\"visible\":true}}"
+    },
+    {
+      "run": "390x844",
+      "label": "submit and reveal are at least 44px tall",
+      "ok": true,
+      "detail": "submit=52 reveal=44"
+    },
+    {
+      "run": "390x844",
+      "label": "touch device does not autofocus the field or pop the keyboard",
+      "ok": true,
+      "detail": "focused= coarse=true"
+    },
+    {
+      "run": "390x844",
+      "label": "wrong password stays on the gate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "390x844",
+      "label": "correct password opens the app",
+      "ok": true,
+      "detail": "{\"gate\":false,\"rootHidden\":false,\"session\":\"v1\"}"
+    },
+    {
+      "run": "390x844",
+      "label": "unlocked app has no horizontal overflow",
+      "ok": true,
+      "detail": "docOverflow=0"
+    },
+    {
+      "run": "390x844",
+      "label": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "run": "320x568",
+      "label": "deep link still lands on the gate",
+      "ok": true,
+      "detail": "{\"gate\":true}"
+    },
+    {
+      "run": "320x568",
+      "label": "no horizontal overflow at 320px",
+      "ok": true,
+      "detail": "{\"docOverflow\":0,\"bodyOverflow\":0}"
+    },
+    {
+      "run": "320x568",
+      "label": "gate scrolls and the submit button is reachable",
+      "ok": true,
+      "detail": "{\"layout\":{\"scrollH\":607,\"clientH\":568},\"button\":{\"x\":43,\"y\":358.234375,\"width\":234,\"height\":52}}"
+    },
+    {
+      "run": "320x568",
+      "label": "deep link survives unlock and opens 2201",
+      "ok": true,
+      "detail": "#/tower/sail/2/sail-2201 :: Victory Village · 3D Tour Sand · Sail · Surf Tour Full Directory Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model. "
+    },
+    {
+      "run": "320x568",
+      "label": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

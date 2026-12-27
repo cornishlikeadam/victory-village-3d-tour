@@ -40,6 +40,39 @@ Room posters and GLBs on `gh-pages` come from the canonical Suite with
 `node scripts/collect-assets.mjs <suite-root> <out-folder>`. Without the Suite
 API, progress on the published site is kept in the device's localStorage.
 
+### Entry password
+
+The site opens on a password gate before the app bundle loads. It is a
+browser-side check only: the repository and `gh-pages` are public, so anyone
+who reads the source can get past it and room files can still be fetched
+directly. It keeps out casual visitors, not anyone determined; use a host
+with real authentication for private material.
+
+The password itself is not stored in the repository: `index.html` compares a
+salted SHA-256 digest. An unlock lasts for the browser tab's session
+(reloading keeps it; a new tab or a closed tab asks again). Spaces in the
+typed password are ignored. To change the password, replace `ENTRY_HASH` in
+`index.html` with the digest printed below, bump the stored session value
+(`'v1'` in the head check and `ENTRY_SESSION` in the gate script), rebuild and
+publish `gh-pages`:
+
+```sh
+node -e "console.log(require('crypto').createHash('sha256').update('victory-village-entry:v1:' + process.argv[1]).digest('hex'))" 'new-password'
+```
+
+The gate is part of every build. To drive it in Chromium and refresh
+`docs/evidence/entry-gate/`:
+
+```sh
+ENTRY_PASSWORD='…' TOUR_URL=http://localhost:3477/ \
+DEEP_LINK_HASH='#/tower/sail/2/sail-2201' DEEP_LINK_EXPECT=2201 \
+PLAYWRIGHT=/path/to/node_modules/playwright node scripts/verify-entry-gate.mjs
+```
+
+The deep link defaults to Sand 1101, whose room files are on `gh-pages` but
+not in `public/`; the two overrides above use a room the checkout has. Against
+the live URL, omit them.
+
 ## Tower explorer and room journeys
 
 The default view is a cinematic tower explorer for Sand, Sail and Surf, built on
