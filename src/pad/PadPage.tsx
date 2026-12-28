@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
-  Armchair, BarChart3, BedDouble, CalendarClock, Check, Columns2, FolderKanban, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquare, MessageSquareText,
+  Armchair, BarChart3, BedDouble, CalendarClock, Check, Cctv, Columns2, FolderKanban, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquare, MessageSquareText,
   MousePointer2, Package, PictureInPicture2, Plus, RotateCcw, Ruler, StickyNote, Sunrise, Undo2, Unplug, Users, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import { assignContactToProject, opsStore } from '../ops/store';
@@ -26,9 +26,9 @@ import { padStore, takeArrived, usePad, useSample, workStore } from './store';
 import './pad.css';
 
 const ICON: Record<PanelKind, LucideIcon> = {
-  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, furniture: Armchair, contacts: Users, projects: FolderKanban, shifts: CalendarClock, comms: MessageSquare, inventory: Package, note: StickyNote, ask: MessageSquareText,
+  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, furniture: Armchair, contacts: Users, projects: FolderKanban, shifts: CalendarClock, comms: MessageSquare, inventory: Package, cameras: Cctv, note: StickyNote, ask: MessageSquareText,
 };
-const ADDABLE: PanelKind[] = ['web', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'note', 'ask'];
+const ADDABLE: PanelKind[] = ['web', 'cameras', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'note', 'ask'];
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => { window.setTimeout(r, calm() ? 0 : ms); });
 

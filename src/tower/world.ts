@@ -5,6 +5,7 @@ import { LIMITS, type Look } from './orbit';
 import * as THREE from 'three';
 import { walkPose, type BuildingLayout, type FloorLayout, type PlacedRoom } from './layout';
 import type { BakedRoom } from './models';
+import { facadeBars, makeBlinds, makeCommons } from './commonScenery';
 import { makeRoomMaterial, type TowerUniforms } from './roomMaterial';
 import {
   FLOOR_STEP, HALL_HEIGHT, ROOM_HEIGHT, bars, disposeTree, emptyRoomEdges, floorY, frameBars, glazingGeometry, hallFloorGeometry,
@@ -12,7 +13,10 @@ import {
 } from './scenery';
 
 export interface CameraPose { position: THREE.Vector3; look: THREE.Vector3; fov: number }
-export type Picked = { kind: 'room'; floor: number; roomId: string } | { kind: 'floor'; floor: number };
+export type Picked = { kind: 'room'; floor: number; roomId: string } | { kind: 'floor'; floor: number } | { kind: 'common'; floor: number; placeId: string };
+
+/** Metres from one floor to the next when the building stands at its real height, for walking and cameras. */
+export const REAL_STEP = 3.3;
 
 interface FloorParts {
   group: THREE.Group;
@@ -23,6 +27,8 @@ interface FloorParts {
   frame: THREE.MeshStandardMaterial;
   glass: THREE.ShaderMaterial;
   empty?: THREE.LineBasicMaterial;
+  /** Lobbies, common rooms and the ground outside, seen from above. */
+  commons?: THREE.Group;
   outline: THREE.LineBasicMaterial;
 }
 
@@ -42,7 +48,12 @@ export class TowerWorld {
   private shown = '';
   private inHall = false;
 
-  constructor(readonly layout: BuildingLayout) {
+  /** Real mode only: the full rooms and hall of each floor that has been visited. */
+  private indoors = new Map<number, THREE.Group>();
+
+  /** `real` stands the floors at their true height, with walls outside; otherwise they are pulled apart to look in. */
+  /** `real` puts floors at their true height. `shut` closes every apartment, for the cameras. */
+  constructor(readonly layout: BuildingLayout, readonly real = false, readonly shut = false) {
     this.root.add(makeSky(), makeGround(layout));
     layout.floors.forEach((floor, index) => this.addFloor(floor, index));
     this.addLift();
@@ -54,7 +65,7 @@ export class TowerWorld {
     sun.position.set(-60, 42, -40);
     const fill = new THREE.DirectionalLight('#8ea6d8', 0.55);
     fill.position.set(40, 60, 70);
-    this.root.add(sun, fill, new THREE.HemisphereLight('#8c97b8', '#3a2c22', 0.8));
+    this.root.add(sun, fill, real ? new THREE.HemisphereLight('#c3c8d8', '#8a7a6c', 1.7) : new THREE.HemisphereLight('#8c97b8', '#3a2c22', 0.8));
 
     this.spot = new THREE.LineLoop(
       new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5], 3)),
@@ -65,9 +76,12 @@ export class TowerWorld {
     this.root.add(this.spot);
   }
 
+  /** Height of a floor in this world. */
+  y(index: number) { return this.real ? index * REAL_STEP : floorY(index); }
+
   private addFloor(floor: FloorLayout, index: number) {
     const group = new THREE.Group();
-    group.position.y = floorY(index);
+    group.position.y = this.y(index);
     const slab = new THREE.MeshStandardMaterial({ color: '#8a8176', roughness: 0.92, transparent: true });
     const finish = new THREE.MeshStandardMaterial({ color: '#6f675e', roughness: 0.96, transparent: true });
     const frame = new THREE.MeshStandardMaterial({ color: '#2a2521', roughness: 0.5, metalness: 0.5, transparent: true });
@@ -91,14 +105,24 @@ export class TowerWorld {
       parts.garage = deck.material as THREE.MeshStandardMaterial;
       group.add(deck);
     }
+    if (this.real) {
+      const { piers, bands } = facadeBars(floor, REAL_STEP);
+      const stone = new THREE.MeshStandardMaterial({ color: '#b5a68e', roughness: 0.9 });
+      group.add(bars([...piers, ...bands], stone));
+      outline.visible = false;
+      if (this.shut) group.add(makeBlinds(floor));
+    } else {
+      parts.commons = makeCommons(this.layout, floor, 'open');
+      group.add(parts.commons);
+    }
     this.floors.push(parts);
     this.root.add(group);
   }
 
   private addLift() {
     const at = this.layout.lift;
-    if (!at) return;
-    const top = floorY(this.layout.floors.length - 1) + ROOM_HEIGHT;
+    if (!at || this.real) return;
+    const top = this.y(this.layout.floors.length - 1) + ROOM_HEIGHT;
     const glass = makeGlass();
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.6, top, 2.6).translate(0, top / 2, 0), glass);
     shaft.position.set(at[0], 0, at[1]);
@@ -146,7 +170,7 @@ export class TowerWorld {
       for (const index of visible) {
         for (const room of this.layout.floors[index].rooms) {
           if (room.type !== type) continue;
-          stand.compose(new THREE.Vector3(room.originX, floorY(index), room.originZ), new THREE.Quaternion().setFromAxisAngle(up, room.yaw), one);
+          stand.compose(new THREE.Vector3(room.originX, this.y(index), room.originZ), new THREE.Quaternion().setFromAxisAngle(up, room.yaw), one);
           mesh.setMatrixAt(n, matrix.multiplyMatrices(stand, this.toMetres.get(type)!));
           info.setXY(n, index, room.source === 'typical' ? 1 : room.source === 'estimate' ? 2 : 0);
           n += 1;
@@ -183,6 +207,7 @@ export class TowerWorld {
       f.glass.uniforms.uAlpha.value = (hall ? 0.5 : 1) * (1 - cleared * 0.55);
       f.glass.uniforms.uWarm.value = 1 - beside * 0.8;
       f.outline.opacity = 0.16 + cleared * 0.2 + (1 - beside) * focus * 0.3;
+      if (f.commons) f.commons.visible = !hall && cleared < 0.35;
       if (f.empty) f.empty.opacity = (1 - cleared * 0.8) * (0.75 - beside * 0.35);
     });
     // Rooms that have been cleared away completely need not be drawn at all.
@@ -197,7 +222,7 @@ export class TowerWorld {
     } else if (!hall) {
       for (const { mesh } of this.roomMeshes) mesh.count = this.copiesUpTo(Infinity, mesh);
     }
-    if (this.cab) this.cab.position.y = floorY(ride);
+    if (this.cab) this.cab.position.y = this.y(ride);
     if (this.cab) this.cab.visible = !hall;
   }
 
@@ -214,9 +239,37 @@ export class TowerWorld {
     }
     if (index === null || this.hall) return;
     const scenery = makeHall(this.layout, this.layout.floors[index]);
-    scenery.group.position.y = floorY(index);
+    scenery.group.add(makeCommons(this.layout, this.layout.floors[index], 'full'));
+    scenery.group.position.y = this.y(index);
     this.hall = { index, scenery };
     this.root.add(scenery.group);
+  }
+
+  /**
+   * Real mode: draw from a point on one floor. Outdoors the whole building shows;
+   * indoors only that floor does, which is all a person in a hall can see.
+   */
+  standOn(index: number, outdoors: boolean) {
+    this.uniforms.uRide.value = index;
+    this.uniforms.uFocus.value = 0;
+    this.uniforms.uGlow.value = 0.8;
+    this.inHall = true;
+    this.indoor(index);
+    if (outdoors) this.indoor(0);
+    this.showFloors(outdoors ? this.layout.floors.map((_, i) => i) : [index]);
+    this.indoors.forEach((group, i) => { group.visible = i === index || (outdoors && i === 0); });
+    for (const f of this.floors) f.glass.uniforms.uAlpha.value = outdoors ? 0.85 : 0.5;
+  }
+
+  private indoor(index: number) {
+    if (this.indoors.has(index)) return;
+    const floor = this.layout.floors[index];
+    const { group } = makeHall(this.layout, floor);
+    group.children[group.children.length - 1].visible = false;
+    group.add(makeCommons(this.layout, floor, 'full'));
+    group.position.y = this.y(index);
+    this.indoors.set(index, group);
+    this.root.add(group);
   }
 
   setHallVisible(visible: boolean) { if (this.hall) this.hall.scenery.group.visible = visible; }
@@ -236,7 +289,7 @@ export class TowerWorld {
   markRoom(index: number, room: PlacedRoom | undefined) {
     this.spot.visible = Boolean(room);
     if (!room) return;
-    this.spot.position.set(room.x, floorY(index) + 0.08, room.z);
+    this.spot.position.set(room.x, this.y(index) + 0.08, room.z);
     this.spot.scale.set(room.width - 0.1, 1, room.depth - 0.1);
   }
 
@@ -245,7 +298,7 @@ export class TowerWorld {
     this.tunnel.visible = strength > 0.01;
     if (!this.tunnel.visible) return;
     const { mouth, heading } = this.hallMouth(index, stop);
-    this.tunnel.position.set(mouth.x, floorY(index), mouth.z);
+    this.tunnel.position.set(mouth.x, this.y(index), mouth.z);
     this.tunnel.rotation.y = heading;
     const mesh = this.tunnel.children[0] as THREE.InstancedMesh;
     (mesh.material as THREE.MeshBasicMaterial).opacity = strength;
@@ -289,7 +342,7 @@ export class TowerWorld {
     const nearest = Math.min(framed, Math.max(framed / LIMITS.outside.zoom[1], toward * THREE.MathUtils.lerp(1.2, 0.75, focus)));
     const reach = Math.log(framed / nearest) / Math.log(LIMITS.outside.zoom[1]);
     const distance = framed / (look.zoom > 1 ? look.zoom ** reach : look.zoom);
-    const target = new THREE.Vector3(look.panX, THREE.MathUtils.lerp(height * 0.46, floorY(ride) + 0.6, focus), look.panZ);
+    const target = new THREE.Vector3(look.panX, THREE.MathUtils.lerp(height * 0.46, this.y(ride) + 0.6, focus), look.panZ);
     const away = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
     // Slid to the far side, the same distance would end indoors: step back until the camera is past the glass.
     const past = (from: number, to: number, half: number) => (Math.abs(to) < 1e-4 ? Infinity : (Math.sign(to) * half - from) / to);
@@ -307,7 +360,7 @@ export class TowerWorld {
     const dir = new THREE.Vector3(Math.sin(pose.heading), 0, Math.cos(pose.heading));
     const left = new THREE.Vector3(Math.cos(pose.heading), 0, -Math.sin(pose.heading));
     // Lean to the far wall, so more of the room shows.
-    const position = new THREE.Vector3(pose.at[0], floorY(index) + EYE, pose.at[1]).addScaledVector(dir, -back).addScaledVector(left, -pose.side * this.layout.hallWidth * 0.26);
+    const position = new THREE.Vector3(pose.at[0], this.y(index) + EYE, pose.at[1]).addScaledVector(dir, -back).addScaledVector(left, -pose.side * this.layout.hallWidth * 0.26);
     const yaw = pose.heading + pose.side * THREE.MathUtils.lerp(0.52, 0.56, narrow) + own.turn;
     const look = position.clone().add(new THREE.Vector3(Math.sin(yaw) * 6, -0.62 - Math.tan(own.tilt) * 6, Math.cos(yaw) * 6));
     return { position, look, fov: THREE.MathUtils.lerp(56, 66, narrow) / own.zoom };
@@ -319,7 +372,7 @@ export class TowerWorld {
     if (t >= 1) return to;
     if (t <= 0) return from;
     const { mouth, dir } = this.hallMouth(index, stop);
-    const y = floorY(index) + EYE;
+    const y = this.y(index) + EYE;
     const outer = mouth.clone().addScaledVector(dir, -34).setY(y + 5.5);
     const near = mouth.clone().addScaledVector(dir, -14).setY(y + 0.2);
     const inside = to.position.clone().addScaledVector(dir, -Math.min(6, to.position.distanceTo(near) * 0.4)).setY(y);
@@ -332,7 +385,7 @@ export class TowerWorld {
 
   /** Through the door and into the room. */
   enterPose(t: number, from: CameraPose, index: number, room: PlacedRoom): CameraPose {
-    const y = floorY(index) + 1.5;
+    const y = this.y(index) + 1.5;
     const door = new THREE.Vector3(room.door[0], y, room.door[1]);
     const inward = new THREE.Vector3(-room.front[0], 0, -room.front[1]);
     const end = door.clone().addScaledVector(inward, 1.1);
@@ -350,13 +403,23 @@ export class TowerWorld {
       if (this.inHall && i !== index) return;
       // A floor that has been cleared away is glass; look through it.
       if (!this.inHall && focus > 0.5 && i > ride + 0.5) return;
-      const y = floorY(i);
+      const y = this.y(i);
       for (const room of floor.rooms) {
         box.min.set(room.x - room.width / 2, y, room.z - room.depth / 2);
         box.max.set(room.x + room.width / 2, y + (this.inHall ? HALL_HEIGHT : 1.6), room.z + room.depth / 2);
         if (!ray.intersectBox(box, hit)) continue;
         const distance = hit.distanceTo(ray.origin);
         if (!best || distance < best.distance) best = { picked: { kind: 'room', floor: i, roomId: room.id }, distance };
+      }
+      for (const c of floor.commons) {
+        if (c.kind === 'stair' || c.kind === 'elevator' || (c.outdoor && this.inHall)) continue;
+        for (const r of c.rects) {
+          box.min.set(r.x0, y, r.z0);
+          box.max.set(r.x1, y + (this.inHall ? HALL_HEIGHT : c.outdoor ? 0.1 : 1.05), r.z1);
+          if (!ray.intersectBox(box, hit)) continue;
+          const distance = hit.distanceTo(ray.origin);
+          if (!best || distance < best.distance) best = { picked: { kind: 'common', floor: i, placeId: c.id }, distance };
+        }
       }
       if (this.inHall) return;
       box.min.set(-this.layout.halfWidth, y - 0.4, -this.layout.halfDepth);

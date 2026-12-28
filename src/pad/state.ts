@@ -5,7 +5,7 @@ import { readTowerRoute, towerHash, type JourneyBuilding, type JourneyRoom } fro
 
 export const MAX_PANELS = 9;
 export const PAD_STORAGE = 'vv3d-pad-v1';
-export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'note', 'ask'] as const;
+export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'cameras', 'note', 'ask'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export interface Focus { building: JourneyBuilding; floor: number; roomId: string | null }
@@ -36,6 +36,8 @@ export interface Panel {
   ticked?: string[];
   /** contacts: the focal contact selected for moving/assigning to a project. */
   contactId?: string;
+  /** cameras: which views show, one or four. None yet means they follow the selection. */
+  cams?: string[];
 }
 export interface PadState { panels: Panel[] }
 export type PanelSpec = Partial<Omit<Panel, 'id' | 'kind'>> & { kind: PanelKind };
@@ -57,6 +59,7 @@ export const PANEL_INFO: Record<PanelKind, { title: string; hint: string; w: num
   shifts: { title: 'Shifts', hint: 'Today’s RA, OA and Mentor schedule', w: 380, h: 380 },
   comms: { title: 'Teamchat', hint: 'Quick floor & team messages', w: 400, h: 400 },
   inventory: { title: 'Inventory', hint: 'Supply stock & low-stock alerts', w: 400, h: 380 },
+  cameras: { title: 'Cameras', hint: 'Simulated views of halls, lobbies and outside', w: 560, h: 480 },
   note: { title: 'Note', hint: 'Your own words, kept on this device', w: 280, h: 220 },
   ask: { title: 'Ask', hint: 'Type what you want to see', w: 340, h: 210 },
 };
@@ -303,6 +306,10 @@ export function readPad(raw: unknown, rooms: JourneyRoom[]): PadState | null {
     if (p.shade === 'model' || p.shade === 'work') panel.shade = p.shade;
     if (p.stops === 'open' || p.stops === 'all') panel.stops = p.stops;
     if (typeof p.contactId === 'string' && p.contactId.length <= 80) panel.contactId = p.contactId;
+    if (kind === 'cameras' && Array.isArray(p.cams)) {
+      const cams = p.cams.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]{3,60}$/.test(id)).slice(0, 4);
+      if (cams.length) panel.cams = cams;
+    }
     if (Array.isArray(p.ticked)) panel.ticked = p.ticked.filter((id): id is string => typeof id === 'string' && known.has(id));
     panels.push(panel);
   }

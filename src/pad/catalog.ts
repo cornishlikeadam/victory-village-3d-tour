@@ -13,6 +13,8 @@ export function sitePages(tours: TourRef[], studioHash: string | null): SitePage
     { title: 'Floor map & room checker', hint: 'Sail and Surf, one room at a time', hash: '#/map', words: 'floor map checklist check rooms swipe directory plan sail surf' },
     { title: 'Maintenance map', hint: 'Log and track work by room', hash: '#/maintenance', words: 'maintenance work repair task fix dispatch report plumbing electrical' },
     { title: 'Studio renders', hint: 'Tower, courtyards, shared spaces and rooms', hash: '#/renders', words: 'studio renders gallery photos lighting openpbr dusk aerial courtyard lobby lounge kitchen bedroom living' },
+    { title: 'Camera wall', hint: 'Simulated views of halls, lobbies and outside', hash: '#/cameras', words: 'cameras camera cctv security live stream footage wall outside lobby hall' },
+    ...BUILDING_IDS.map((id) => ({ title: `Walk ${BUILDING_NAMES[id]}`, hint: 'Lobbies, common rooms and outside, on foot', hash: towerHash({ building: id, floor: 1, view: 'walk' }), words: `walk common areas commons lobby foyer courtyard outside laundry study ${id}` })),
     { title: 'Operations hub', hint: 'Property management, inspections and ledger', hash: '#/ops', words: 'operations property management inspections ledger campus' },
     { title: 'Teamchat', hint: 'Staff channels, floor broadcasts and demos', hash: '#/ops/comms', words: 'teamchat chat comms messages broadcast ra mentors community director' },
     { title: 'RA & OA shifts', hint: 'Daily schedule, breaks and shift swaps', hash: '#/ops/shifts', words: 'shifts schedule calendar ra oa break swap rotation' },
@@ -66,7 +68,7 @@ export function pageTitle(hash: string, pages: SitePage[], rooms: JourneyRoom[])
     const name = BUILDING_NAMES[route.building];
     const room = rooms.find((r) => r.id === route.roomId);
     if (room) return `${name} ${room.roomNumber}`;
-    return route.view === 'building' ? `${name} tower` : `${name} floor ${route.floor}`;
+    return route.view === 'walk' ? `Walking ${name} floor ${route.floor}` : route.view === 'building' ? `${name} tower` : `${name} floor ${route.floor}`;
   }
   const path = hash.split('?')[0];
   return pages.find((p) => p.hash === path || path.startsWith(`${p.hash}/`))?.title ?? (path.startsWith('#/studio') ? 'Spatial studio' : 'Page');

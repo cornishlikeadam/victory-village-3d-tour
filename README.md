@@ -119,6 +119,28 @@ to the exact room record.
 See [Tower journey implementation and verification](docs/TOWER-JOURNEY.md) for
 routes, local environment settings, registry sync, and remaining media needs.
 
+## Common areas on foot, and the camera wall
+
+"Walk the common areas" opens lobbies, elevator lobbies, study rooms, laundry,
+courtyards, sidewalks and Sail's parking decks, joined to the halls:
+`#/tower/surf/1/walk/surf-1-150`. Walk with WASD, the arrow keys or the thumb
+stick, or tap the floor. Tap a door to see that room.
+
+- Sail and Surf follow the architect sheets, furniture included
+  (`src/data/commonPlan.ts`). Colours are ours and nothing is checked on site.
+- Sand has no sheet. Its shared rooms and their furniture are guesses, and the
+  panel says so.
+
+`#/cameras` is a **simulated** camera wall: one, four or nine pictures drawn
+from the same 3D model, by building and area. No real camera is connected. The
+people are made up, and apartments are drawn as closed blocks, so no picture
+shows inside one. Turn, zoom, name and save angles, or hang your own camera from
+the walk view. Choices stay on the device (`vv.cameras.v1`). The Directory pad
+has the same pictures as a panel.
+
+One renderer draws every picture (`src/cameras/engine.ts`), because browsers
+allow only a few 3D views at once. It stops when paused, hidden or off screen.
+
 ## Progress and room tools
 
 Open `#/progress` for a room-by-room night view, counts by building and floor,
@@ -161,6 +183,7 @@ npm run dev                      # http://localhost:3457
 npm run dev:pair                 # Suite on :3476 and tour on :3477, linked
 npm test
 npm run build
+npm run verify:mobile            # phone sizes; run build:pages first, set PLAYWRIGHT and CHROME if needed
 npm run check:finish-coverage    # every room model's surfaces are recognised
 ```
 

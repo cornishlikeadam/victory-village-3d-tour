@@ -8,6 +8,7 @@
 //
 // Usage:
 //   PLAYWRIGHT=/path/to/node_modules/playwright node scripts/verify-mobile-lusor.mjs
+//   Without a Playwright browser download, add CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'.
 //   TOUR_URL=https://cornishlikeadam.github.io/victory-village-3d-tour/ PLAYWRIGHT=... npm run verify:mobile
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -127,7 +128,7 @@ const VIEWPORTS = [
   { id: 'phone-landscape', width: 852, height: 393, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ];
 
-const browser = await playwright.chromium.launch({ headless: true });
+const browser = await playwright.chromium.launch({ headless: true, ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 
 try {
   // 1. Entry gate check (locked) at modern iPhone width
@@ -146,7 +147,7 @@ try {
   }
 
   // 2. Unlocked mobile walkthroughs across 3 viewports
-  for (const vp of VIEWPORTS) {
+  await Promise.all(VIEWPORTS.map(async (vp) => {
     const ctx = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.isMobile,
@@ -252,14 +253,27 @@ try {
       await page.screenshot({ path: path.join(OUT, 'mobile-pad.jpg'), type: 'jpeg', quality: 82 });
     }
 
+    // Camera wall, one camera, and a walk through a lobby
+    for (const [name, hash, ready] of [['cameras', '#/cameras', '.cam-tile canvas[data-drawn]'], ['one-camera', '#/cameras/surf-1-150', '.cam-stage canvas[data-drawn]'], ['walk', '#/tower/surf/1/walk/surf-1-150', '.walk-stage canvas']]) {
+      await page.goto(`${baseUrl}${hash}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      const shown = await page.locator(ready).first().waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+      await page.waitForTimeout(600);
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      record(`${vp.id}:${name}`, shown && ov <= 1, `drawn=${shown} overflow=${ov}px`);
+      if (vp.id === 'iphone-modern') await page.screenshot({ path: path.join(OUT, `mobile-${name}.jpg`), type: 'jpeg', quality: 82 });
+    }
+
     if (vp.id === 'phone-small') {
+      await page.goto(`${baseUrl}#/ops`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page.locator('[data-testid="ops-page"]').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.waitForTimeout(450);
       await page.screenshot({ path: path.join(OUT, 'mobile-small-ops.jpg'), type: 'jpeg', quality: 82 });
     }
 
     record(`${vp.id}:no-page-errors`, pageErrors.length === 0, pageErrors.join('; '));
     record(`${vp.id}:no-console-errors`, consoleErrors.length === 0, consoleErrors.join('; '));
     await ctx.close();
-  }
+  }));
 
   // 3. Desktop Operations sanity check
   {

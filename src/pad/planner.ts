@@ -24,6 +24,7 @@ const TOPICS: Array<{ kind: PanelKind; test: RegExp }> = [
   { kind: 'shifts', test: /\bshifts?\b|\bschedule\b|\bwho is working\b/ },
   { kind: 'comms', test: /\bteamchat\b|\bcomms\b|\bbroadcast\b/ },
   { kind: 'inventory', test: /\binventory\b|\bspare parts?\b|\bsupply\b|\bstock\b/ },
+  { kind: 'cameras', test: /\bcameras?\b|\bcctv\b|\bfootage\b|\blive ?(?:stream|view|feed)s?\b|\bsecurity (?:view|camera)s?\b/ },
   { kind: 'note', test: /\bnote\b|\bwrite down\b|\bremind\w*/ },
 ];
 const FLOOR_WORDS: Record<string, number> = { first: 1, ground: 1, second: 2, third: 3, fourth: 4, fifth: 5, top: -1 };
@@ -213,6 +214,7 @@ export function planRequest(text: string, now: Focus, dir: Directory, work: Open
     if (kind === 'shifts') { add('Opening today’s shifts', { kind }); answer ||= 'Daily RA, OA, and Mentor shifts with break and swap status.'; }
     if (kind === 'comms') { add('Opening teamchat', { kind }); answer ||= 'Post updates or open Operations → Teamchat for the full broadcast demo.'; }
     if (kind === 'inventory') { add('Opening supply inventory', { kind }); answer ||= 'Current spare parts and low-stock alerts synced with Maintenance.'; }
+    if (kind === 'cameras') { add(`Pointing cameras at ${place}`, { kind }); answer ||= 'Simulated views drawn from the 3D model. No real camera is connected.'; }
     if (kind === 'note') { add('Adding a note', { kind, text: '' }); answer ||= 'A blank note, saved on this device as you type.'; }
   }
 

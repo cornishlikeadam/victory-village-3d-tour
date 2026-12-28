@@ -55,6 +55,8 @@ The full-screen viewer keeps keyboard focus inside the dialog.
 ## Links and local configuration
 
 - `#/tower/sail/3` — building and floor.
+- `#/tower/sail/1/walk/sail-1-101` — on foot in a shared place; the address follows you.
+- `#/cameras/surf-1-court` — one simulated camera.
 - `#/tower/sail/1/sail-2106` or `#/room/sail-2106` — room destination.
 - `#/tower/sand/1/sand-1101?view=bath&shower=bcd2d8.gloss.hex` — a room with
   chosen finishes.

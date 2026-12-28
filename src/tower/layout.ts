@@ -9,6 +9,7 @@
 // Pure module: no three.js and no DOM, so node tests can check it.
 // World axes are metres: +x is plan right, +z is plan down, y is up.
 import { TOUR_FLOORS, type TourItem } from '../data/tour3dPlan.ts';
+import { planCommons, rect, sandCommons, type FloorCommons } from './commons.ts';
 import type { JourneyBuilding, JourneyRoom } from '../lib/journey.ts';
 
 export type Side = '+x' | '-x' | '+z' | '-z';
@@ -70,7 +71,8 @@ export interface Station {
   side: 1 | -1;
 }
 
-export interface FloorLayout {
+/** Rooms and halls, plus the shared places and where a visitor can walk (FloorCommons). */
+export interface FloorLayout extends FloorCommons {
   level: number;
   rooms: PlacedRoom[];
   /** Outer edge and any courtyard. */
@@ -126,7 +128,9 @@ const PLAN_SIZE: [RegExp, Point][] = [
 ];
 
 interface Hall { id: string; from: Point; to: Point }
-interface PlanShape { fronts: Record<string, Front>; halls: Hall[]; hallOf: (suffix: string) => string; lift: Point; outline: Point[]; topOutline?: Point[]; holes: Point[][]; garage?: Point[] }
+/** Where the drawn hall runs on a floor, when a lobby or the outside takes its place for part of the way. Doors still follow `halls`. */
+type HallLines = Record<number, [Point, Point][]>;
+interface PlanShape { lines: HallLines; fronts: Record<string, Front>; halls: Hall[]; hallOf: (suffix: string) => string; lift: Point; outline: Point[]; topOutline?: Point[]; holes: Point[][]; garage?: Point[] }
 
 const PLAN: Record<'sail' | 'surf', PlanShape> = {
   sail: {
@@ -136,6 +140,10 @@ const PLAN: Record<'sail' | 'surf', PlanShape> = {
       { id: 'north', from: [-12, 29.1], to: [249, 29.1] },
       { id: 'east', from: [249, 29.1], to: [249, 154] },
     ],
+    lines: {
+      1: [[[46.8, 29.1], [46.8, 46]], [[22, 29.1], [249, 29.1]], [[249, 29.1], [249, 154]]],
+      5: [[[46.8, 168], [46.8, 29.1]], [[22, 29.1], [249, 29.1]], [[249, 29.1], [249, 154]]],
+    },
     hallOf: (n) => (Number(n) <= 3 ? 'west' : Number(n) <= 11 ? 'north' : 'east'),
     lift: [35, 32.6],
     outline: [
@@ -158,6 +166,8 @@ const PLAN: Record<'sail' | 'surf', PlanShape> = {
       { id: 'west', from: [19.1, 128.6], to: [19.1, 19.6] },
       { id: 'north', from: [19.1, 19.6], to: [195.1, 19.6] },
     ],
+    // On level 1 the covered passage and the west lobby cut the halls.
+    lines: { 1: [[[195.1, 88.4], [195.1, 128.6]], [[195.1, 128.6], [19.1, 128.6]], [[19.1, 128.6], [19.1, 77]], [[19.1, 36.5], [19.1, 19.6]], [[19.1, 19.6], [195.1, 19.6]]] },
     hallOf: (n) => (Number(n) <= 5 ? 'east' : Number(n) <= 15 ? 'south' : Number(n) <= 23 ? 'west' : 'north'),
     lift: [185.2, 26],
     outline: [
@@ -215,6 +225,7 @@ function placeEmpty(size: Point, at: Point, front: Side) {
   return { x: at[0] - fx * (width / 2), z: at[1] - fz * (depth / 2), yaw: 0, originX: 0, originZ: 0, width, depth, front: UNIT[front], door: [at[0], at[1]] as Point };
 }
 
+const boxOf = ({ x, z, width, depth }: PlacedRoom) => rect(x - width / 2, z - depth / 2, x + width / 2, z + depth / 2);
 const headingOf = (from: Point, to: Point) => angle([to[0] - from[0], to[1] - from[1]]);
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -298,12 +309,11 @@ function planBuilding(building: 'sail' | 'surf', roster: JourneyRoom[], manifest
         return [{ id: room.id, number: room.roomNumber, source: own ? (manifest.types[own].estimate ? 'estimate' : 'model') : type ? 'typical' : 'empty', type, ...placed }];
       });
       const hallFor = (room: PlacedRoom) => halls.find((h) => h.id === shape.hallOf(suffix(room.number)))!;
-      const top = floor.level === 5 && shape.topOutline;
+      const outline = ((floor.level === 5 && shape.topOutline) || shape.outline).map(world);
+      const lines = shape.lines[floor.level]?.map(([a, b]): [Point, Point] => [world(a), world(b)]) ?? halls.map((h): [Point, Point] => [h.from, h.to]);
       return {
-        level: floor.level, rooms,
-        outline: (top || shape.outline).map(world), holes: shape.holes.map((h) => h.map(world)),
-        halls: halls.map((h): [Point, Point] => [h.from, h.to]),
-        ...buildWalk(rooms, hallFor),
+        level: floor.level, rooms, outline, holes: shape.holes.map((h) => h.map(world)), halls: lines,
+        ...buildWalk(rooms, hallFor), ...planCommons(building, floor.level, world, lines, 7 * FT, outline, rooms.map(boxOf)),
       };
     }),
   };
@@ -371,7 +381,9 @@ function sandBuilding(roster: JourneyRoom[], manifest: TowerManifest): BuildingL
         return [{ id: room.id, number: room.roomNumber, source: type ? 'model' : 'empty', type, ...placed }];
       });
       const hallFor = (room: PlacedRoom) => halls.find((h) => h.id === runOf(room.number)!.hall)!;
-      return { level, rooms, outline: SAND_OUTLINE.map(world), holes: [], halls: halls.map((h): [Point, Point] => [h.from, h.to]), ...buildWalk(rooms, hallFor) };
+      const lines = halls.map((h): [Point, Point] => [h.from, h.to]);
+      const outline = SAND_OUTLINE.map(world);
+      return { level, rooms, outline, holes: [], halls: lines, ...buildWalk(rooms, hallFor), ...sandCommons(level, world, lines, SAND_HALL, outline, rooms.map(boxOf)) };
     }),
   };
 }

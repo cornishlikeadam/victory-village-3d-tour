@@ -10,7 +10,7 @@ export const HORIZON = new THREE.Color('#3a3036');
 
 export const floorY = (index: number) => index * FLOOR_STEP;
 
-const canvasTexture = (width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+export const canvasTexture = (width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -155,6 +155,8 @@ export function glazingGeometry(floor: FloorLayout): THREE.BufferGeometry {
 }
 
 const box = new THREE.BoxGeometry(1, 1, 1);
+/** Unit shapes used by many meshes at once: box, cylinder, ball. Never disposed with a group. */
+export const SHAPES: THREE.BufferGeometry[] = [box, new THREE.CylinderGeometry(0.5, 0.5, 1, 14), new THREE.SphereGeometry(0.5, 14, 10)];
 /** Many thin boxes in one draw call: [x, y, z, width, height, depth, yaw]. */
 export function bars(list: number[][], material: THREE.Material): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(box, material, Math.max(1, list.length));
@@ -298,6 +300,7 @@ export interface HallScenery { group: THREE.Group; marker: THREE.Mesh }
 
 /** The corridor of one floor: ceiling light, door frames, signs, glass on the room side, plaster elsewhere. */
 export function makeHall(layout: BuildingLayout, floor: FloorLayout): HallScenery {
+  const ways = [...floor.openings, ...floor.links];
   const group = new THREE.Group();
   const half = layout.hallWidth / 2;
   const frames: number[][] = [];
@@ -334,6 +337,9 @@ export function makeHall(layout: BuildingLayout, floor: FloorLayout): HallScener
         const reach = otherAlongX ? [Math.min(c[0], d[0]), Math.max(c[0], d[0])] : [Math.min(c[1], d[1]), Math.max(c[1], d[1])];
         if (side > 0 ? reach[1] > fixed + half + 0.5 : reach[0] < fixed - half - 0.5) open.push([cross - half, cross + half]);
       }
+      // So do lobbies, common rooms and the strips of corridor leading to them.
+      const line = fixed + side * half;
+      for (const w of ways) if (alongX ? w.z0 < line + 0.05 && w.z1 > line - 0.05 : w.x0 < line + 0.05 && w.x1 > line - 0.05) open.push(alongX ? [w.x0, w.x1] : [w.z0, w.z1]);
       open.sort((p, q) => p[0] - q[0]);
       let at = from - half;
       for (const [start, end] of [...open, [to + half, to + half]]) {
@@ -399,7 +405,7 @@ export function makeTunnel(width: number): THREE.Group {
 export function disposeTree(root: THREE.Object3D) {
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (mesh.geometry && mesh.geometry !== box) mesh.geometry.dispose();
+    if (mesh.geometry && !SHAPES.includes(mesh.geometry)) mesh.geometry.dispose();
     if ((mesh as THREE.InstancedMesh).isInstancedMesh) (mesh as THREE.InstancedMesh).dispose();
     for (const material of Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []) {
       (material as THREE.MeshBasicMaterial).map?.dispose();

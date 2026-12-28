@@ -36,10 +36,11 @@ import { Foil } from './components/Foil';
 import { startFoil, startLight } from './lib/light';
 import './pad/embed.css';
 
-/** The six places, each with its own colour. */
+/** The seven places, each with its own colour. */
 const PLACES = [
   { id: 'tower', label: 'Tower', full: 'Tower explorer', tint: '#ff9500' },
   { id: 'progress', label: 'Progress', full: 'Progress', tint: '#5ac8fa' },
+  { id: 'cameras', label: 'Cameras', short: 'Cams', full: 'Camera wall', tint: '#0a84ff' },
   { id: 'ops', label: 'Operations', short: 'Ops', full: 'Operations and property management', tint: '#ff3b30' },
   { id: 'pad', label: 'Directory', short: 'Pad', full: 'Directory pad', tint: '#af52de' },
   { id: 'checklist', label: 'Rooms', full: 'Floor map and rooms', tint: '#34c759' },
@@ -55,6 +56,7 @@ const ProgressPage = lazy(() => import('./progress/ProgressPage'));
 const FurniturePage = lazy(() => import('./furniture/FurniturePage'));
 const CardsPage = lazy(() => import('./cards/CardsPage'));
 const RendersPage = lazy(() => import('./renders/RendersPage'));
+const CamerasPage = lazy(() => import('./cameras/CamerasPage'));
 const OpsPage = lazy(() => import('./ops/OpsPage'));
 const PopBox = lazy(() => import('./pad/PopBox').then((m) => ({ default: m.PopBox })));
 const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
@@ -62,10 +64,10 @@ const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
 type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string; estimate?: boolean };
 const PACKS = renderPacks as Record<string, SlimPack>;
 
-type Mode = 'tower' | 'progress' | 'furniture' | 'cards' | 'renders' | 'ops' | 'pad' | 'checklist' | 'walk';
+type Mode = 'tower' | 'progress' | 'furniture' | 'cards' | 'renders' | 'cameras' | 'ops' | 'pad' | 'checklist' | 'walk';
 /** Pages with an address of their own. Anything after the name belongs to the page. */
 const pageOf = (hash: string): Mode | null => {
-  const name = /^#\/(progress|furniture|cards|renders|ops)(?:[/?]|$)/.exec(hash)?.[1];
+  const name = /^#\/(progress|furniture|cards|renders|cameras|ops)(?:[/?]|$)/.exec(hash)?.[1];
   return (name as Mode | undefined) ?? null;
 };
 
@@ -600,6 +602,7 @@ export function App() {
         {view === 'furniture' && <Suspense fallback={<p role="status">Opening furniture…</p>}><FurniturePage /></Suspense>}
         {view === 'cards' && <Suspense fallback={<p role="status">Opening cards…</p>}><CardsPage /></Suspense>}
         {view === 'renders' && <Suspense fallback={<p role="status">Opening studio renders…</p>}><RendersPage /></Suspense>}
+        {view === 'cameras' && !tourScene && <Suspense fallback={<p role="status">Opening cameras…</p>}><CamerasPage /></Suspense>}
         {view === 'ops' && <Suspense fallback={<p role="status">Opening operations…</p>}><OpsPage /></Suspense>}
 
         {/* Unmounted while the tour is open so its WASD listeners and canvas don't run under it. */}

@@ -303,12 +303,12 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     const taken: [number, number][] = [];
     for (const child of layer.children) {
       const tag = child as HTMLElement;
-      const room = layout.floors[index]?.rooms.find((r) => r.id === tag.dataset.room);
+      const room = tag.dataset.common ? layout.floors[index]?.commons.find((c) => c.id === tag.dataset.common) : layout.floors[index]?.rooms.find((r) => r.id === tag.dataset.room);
       if (!room) { tag.style.visibility = 'hidden'; continue; }
       spot.set(room.x, floorY(index) + 1.9, room.z).project(camera);
       const x = (spot.x * 0.5 + 0.5) * size.width;
       const y = (-spot.y * 0.5 + 0.5) * size.height;
-      const clear = spot.z < 1 && x > 18 && x < size.width - 18 && y > 60 && y < size.height - 20 && !taken.some(([tx, ty]) => Math.abs(tx - x) < 38 && Math.abs(ty - y) < 30);
+      const clear = spot.z < 1 && x > 18 && x < size.width - 18 && y > 60 && y < size.height - 20 && !taken.some(([tx, ty]) => Math.abs(tx - x) < (tag.dataset.common ? 74 : 56) && Math.abs(ty - y) < 30);
       tag.style.visibility = clear ? 'visible' : 'hidden';
       if (clear) { taken.push([x, y]); tag.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
     }

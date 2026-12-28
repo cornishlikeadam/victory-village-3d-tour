@@ -19,6 +19,10 @@ import '../ops/ops.css';
 import type { Focus, Panel, PanelSpec } from './state';
 import { useSample, useWork, workStore } from './store';
 import { WebBox } from './WebBox';
+import { cameraFor, type Camera } from '../cameras/cameras';
+import { engine } from '../cameras/engine';
+import { Feed, usePlaying } from '../cameras/Feed';
+import { cameraStore, useCameras } from '../cameras/store';
 
 export interface PanelApi {
   select: (id: string, focus: Focus) => void;
@@ -644,6 +648,43 @@ function InventoryPanelBody() {
   );
 }
 
+function Cameras({ panel, api }: BodyProps) {
+  useCameras();
+  const all = cameraStore.all();
+  const near = cameraFor(all, panel.focus.building, panel.focus.floor);
+  const here = all.filter((c) => c.building === panel.focus.building && c.floor === panel.focus.floor);
+  const wanted = panel.cams?.flatMap((id) => cameraStore.find(id) ?? []) ?? [];
+  const count = (panel.cams?.length ?? 1) > 1 ? 4 : 1;
+  // Places not chosen yet show other views of the floor in the selection.
+  const spare = [near, ...here, ...all].filter((c, i, list) => list.findIndex((o) => o.id === c.id) === i && !wanted.some((w) => w.id === c.id));
+  const shown = [...wanted, ...spare].slice(0, count);
+  const set = (list: Camera[]) => api.patch(panel.id, { cams: list.map((c) => c.id) });
+  const playing = usePlaying();
+  return (
+    <div className="pb pb-cams nodrag">
+      <div className="pb-cams-head">
+        <div className="cam-sizes" role="group" aria-label="Pictures at once">
+          {[1, 4].map((n) => <button key={n} type="button" aria-pressed={count === n} aria-label={n === 1 ? 'One picture' : 'Four pictures'} onClick={() => set([...shown, ...spare.filter((s) => !shown.includes(s))].slice(0, n))}>{n}</button>)}
+        </div>
+        <button type="button" className="cam-button" onClick={() => engine.play(!playing)}>{playing ? 'Pause' : 'Play'}</button>
+        {panel.cams && <button type="button" className="cam-button" onClick={() => api.patch(panel.id, { cams: undefined })}>Follow selection</button>}
+      </div>
+      <div className="pb-cams-grid" data-count={count}>
+        {shown.map((c, i) => (
+          <div key={i} className="pb-cam">
+            <Feed camera={c} plain />
+            <select aria-label={`Camera ${i + 1}`} value={c.id} onChange={(e) => { const next = cameraStore.find(e.target.value); if (next) set(shown.map((s, k) => (k === i ? next : s))); }}>
+              {all.some((o) => o.mine) && <optgroup label="My cameras">{all.filter((o) => o.mine).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>}
+              {(['surf', 'sail', 'sand'] as const).map((b) => <optgroup key={b} label={BUILDING_NAMES[b]}>{all.filter((o) => !o.mine && o.building === b).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>)}
+            </select>
+          </div>
+        ))}
+      </div>
+      <a href="#/cameras" target="_top">Open the camera wall</a>
+    </div>
+  );
+}
+
 const TRY = ['2203', 'Compare 2203 and 1102', 'How many 4-bed rooms on Surf floor 3?', 'Plan my rounds'];
 function Ask({ panel, api }: BodyProps) {
   const [text, setText] = useState(panel.text ?? '');
@@ -674,7 +715,7 @@ function Web({ panel, api }: BodyProps) {
   );
 }
 
-const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, furniture: Furniture, contacts: ContactsPanelBody, projects: ProjectsPanelBody, shifts: ShiftsPanelBody, comms: CommsPanelBody, inventory: InventoryPanelBody, note: Note, ask: Ask };
+const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, furniture: Furniture, contacts: ContactsPanelBody, projects: ProjectsPanelBody, shifts: ShiftsPanelBody, comms: CommsPanelBody, inventory: InventoryPanelBody, cameras: Cameras, note: Note, ask: Ask };
 /** Dragging changes only x and y, which the body never reads, so it is not redrawn then. */
 export const PanelBody = memo(function PanelBody({ panel, api }: BodyProps) {
   const Body = BODIES[panel.kind];

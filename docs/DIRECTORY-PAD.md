@@ -14,6 +14,8 @@
   header and footer. The page inside reports its address to the box
   (`src/pad/embed.ts`). Each tab gets its own frame. At most three stay live (two on phones); others pause.
 - **Phones** show the same panels one at a time, with a dock to jump between them.
+- **Cameras** is a panel with one or four simulated pictures. It follows the
+  selected floor until a camera is picked.
 - **Saved on the device**: the board (`vv3d-pad-v1`) and work items (the
   maintenance map's own list). Nothing is sent anywhere. Both pages change the
   list as saved, so they can be open together. Undo restores panels and wires, not

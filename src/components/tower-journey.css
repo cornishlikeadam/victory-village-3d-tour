@@ -206,3 +206,30 @@
   .tower-shortcuts a { padding-inline: 9px; }
   .tower-shortcuts a:first-child { grid-column: 1 / -1; }
 }
+
+/* ---------- on foot ---------- */
+.walk-stage { position: absolute; inset: 0; outline: none; }
+.walk-stage:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
+.walk-failed { position: absolute; inset: 40% 24px auto calc(var(--tower-panel-w) + 24px); text-align: center; color: #fff; }
+.walk-stick { position: absolute; left: calc(var(--tower-panel-w) + 24px); bottom: 24px; z-index: 3; display: grid; place-items: center; width: 116px; height: 116px; border-radius: 50%; background: rgb(30 28 32 / 0.46); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.12); touch-action: none; cursor: grab; }
+.walk-stick i { width: 52px; height: 52px; border-radius: 50%; background: rgb(255 255 255 / 0.92); transform: translate(var(--sx, 0), var(--sy, 0)); box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
+/* The stick sits below the page's own layer of labels, which lets presses through. */
+.tower-journey[data-view='walk'] .tower-stage-ui::after { display: none; }
+.tower-floor-display[hidden] { display: none; }
+.tower-saved { position: absolute; left: 28px; top: 92px; padding: 10px 16px; border-radius: 14px; background: #fff; color: #1d1d1f; font-size: 14px; line-height: 1.4; animation: vv-fade 300ms ease backwards; pointer-events: auto; }
+.tower-saved a { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.tower-places { display: grid; gap: 16px; margin: 18px 0; }
+.tower-place-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tower-place-list button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: rgb(0 0 0 / 0.055); font-size: 14px; font-weight: 500; color: var(--tower-ink); text-align: left; transition: background-color 200ms ease, transform 160ms var(--ease); }
+.tower-place-list button:hover { background: rgb(0 0 0 / 0.1); }
+.tower-place-list button:active { transform: scale(0.97); }
+.tower-place-list button[aria-pressed='true'] { background: #1d1d1f; color: #fff; }
+.tower-place-list small { padding: 3px 7px; border-radius: 999px; background: rgb(255 204 0 / 0.36); font-size: 11px; line-height: 1.1; color: #4a3500; }
+.mini-map { display: block; width: 100%; max-height: 260px; border-radius: 16px; background: rgb(255 255 255 / 0.7); padding: 8px; }
+.mini-map rect { transition: fill 200ms ease; }
+.mini-map rect[fill]:hover { cursor: default; }
+.mini-you path { fill: #0a5bd3; stroke: #fff; stroke-width: 0.6; }
+.tower-tags span.is-common { background: #fff; color: #1d1d1f; }
+@media (max-width: 1023px) { .walk-stick { left: 20px; bottom: 20px; } }
+@media (max-width: 767px) { .walk-stick { left: 14px; bottom: 14px; width: 104px; height: 104px; } .tower-journey[data-view='walk'] .tower-stage-top { flex-direction: column-reverse; align-items: stretch; } .tower-saved { left: 14px; right: 74px; top: 124px; } .tower-stage-actions .tower-exit.is-worded { width: auto; padding: 0 12px; } .tower-stage-actions .tower-exit.is-worded span { position: static; width: auto; height: auto; clip-path: none; } }
+@media (prefers-reduced-transparency: reduce) { .walk-stick { background: #1d1d1f; -webkit-backdrop-filter: none; backdrop-filter: none; } }

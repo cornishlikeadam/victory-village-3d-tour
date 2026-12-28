@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-12-28T06:51:09.027Z",
-  "targetUrl": "http://127.0.0.1:51889/victory-village-3d-tour/",
+  "testedAt": "2026-12-28T17:20:27.936Z",
+  "targetUrl": "http://127.0.0.1:51907/victory-village-3d-tour/",
   "lusor": {
     "repo": "https://github.com/lusor-ai/lusor",
     "wdaUrlConfigured": false,
@@ -10,7 +10,7 @@
     "liveDeviceExecuted": false,
     "note": "No live phone/WDA/adb target attached; ran Playwright mobile smoothness verification. To run on a real phone: LUSOR_WDA_URL=http://127.0.0.1:8100 npm run verify:mobile -- --run-lusor"
   },
-  "totalChecks": 31,
+  "totalChecks": 40,
   "failures": 0,
   "checks": [
     {
@@ -24,14 +24,44 @@
       "detail": ""
     },
     {
+      "label": "phone-landscape:tower-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
       "label": "iphone-modern:tower-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
     {
+      "label": "phone-small:tower-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-landscape:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=12"
+    },
+    {
       "label": "iphone-modern:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=8"
+      "detail": "count=12"
+    },
+    {
+      "label": "phone-small:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=12"
+    },
+    {
+      "label": "phone-small:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-landscape:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
     },
     {
       "label": "iphone-modern:ops-overview-overflow",
@@ -41,7 +71,7 @@
     {
       "label": "iphone-modern:scroll-smoothness",
       "ok": true,
-      "detail": "median=16.7ms max=17.1ms"
+      "detail": "median=16.7ms max=16.7ms"
     },
     {
       "label": "iphone-modern:ops-comms-overflow",
@@ -49,9 +79,59 @@
       "detail": "overflow=0px"
     },
     {
+      "label": "phone-small:cameras",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-landscape:cameras",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-small:one-camera",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-landscape:one-camera",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-small:walk",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-landscape:walk",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "phone-landscape:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-landscape:no-console-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "label": "iphone-modern:ops-shifts-overflow",
       "ok": true,
       "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-small:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-small:no-console-errors",
+      "ok": true,
+      "detail": ""
     },
     {
       "label": "iphone-modern:ops-projects-overflow",
@@ -104,62 +184,27 @@
       "detail": "overflow=0px"
     },
     {
+      "label": "iphone-modern:cameras",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "iphone-modern:one-camera",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
+      "label": "iphone-modern:walk",
+      "ok": true,
+      "detail": "drawn=true overflow=0px"
+    },
+    {
       "label": "iphone-modern:no-page-errors",
       "ok": true,
       "detail": ""
     },
     {
       "label": "iphone-modern:no-console-errors",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "label": "phone-small:tower-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
-      "label": "phone-small:tower-shortcuts-visible",
-      "ok": true,
-      "detail": "count=8"
-    },
-    {
-      "label": "phone-small:ops-overview-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
-      "label": "phone-small:no-page-errors",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "label": "phone-small:no-console-errors",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "label": "phone-landscape:tower-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
-      "label": "phone-landscape:tower-shortcuts-visible",
-      "ok": true,
-      "detail": "count=8"
-    },
-    {
-      "label": "phone-landscape:ops-overview-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
-      "label": "phone-landscape:no-page-errors",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "label": "phone-landscape:no-console-errors",
       "ok": true,
       "detail": ""
     },

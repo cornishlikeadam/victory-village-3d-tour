@@ -76,6 +76,7 @@ export function BuildingStage({
         />
       </Canvas>
       <div ref={tags} className="tower-tags" aria-hidden="true">
+        {floor?.commons.filter((c) => !c.outdoor && c.walkable).map((c) => <span key={c.id} className="is-common" data-common={c.id}>{c.title}</span>)}
         {floor?.rooms.map((room) => <span key={room.id} data-room={room.id}>{room.number}</span>)}
       </div>
     </div>
