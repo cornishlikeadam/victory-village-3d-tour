@@ -1060,9 +1060,19 @@
   "sha256": "1bdf12315beda835f0b0e9db072249373a067b2d885f34686bc5547e09561a02"
  },
  {
+  "path": "/renders/surf-estimates/deep-left-studio-df0a8fd5.jpg",
+  "bytes": 124358,
+  "sha256": "df0a8fd5600f0beaed87a9f7221c50626294b7684dc023b4f8514c065aa2e533"
+ },
+ {
   "path": "/renders/surf-estimates/deep-left.glb",
   "bytes": 123144,
   "sha256": "c2b8ee46e247f7481d1d240329985b242946055775e52452a327073946d44aed"
+ },
+ {
+  "path": "/renders/surf-estimates/deepmix-left-studio-3fc348ec.jpg",
+  "bytes": 124216,
+  "sha256": "3fc348ec71ae41dcce64ae098eb923ae194b8f841f575a154fbaa45689916f64"
  },
  {
   "path": "/renders/surf-estimates/deepmix-left.glb",
@@ -1070,9 +1080,19 @@
   "sha256": "bfb5af796d8ead417ea3222146e52a6fedfe553dcf87d8b3723d55385e6a3264"
  },
  {
+  "path": "/renders/surf-estimates/double-left-studio-ede7bf27.jpg",
+  "bytes": 107204,
+  "sha256": "ede7bf27012942fcbc09ad1cf64c9b3ce9c5fdc2e72eda938f37c24a43fd0297"
+ },
+ {
   "path": "/renders/surf-estimates/double-left.glb",
   "bytes": 95748,
   "sha256": "8a59f1b586abf9ace72848db1cc4aada4360fc249fae75ff3fc9ac18cffeebc5"
+ },
+ {
+  "path": "/renders/surf-estimates/double-right-studio-1f6727c1.jpg",
+  "bytes": 107832,
+  "sha256": "1f6727c1ba4cb3ce040ff0635aeac2d16e2a872b5b72e61a48ae3e07397faf74"
  },
  {
   "path": "/renders/surf-estimates/double-right.glb",
@@ -1080,9 +1100,19 @@
   "sha256": "8352ca2ea5c843023bed994b68d6c4e0be323bfd790014553b99257f685da873"
  },
  {
+  "path": "/renders/surf-estimates/roll-right-studio-f042bb58.jpg",
+  "bytes": 122367,
+  "sha256": "f042bb5830f0bff981c31e689667446722f4773126306925836f47452d8b97ea"
+ },
+ {
   "path": "/renders/surf-estimates/roll-right.glb",
   "bytes": 116392,
   "sha256": "a22a000233ecab219dd227bee55aa8b98c24da61a7d48740fbd7a081143da9a6"
+ },
+ {
+  "path": "/renders/surf-estimates/step-left-studio-1f3302b1.jpg",
+  "bytes": 121355,
+  "sha256": "1f3302b176dc481037bea238920a8f1d08dd2b410e5b70c27764f6865f84633f"
  },
  {
   "path": "/renders/surf-estimates/step-left.glb",
@@ -1090,9 +1120,19 @@
   "sha256": "35417d2eaa1f4bf51c912c22b1b4dd0caa6cdb9f23aa4ee35281b27eda25ef5a"
  },
  {
+  "path": "/renders/surf-estimates/studio-left-studio-8447e087.jpg",
+  "bytes": 99407,
+  "sha256": "8447e0871a378c9e905e42d9edd73684dad84e007f1d049eb172da3a779d5925"
+ },
+ {
   "path": "/renders/surf-estimates/studio-left.glb",
   "bytes": 73464,
   "sha256": "35c1b21d1ccc89d39c2beb9ffa79f11c49253df3db9b19eee0ff80ce776506f1"
+ },
+ {
+  "path": "/renders/surf-estimates/studio-right-studio-632b8e7a.jpg",
+  "bytes": 99530,
+  "sha256": "632b8e7a804d1e2f8ed9711fdca39353988d88b036151627d3e887d7a7d468ac"
  },
  {
   "path": "/renders/surf-estimates/studio-right.glb",
@@ -1100,14 +1140,29 @@
   "sha256": "132ccda341dc08b2bdba8a7d43ab4a51c35a9e1367207666954a786bace61414"
  },
  {
+  "path": "/renders/surf-estimates/suite-left-studio-7505a79a.jpg",
+  "bytes": 122434,
+  "sha256": "7505a79ab4cfe02a7c771cf267dafd6990953d6f13ac4c30145b431f56ecfc6e"
+ },
+ {
   "path": "/renders/surf-estimates/suite-left.glb",
   "bytes": 116460,
   "sha256": "1411b810537d705f1c396c012ba96cc5fcee4ca2dc9b3d9205cb6ed5ce068bce"
  },
  {
+  "path": "/renders/surf-estimates/suite-right-studio-939704c5.jpg",
+  "bytes": 121884,
+  "sha256": "939704c52cd72a2149d7a7c1b6e6c1c7d81ff2109e62b0b8c569bdd911de1c2f"
+ },
+ {
   "path": "/renders/surf-estimates/suite-right.glb",
   "bytes": 116436,
   "sha256": "53d203c53d013b4c20305b89d6d5dccafa69bd6ca69635a693fbf864dfd07728"
+ },
+ {
+  "path": "/renders/surf-estimates/transfer-left-studio-eb1a3798.jpg",
+  "bytes": 97287,
+  "sha256": "eb1a37989644d026742e40c9fa22d9bcc6c4164a5594e0a677260ccecac5869d"
  },
  {
   "path": "/renders/surf-estimates/transfer-left.glb",
