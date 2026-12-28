@@ -290,9 +290,11 @@ export class TowerWorld {
     const reach = Math.log(framed / nearest) / Math.log(LIMITS.outside.zoom[1]);
     const distance = framed / (look.zoom > 1 ? look.zoom ** reach : look.zoom);
     const target = new THREE.Vector3(look.panX, THREE.MathUtils.lerp(height * 0.46, floorY(ride) + 0.6, focus), look.panZ);
-    const position = new THREE.Vector3(
-      Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation),
-    ).multiplyScalar(distance).add(target);
+    const away = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
+    // Slid to the far side, the same distance would end indoors: step back until the camera is past the glass.
+    const past = (from: number, to: number, half: number) => (Math.abs(to) < 1e-4 ? Infinity : (Math.sign(to) * half - from) / to);
+    const glass = Math.min(past(target.x, away.x, halfWidth + 4), past(target.z, away.z, halfDepth + 4), (height + 4 - target.y) / away.y);
+    const position = away.multiplyScalar(Math.max(distance, glass * (1 - focus))).add(target);
     position.y = Math.max(position.y, 1.5);
     return { position, look: target, fov };
   }

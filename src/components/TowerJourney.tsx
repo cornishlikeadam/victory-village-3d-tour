@@ -288,10 +288,11 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             {webglOk
               ? <>
                   {!showRoom && (
-                  <div className="tower-canvas-layer" role="img" aria-label={route.view === 'building' ? `3D view of the ${BUILDING_NAMES[route.building]} building from outside` : `3D view of the hall on ${BUILDING_NAMES[route.building]} floor ${route.floor}`}>
+                  <div className="tower-canvas-layer">
                     <StageBoundary fallback={fallback}>
                       <BuildingStage
                         key={`${resetTick}-${route.building}`}
+                        label={route.view === 'building' ? `3D view of the ${BUILDING_NAMES[route.building]} building from outside` : `3D view of ${BUILDING_NAMES[route.building]} floor ${route.floor}`}
                         layout={layout}
                         active
                         view={sceneView}
@@ -336,7 +337,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 <strong>{placeName}</strong>
               </div>
               <span className="tower-stage-actions">
-                <button type="button" className="tower-exit lit" onClick={() => setResetTick((n) => n + 1)} aria-label="Reset the 3D view"><RotateCcw size={15} aria-hidden="true" /><span>Reset view</span></button>
+                <button type="button" className="tower-exit lit" onClick={() => (showRoom ? setViewTick : setResetTick)((n) => n + 1)} aria-label="Reset the 3D view"><RotateCcw size={15} aria-hidden="true" /><span>Reset view</span></button>
                 <button type="button" className="tower-exit lit" onClick={() => void copyLink()} aria-live="polite">{copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}<span>{copied ? 'Link copied' : 'Copy link'}</span></button>
                 {showRoom
                   ? <button type="button" className="tower-exit lit" onClick={() => choose({ building: route.building, floor: route.floor, view: 'hall', roomId: route.roomId })}><ArrowLeft size={14} aria-hidden="true" /> <span>Hall</span></button>

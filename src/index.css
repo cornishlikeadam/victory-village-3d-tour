@@ -28,7 +28,7 @@
     --c-3b82f6: 137 68 171;
     --c-44403c: 72 72 74;
     --c-525252: 142 142 147;
-    --c-85858b: 104 104 109;
+    --c-85858b: 90 90 95;
     --c-a1a1a6: 81 81 84;
     --c-bdb6a8: 81 81 84;
     --c-c7c7cc: 58 58 60;
@@ -258,9 +258,10 @@ h1, h2, h3 { text-wrap: balance; }
     repeating-linear-gradient(118deg, #ffd7ef 0 0, #d9d2ff 7%, #bfe6ff 13%, #c9ffe9 19%, #fff6c4 25%, #ffdcc2 31%, #ffd7ef 37%),
     #fff;
   transform: translate3d(calc(var(--holo-x, 0) * 14%), calc(var(--holo-y, 0) * 14%), 0);
-  animation: foil-drift 16s ease-in-out infinite alternate;
+  /* One slow catch of the light on arrival, then still until a hand moves it: an idle phone draws nothing. */
+  animation: foil-drift 2600ms var(--ease) backwards;
 }
-@keyframes foil-drift { from { translate: -5% -3%; } to { translate: 5% 4%; } }
+@keyframes foil-drift { from { translate: -9% -6%; } }
 .foil b { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url('/holo/monogram.svg') center / var(--mono, 84px); mask: url('/holo/monogram.svg') center / var(--mono, 84px); }
 /* The stamp is the same sheet, deeper and running the other way, which is what makes foil flash. */
 .foil b i {
@@ -345,8 +346,11 @@ h1, h2, h3 { text-wrap: balance; }
   .vv-nav button::before { display: none; }
 }
 @media (max-width: 379px) {
+  .vv-bar { grid-template-columns: minmax(0, 1fr) auto; }
   .vv-nav button { padding: 0 4px; font-size: 12px; }
 }
+/* The smallest phones keep the seal and drop the name next to it. */
+@media (max-width: 343px) { .vv-brand { font-size: 0; gap: 0; } }
 /* A phone on its side: one thin bar, and the picture gets the height. */
 @media (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {
   .vv-header { position: static; }

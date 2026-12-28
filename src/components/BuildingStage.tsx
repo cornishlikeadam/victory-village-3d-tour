@@ -15,8 +15,9 @@ export function useBuildingLayout(building: JourneyBuilding, rooms: JourneyRoom[
 }
 
 export function BuildingStage({
-  layout, active, view, floorIndex, roomId, entering, reduce, onPick, onEntered, onLoaded, onLoadError,
+  label, layout, active, view, floorIndex, roomId, entering, reduce, onPick, onEntered, onLoaded, onLoadError,
 }: {
+  label: string;
   layout: BuildingLayout;
   active: boolean;
   view: 'building' | 'floor' | 'hall';
@@ -44,7 +45,7 @@ export function BuildingStage({
   }, [floorIndex, stop, view]);
 
   return (
-    <div className="tower-building" tabIndex={0} role="group" aria-label="3D building. Arrow keys turn and tilt it, plus and minus zoom, zero resets.">
+    <div className="tower-building" tabIndex={0} role="group" aria-label={`${label}. Arrow keys turn and tilt it, plus and minus zoom, zero resets.`}>
       <Canvas
         dpr={[1, 1.5]}
         frameloop="demand"

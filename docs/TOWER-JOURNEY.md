@@ -2,9 +2,9 @@
 
 The tour opens on a building explorer for Sand, Sail and Surf. The stage is a
 three.js diorama of the selected building rather than a schematic drawing:
-the native scroll area rides the camera up the floors with an exponential
-follow, the current floor glows, and clicking a slab selects it. Floor buttons
-provide direct keyboard and touch navigation. The room directory comes from
+one finger or the mouse turns and tilts it, two fingers pinch and slide it, the
+wheel zooms, and arrow keys, plus, minus and zero do the same (`src/tower/orbit.ts`).
+Floor buttons or a click on a floor ride the camera there. The room directory comes from
 the canonical Suite roster (295 rooms); Sail Floor 5 remains explicitly
 field-check-required. No interior capture is implied for a room without one.
 

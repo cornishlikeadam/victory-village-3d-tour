@@ -11,7 +11,7 @@ walkthroughs.
   hotspots, minimap alignment; `src/lib/tourData.ts`) and
   `src/data/floorplans.studio.json` (Spatial Studio plans and POIs;
   `src/lib/floorplans.ts`). All three are validated at load and in `npm test`.
-- **Spatial Studio:** the third tab. `#/studio/<planId>/<poiId>` (e.g.
+- **Spatial Studio:** opened by link, not from the menu. `#/studio/<planId>/<poiId>` (e.g.
   `#/studio/sail-2107/living`) or `?poi=<poiId>` deep-links a stop.
   A light-themed vector floor plan with a guided stop-by-stop tour; each stop
   can open the 3D view (splat, else GLB, else the dollhouse image).
@@ -31,27 +31,33 @@ served from the `gh-pages` branch. The Vercel deployments answer HTTP 402
 while that hosting account is disabled, so Pages is the path to use.
 
 ```sh
-# rebuild the phone site (base /victory-village-3d-tour/, assets from the same origin)
-GITHUB_PAGES=true VITE_SUITE_URL=https://cornishlikeadam.github.io/victory-village-3d-tour npm run build
-# then copy dist/ over a gh-pages checkout and push it; keep renders/ and asset-manifest.json
+npm run build:pages
+# then copy dist/ (without renders/) over a gh-pages checkout and push it;
+# keep renders/, asset-manifest.json, .nojekyll, classic/ and glass/
 ```
 
 Room posters and GLBs on `gh-pages` come from the canonical Suite with
 `node scripts/collect-assets.mjs <suite-root> <out-folder>`. Without the Suite
 API, progress on the published site is kept in the device's localStorage.
 
-### Glass edition
+### Which branch is which address
 
-[…/victory-village-3d-tour/glass/](https://cornishlikeadam.github.io/victory-village-3d-tour/glass/)
-is a white and black version of the same tour: same features, data and building, new interface and motion.
-It lives on the `feat/glass-edition` branch and reads the room files the original already serves.
+| Address | What it is | Built from |
+| --- | --- | --- |
+| [`/`](https://cornishlikeadam.github.io/victory-village-3d-tour/) | The main site: white, black, frosted glass and pearl | `feat/glass-edition` |
+| [`/classic/`](https://cornishlikeadam.github.io/victory-village-3d-tour/classic/) | The earlier dark version, kept as it was | `feat/surf-estimates` |
+| `/glass/` | Forwards to the main site, so links already shared keep working | one small page |
+
+Do not publish `feat/surf-estimates` to the root: merge it into `feat/glass-edition` and build that.
+The versions share one origin, so answers saved on a device show in either one.
+
+To rebuild the dark version, from a checkout of its branch:
 
 ```sh
-npm run build:pages
-# then copy dist/ without renders/ to glass/ in a gh-pages checkout and push; leave every other file alone
+VITE_SUITE_URL=https://cornishlikeadam.github.io/victory-village-3d-tour VITE_ASSET_BASE=/victory-village-3d-tour \
+npx vite build --base /victory-village-3d-tour/classic/
+# then copy dist/ without renders/ to classic/ in the gh-pages checkout
 ```
-
-Both versions share one origin, so answers saved on a device show in either one.
 
 ### Surf estimates
 
@@ -100,8 +106,8 @@ the live URL, omit them.
 
 The default view is a cinematic tower explorer for Sand, Sail and Surf, built on
 the canonical 295-room Suite roster. The stage is a real three.js diorama:
-scroll rides the camera up the selected building, clicking a floor jumps there,
-and choosing a room swaps the stage for that room's actual GLB model with orbit
+one finger or the mouse turns and tilts the building, two fingers pinch and slide
+it, the wheel zooms, a floor button or a click on a floor goes there, and choosing a room swaps the stage for that room's actual GLB model with orbit
 controls. Every room with a model also opens the
 [Finish studio](src/finish-studio/README.md): live colours, matte/satin/gloss,
 five tile shapes with grout, six times of day, virtual lamps, compare, and a

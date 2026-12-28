@@ -96,7 +96,16 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
       // The library turns by share of the picture's height, which is twitchy on a short phone stage. This is per pixel.
       orbit.rotateSpeed = (0.0055 * gl.domElement.clientHeight) / (2 * Math.PI);
     };
-    const redraw = () => invalidate();
+    // Sliding stops at the room's own edges, so it can never be pushed off the picture.
+    const room = new THREE.Box3().setFromObject(root);
+    const kept = new THREE.Vector3();
+    const redraw = () => {
+      if (!flight.current && !room.isEmpty()) {
+        room.clampPoint(orbit.target, kept).sub(orbit.target);
+        if (kept.lengthSq() > 1e-8) { orbit.target.add(kept); camera.position.add(kept); }
+      }
+      invalidate();
+    };
     orbit.addEventListener('start', cancel);
     orbit.addEventListener('change', redraw);
     if (controls.current) orbit.target.copy(controls.current.target);
@@ -106,7 +115,7 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
       orbit.removeEventListener('change', redraw);
       orbit.dispose();
     };
-  }, [camera, gl, invalidate, reduceMotion]);
+  }, [camera, gl, invalidate, reduceMotion, root]);
 
   useLayoutEffect(() => {
     const orbit = controls.current;

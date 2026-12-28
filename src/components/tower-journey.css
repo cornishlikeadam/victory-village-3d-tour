@@ -166,7 +166,7 @@
 }
 
 @media (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {
-  .tower-journey, .tower-experience.is-room { --tower-stage-h: calc(100dvh - 20px); }
+  .tower-journey, .tower-experience.is-room { --tower-stage-h: calc(100dvh - 84px); } /* leaves a strip of page to swipe on */
   .tower-hero { flex-direction: row; align-items: center; gap: 16px; padding-bottom: 12px; }
   .tower-hero h2 { font-size: 28px; }
   .tower-sub { display: none; }
@@ -176,7 +176,7 @@
   .tower-floor-rail { bottom: 12px; }
   /* The rail is as tall as the picture here, so the buttons stop short of it. */
   .tower-experience:not(.is-room) .tower-stage-actions { margin-right: 66px; }
-  .tower-floor-rail button { height: 40px; }
+  .tower-floor-rail button:first-child, .tower-floor-rail button:last-child { display: none; }
   .tower-floor-display strong { font-size: 64px; }
 }
 
