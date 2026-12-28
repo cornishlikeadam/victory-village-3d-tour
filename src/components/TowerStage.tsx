@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { JourneyBuilding } from '../lib/journey';
+import { itemise } from '../room-tools/arrange/itemise';
 import { FinishModel, type FinishModelProps } from '../finish-studio/FinishModel';
 import type { FinishState } from '../finish-studio/state';
 import type { StudioInfo } from '../finish-studio/studio';
@@ -285,7 +286,9 @@ function TowerWorld({ building, floors, floor, progress, reduce, onSelectFloor }
 
 function RoomModel({ url, ...props }: { url: string } & Omit<FinishModelProps, 'scene'>) {
   const gltf = useLoader(GLTFLoader, url, (loader) => { loader.setMeshoptDecoder(MeshoptDecoder); });
-  return <FinishModel scene={gltf.scene} {...props} />;
+  // Kitchens and bathrooms come apart here, so they can be picked up. The picture is the same.
+  const scene = useMemo(() => itemise(gltf.scene), [gltf.scene]);
+  return <FinishModel scene={scene} {...props} />;
 }
 
 /* ------------------------------------------------------------------ */

@@ -5,7 +5,7 @@ import {
   layoutFromHash, overlapDepth, placeFootprint, recordStep, slideMove, snapMove, stepMove, tidyTurn, undoStep,
 } from '../src/room-tools/arrange/layout.ts';
 import {
-  arrangeStore, cancelDrag, dragPiece, endDrag, openRoom, placePiece, resetRoom, selectPiece, undoMove,
+  arrangeStore, cancelDrag, dragPiece, endDrag, openRoom, placePiece, resetRoom, selectPiece, setUnlocked, undoMove,
 } from '../src/room-tools/arrange/store.ts';
 import { decodeFinishState, encodeFinishState, setSlotStyle, initialFinishState, hashWithFinish } from '../src/finish-studio/state.ts';
 
@@ -19,6 +19,9 @@ const plan = () => ({
   pieces: [box('bed', 0.5, 1, 0.5, 1), box('table', 3.5, 3, 0.6, 0.4), box('chair', 3.5, 2.6, 0.25, 0.25), box('desk', 4.4, 0.5, 0.6, 0.3)],
   fixed: [box('wall-w', -0.05, 2, 0.05, 2), box('wall-mid', 2.5, 0.75, 0.05, 0.75)],
 });
+
+/** A room with nothing built in: both plans are the same. */
+const same = (plan) => ({ plan, openPlan: plan });
 
 test('a move shifts and turns about the piece itself, the same way round as three.js', () => {
   const at = placeFootprint(box('a', 1, 2, 1, 0.5), move(0.5, -1, Math.PI / 2));
@@ -164,12 +167,12 @@ beforeEach(() => {
     setItem: (k, v) => { if (full) throw new Error('QuotaExceededError'); disk.set(k, v); },
     removeItem: (k) => { disk.delete(k); },
   };
-  openRoom('elsewhere', { bounds, pieces: [], fixed: [] });
+  openRoom('elsewhere', same({ bounds, pieces: [], fixed: [] }));
 });
 const state = () => arrangeStore.get();
 
 test('a drag is one undo step, saved when it ends, per room', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   dragPiece('desk', move(-0.5, 0.5));
   dragPiece('desk', move(-1.004, 1));
   assert.equal(disk.size, 0);
@@ -177,15 +180,15 @@ test('a drag is one undo step, saved when it ends, per room', () => {
   assert.deepEqual(state().layout, { desk: move(-1, 1) });
   assert.equal(state().past.length, 1);
   placePiece('desk', move(-1, 1.05));
-  openRoom('r2', plan());
+  openRoom('r2', same(plan()));
   assert.deepEqual(state().layout, {});
   assert.equal(state().selected, undefined);
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   assert.deepEqual(state().layout, { desk: move(-1, 1.05) });
 });
 
 test('undo and reset', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   placePiece('desk', move(-1, 1));
   placePiece('bed', move(0, 1));
   resetRoom();
@@ -198,13 +201,13 @@ test('undo and reset', () => {
 });
 
 test('switching rooms or reopening mid-drag drops the drag', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   dragPiece('desk', move(-1, 1));
-  openRoom('r2', plan());
+  openRoom('r2', same(plan()));
   assert.equal(state().before, undefined);
   endDrag();
   assert.equal(disk.size, 0);
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   assert.deepEqual(state().layout, {});
   dragPiece('desk', move(-1, 1));
   cancelDrag();
@@ -213,10 +216,10 @@ test('switching rooms or reopening mid-drag drops the drag', () => {
 });
 
 test('reopening the same room keeps its undo steps', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   placePiece('desk', move(-1, 1));
   selectPiece('desk');
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   assert.equal(state().past.length, 1);
   assert.equal(state().selected, 'desk');
   selectPiece('ghost');
@@ -227,34 +230,34 @@ test('reopening the same room keeps its undo steps', () => {
 });
 
 test('a changed model drops only the pieces that are gone or stand somewhere else', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   for (const id of ['bed', 'desk', 'chair']) placePiece(id, move(0.1, 0.5));
-  openRoom('r2', plan());
+  openRoom('r2', same(plan()));
   const next = plan();
   next.pieces = next.pieces.filter((p) => p.id !== 'chair').map((p) => (p.id === 'desk' ? { ...p, x: p.x - 1 } : p));
-  openRoom('r1', next);
+  openRoom('r1', same(next));
   assert.deepEqual(state().layout, { bed: move(0.1, 0.5) });
 });
 
 test('broken saves and storage that is full or missing never throw', () => {
   for (const junk of ['{', '7', 'null', '[]', '{"layout":5,"homes":3}', '{"layout":"bed~1~1~1"}', '{"layout":"bed~1~1~1","homes":{"bed":"x"}}']) {
     disk.set('vv3d-arrange:r1', junk);
-    openRoom('r1', plan());
+    openRoom('r1', same(plan()));
     assert.deepEqual(state().layout, {}, junk);
-    openRoom('r2', plan());
+    openRoom('r2', same(plan()));
   }
   full = true;
-  openRoom('r3', plan());
+  openRoom('r3', same(plan()));
   placePiece('desk', move(-1, 1));
   assert.equal(state().unsaved, true);
-  openRoom('r2', plan());
-  openRoom('r3', plan());
+  openRoom('r2', same(plan()));
+  openRoom('r3', same(plan()));
   assert.deepEqual(state().layout, { desk: move(-1, 1) }, 'kept until the page closes');
   full = false;
   placePiece('desk', move(-1, 1.2));
   assert.equal(state().unsaved, false);
   delete globalThis.localStorage;
-  openRoom('r4', plan());
+  openRoom('r4', same(plan()));
   placePiece('desk', move(-1, 1));
   assert.equal(state().unsaved, true);
   resetRoom();
@@ -262,28 +265,56 @@ test('broken saves and storage that is full or missing never throw', () => {
 });
 
 test('a linked layout is shown without touching the saved one until something moves', () => {
-  openRoom('r1', plan());
+  openRoom('r1', same(plan()));
   placePiece('bed', move(0, 1));
   const mine = disk.get('vv3d-arrange:r1');
-  openRoom('r2', plan());
+  openRoom('r2', same(plan()));
   const linked = { desk: move(-1, 1), ghost: move(1, 1) };
-  openRoom('r1', plan(), linked);
+  openRoom('r1', same(plan()), linked);
   assert.deepEqual(state().layout, { desk: move(-1, 1) });
   assert.equal(state().fromLink, true);
   assert.equal(disk.get('vv3d-arrange:r1'), mine);
   undoMove();
   assert.deepEqual(state().layout, { bed: move(0, 1) }, 'undo goes back to their own');
 
-  openRoom('r2', plan());
-  openRoom('r5', plan(), linked);
+  openRoom('r2', same(plan()));
+  openRoom('r5', same(plan()), linked);
   placePiece('desk', move(-1, 2));
-  openRoom('r5', plan(), linked);
+  openRoom('r5', same(plan()), linked);
   assert.deepEqual(state().layout, { desk: move(-1, 2) }, 'the open link does not undo a change');
-  openRoom('r2', plan());
-  openRoom('r5', plan(), linked);
+  openRoom('r2', same(plan()));
+  openRoom('r5', same(plan()), linked);
   assert.deepEqual(state().layout, { desk: move(-1, 2) }, 'nor after a reload');
   resetRoom();
-  openRoom('r2', plan());
-  openRoom('r5', plan(), linked);
+  openRoom('r2', same(plan()));
+  openRoom('r5', same(plan()), linked);
   assert.deepEqual(state().layout, {}, 'nor after a reset');
+});
+
+test('kitchens and bathrooms only move once everything is unlocked, and stay where they were put', () => {
+  const fridge = { id: 'Fixture_Fridge_1', label: 'Fridge', kind: 'Fridge', builtIn: true, x: 1.5, z: -1.5, hx: 0.3, hz: 0.3, angle: 0, low: 0, high: 1.6 };
+  const locked = plan(), both = { plan: locked, openPlan: { ...locked, pieces: [...locked.pieces, fridge] } };
+  setUnlocked(false);
+  openRoom('kitchen', both);
+  selectPiece(fridge.id);
+  assert.equal(arrangeStore.get().selected, undefined);
+  placePiece(fridge.id, { dx: -0.5, dz: 0, turn: 0 });
+  assert.deepEqual(arrangeStore.get().layout, {});
+
+  setUnlocked(true);
+  selectPiece(fridge.id);
+  assert.equal(arrangeStore.get().selected, fridge.id);
+  placePiece(fridge.id, { dx: -0.5, dz: 0, turn: 0 });
+  assert.equal(arrangeStore.get().layout[fridge.id].dx, -0.5);
+
+  setUnlocked(false);
+  assert.equal(arrangeStore.get().selected, undefined);
+  assert.equal(arrangeStore.get().layout[fridge.id].dx, -0.5, 'locking puts nothing back');
+  placePiece(fridge.id, { dx: 0, dz: 0, turn: 0 });
+  assert.equal(arrangeStore.get().layout[fridge.id].dx, -0.5, 'and it is held again');
+  openRoom('elsewhere', same({ ...locked, pieces: [] }));
+  openRoom('kitchen', both);
+  assert.equal(arrangeStore.get().layout[fridge.id].dx, -0.5, 'saved while locked');
+  undoMove(); resetRoom();
+  assert.equal(arrangeStore.get().plan, both.plan, 'an untouched kitchen is a wall again');
 });

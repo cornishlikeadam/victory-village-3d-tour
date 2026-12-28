@@ -5,11 +5,15 @@ import type { JourneyBuilding } from '../../lib/journey.ts';
 import { WALL, buildGrid, type RoomGrid, type RoomMesh } from '../fit/grid.ts';
 import { frontDoor, roomMeshes } from '../fit/roomMeshes.ts';
 import { boxesFromCells, moveOf, placeFootprint, type Bounds, type Footprint, type Layout } from './layout.ts';
-import { findPieces, findStrays, type Piece } from './pieces.ts';
+import { findPieces, findStrays, isFixture, type Piece } from './pieces.ts';
 import type { ArrangePiece, ArrangePlan } from './store.ts';
 
 export interface ArrangedRoom {
+  /** Loose furniture moves; kitchens and bathrooms are in the way, like walls. */
   plan: ArrangePlan;
+  /** Everything but the building itself moves. Worked out when first asked for. */
+  openPlan: ArrangePlan;
+  /** Loose furniture first, then the built-in things. */
   pieces: Piece[];
   floorY: number;
   /** Move the furniture to match. Pieces the layout does not list stand where they were modelled. */
@@ -86,33 +90,56 @@ function floorBounds({ nx, nz, ny, x0, z0, cell, floor, boxes }: RoomGrid): Boun
 
 function readRoom(root: THREE.Object3D, building: JourneyBuilding): ArrangedRoom {
   root.updateMatrixWorld(true);
-  const found = findPieces(root, building);
-  const movable = new Set(found.flatMap((piece) => piece.nodes));
+  const all = findPieces(root, building);
+  const found = all.filter(({ id }) => !isFixture(id)), builtIn = all.filter(({ id }) => isFixture(id));
+  const movable = new Set(found.flatMap((piece) => piece.nodes)), built = new Set(builtIn.flatMap((piece) => piece.nodes));
   const strays = new Set(findStrays(root));
-  const fixed: RoomMesh[] = [];
-  const collect = (node: THREE.Object3D) => {
+  const fixed: RoomMesh[] = [], shell: RoomMesh[] = [];
+  const collect = (node: THREE.Object3D, isBuilt = false) => {
     if (movable.has(node) || strays.has(node)) return;
-    if ((node as THREE.Mesh).isMesh) fixed.push(...roomMeshes(node).slice(0, 1));
-    node.children.forEach(collect);
+    const inside = isBuilt || built.has(node);
+    if ((node as THREE.Mesh).isMesh) {
+      const [mesh] = roomMeshes(node);
+      fixed.push(mesh);
+      if (!inside) shell.push(mesh);
+    }
+    node.children.forEach((child) => collect(child, inside));
   };
   collect(root);
-  const grid = found.length ? buildGrid(fixed, frontDoor(root)) : null;
+  const door = frontDoor(root);
+  const grid = found.length ? buildGrid(fixed, door) : null;
   const floorY = grid?.floorY ?? 0;
 
   const kept: Piece[] = [], prints: ArrangePiece[] = [];
   const axis = new THREE.Vector3();
-  for (const piece of grid ? found : []) {
+  for (const piece of grid ? [...found, ...builtIn] : []) {
     axis.setFromMatrixColumn(piece.nodes[0].matrixWorld, 0);
     // The same rectangle comes round every quarter turn, so only the part of the angle past that matters.
     const own = Math.atan2(-axis.z, axis.x), odd = own - Math.round(own / (Math.PI / 2)) * (Math.PI / 2);
     const print = footprintOf(piece.id, piece.nodes.flatMap(roomMeshes), Math.abs(odd) < 0.01 ? 0 : odd, floorY);
     if (!print) continue;
     kept.push(piece);
-    prints.push({ ...print, label: piece.label, kind: piece.kind });
+    prints.push({ ...print, label: piece.label, kind: piece.kind, ...(built.has(piece.nodes[0]) && { builtIn: true }) });
   }
   const plan: ArrangePlan = grid
-    ? { pieces: prints, fixed: fixedBoxes(grid), bounds: floorBounds(grid), onFloor: floorTest(grid) }
+    ? { pieces: prints.filter((print) => !print.builtIn), fixed: fixedBoxes(grid), bounds: floorBounds(grid), onFloor: floorTest(grid) }
     : { pieces: [], fixed: [], bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0 } };
+
+  let open: ArrangePlan | undefined;
+  const openUp = (): ArrangePlan => {
+    if (!grid || !builtIn.length) return plan;
+    const bare = buildGrid(shell, door);
+    if (!bare) return plan;
+    // The room is as big as it was: bounds come from the open floor, which a moved kitchen would change.
+    const { minX, maxX, minZ, maxZ } = floorBounds(bare);
+    const on = floorTest(bare), was = plan.onFloor!;
+    return {
+      pieces: prints, fixed: fixedBoxes(bare),
+      bounds: { minX: Math.min(minX, plan.bounds.minX), maxX: Math.max(maxX, plan.bounds.maxX), minZ: Math.min(minZ, plan.bounds.minZ), maxZ: Math.max(maxZ, plan.bounds.maxZ) },
+      // The floor was not always modelled under a cabinet, and it is floor once the cabinet has gone.
+      onFloor: (x, z) => on(x, z) || was(x, z),
+    };
+  };
 
   // Some rooms hang under a mirrored parent and some pieces are mirrored themselves, so a move is
   // made in world space and written as a whole matrix. `position` and the rest keep the modelled values.
@@ -135,7 +162,7 @@ function readRoom(root: THREE.Object3D, building: JourneyBuilding): ArrangedRoom
     kept.forEach((_, i) => put(i, layout));
     root.updateMatrixWorld(true);
   };
-  return { plan, pieces: kept, floorY, apply, restore: () => apply({}) };
+  return { plan, get openPlan() { return open ??= openUp(); }, pieces: kept, floorY, apply, restore: () => apply({}) };
 }
 
 const read = new WeakMap<THREE.Object3D, ArrangedRoom>();

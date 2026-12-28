@@ -39,6 +39,7 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
+  const set = useThree((s) => s.set);
   const controls = useRef<OrbitControls | null>(null);
   const flight = useRef<{ from: CameraView; to: CameraView; t: number } | null>(null);
   const framed = useRef<object | null>(null);
@@ -112,12 +113,15 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
     orbit.addEventListener('change', redraw);
     if (controls.current) orbit.target.copy(controls.current.target);
     controls.current = orbit;
+    // Where React Three Fiber keeps the controls in charge, for tools that turn the room themselves.
+    set({ controls: orbit as unknown as THREE.EventDispatcher });
     return () => {
+      set({ controls: null });
       orbit.removeEventListener('start', cancel);
       orbit.removeEventListener('change', redraw);
       orbit.dispose();
     };
-  }, [camera, gl, invalidate, reduceMotion, root]);
+  }, [camera, gl, invalidate, reduceMotion, root, set]);
 
   useLayoutEffect(() => {
     const orbit = controls.current;

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Download, Lock, Plus, Unlock } from 'lucide-react';
 import { opsId } from '../formula';
 import { opsStore } from '../store';
 import type { OpsState, WikiBlockKind, WikiSpace } from '../types';
+import { AskWiki } from '../../wiki/AskWiki';
 
 const SPACES: Array<{ id: WikiSpace; label: string }> = [
   { id: 'victory-village', label: 'Victory Village' },
@@ -102,6 +103,8 @@ export function WikiTab({ ops, query }: { ops: OpsState; query: string }) {
   };
 
   return (
+    <div className="space-y-5">
+    <AskWiki ops={ops} />
     <div className="ops-grid-sidebar">
       <aside className="ops-card glass space-y-3">
         <h3>Wiki spaces</h3>
@@ -209,6 +212,7 @@ export function WikiTab({ ops, query }: { ops: OpsState; query: string }) {
           <p className="text-[13.5px] text-[#6e6e73]">Select or create a wiki page.</p>
         )}
       </section>
+    </div>
     </div>
   );
 }

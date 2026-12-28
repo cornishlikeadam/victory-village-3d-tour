@@ -8,6 +8,10 @@
 import type * as THREE from 'three';
 import type { JourneyBuilding } from '../../lib/journey.ts';
 
+/** What itemise.ts calls the kitchen and bathroom things it separates. */
+export const FIXTURE = 'Fixture_';
+export const isFixture = (id: string) => id.startsWith(FIXTURE);
+
 export interface Piece {
   /** The node's name in the model file. Stable for a given GLB. */
   id: string;
@@ -43,6 +47,12 @@ const KINDS = new Map<string, [kind: string, label: string]>(Object.entries({
   mediastand: ['media-stand', 'Media stand'],
 }));
 
+/** Built in, so only movable once everything is unlocked. */
+const FIXTURES = new Map<string, string>(Object.entries({
+  Fridge: 'Fridge', Stove: 'Stove', Microwave: 'Microwave', Dishwasher: 'Dishwasher', KitchenSink: 'Kitchen sink', KitchenCounter: 'Kitchen counter',
+  WallCabinet: 'Wall cabinet', Cabinet: 'Cabinet', LowTable: 'Low table', Vanity: 'Bathroom vanity', Mirror: 'Mirror', Toilet: 'Toilet', Shower: 'Shower', ClosetShelf: 'Closet shelf',
+}));
+
 /** Captures the kind, then what tells one piece from the next. */
 const RULES: Record<JourneyBuilding, RegExp> = {
   // Bed_Room_C, Bed_RoomA, Desk_2, Sofa_Living, DiningTable_Common
@@ -59,6 +69,10 @@ const fileName = (node: THREE.Object3D): string => (typeof node.userData.name ==
 const spaced = (word: string) => word.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
 function read(name: string, building: JourneyBuilding): { kind: string; label: string; room?: string } | null {
+  if (isFixture(name)) {
+    const kind = name.split('_')[1];
+    return { kind, label: FIXTURES.get(kind) ?? spaced(kind) };
+  }
   const match = RULES[building].exec(name);
   if (!match) return null;
   const known = KINDS.get(match[1].toLowerCase());

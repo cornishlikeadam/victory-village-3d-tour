@@ -40,6 +40,9 @@ is in [src/finish-studio/README.md](../src/finish-studio/README.md). In short:
 
 ## Explore a captured room
 
+- **Move things:** in a room, open Arrange (or a link with `?tool=arrange` or
+  `?tool=hand`) to move furniture by touch, mouse, keys, buttons or a hand in front
+  of the camera. See the README.
 - **Guided:** use Next/Previous or Play/Pause to follow the saved tour stops.
 - **Scroll to explore:** wheel or swipe on the canvas, or use the accessible
   slider. Camera positions follow paths through the scan occupancy grid;

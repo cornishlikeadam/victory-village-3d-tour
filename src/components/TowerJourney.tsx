@@ -1,5 +1,5 @@
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, Cctv, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, MessageSquare, Move, RotateCcw, Sofa, Trees, Wrench } from 'lucide-react';
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, Cctv, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, Hand, IdCard, Link2, Loader2, MessageCircleQuestion, MessageSquare, Move, RotateCcw, Sofa, Trees, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
@@ -28,6 +28,8 @@ import { ToolPanel, ToolScene, ToolTabs, toolById } from '../room-tools';
 import type { ToolContext, ToolId } from '../room-tools/contract';
 import { hashWithLayout, layoutFromHash } from '../room-tools/arrange/layout';
 import { arrangeStore } from '../room-tools/arrange/store';
+import { ArrangeBar } from '../room-tools/arrange/ArrangeBar';
+import { closeHand, handStore, openHand, useHand } from '../room-tools/hand/store';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
@@ -50,12 +52,14 @@ class StageBoundary extends Component<{ fallback: React.ReactNode; onError?: () 
 }
 
 const currentFinish = () => decodeFinishState(splitHash(window.location.hash).query);
-/** A link that carries a furniture layout or ?tool=arrange opens on Arrange. */
+const HandLayer = lazy(() => import('../room-tools/hand/HandLayer').then((m) => ({ default: m.HandLayer })));
+/** A link that carries a furniture layout, ?tool=arrange or ?tool=hand opens on Arrange. */
 const linkedTool = (): ToolId => {
   if (layoutFromHash(window.location.hash)) return 'arrange';
   const t = new URLSearchParams(splitHash(window.location.hash).query).get('tool');
-  return t === 'arrange' ? 'arrange' : t === 'wipe' ? 'wipe' : 'finish';
+  return t === 'arrange' || t === 'hand' ? 'arrange' : t === 'wipe' ? 'wipe' : 'finish';
 };
+const linksHand = () => new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'hand';
 /** First bathroom of the room, exactly as the unit record states it. */
 function recordedBath(roomId: string): RecordedSize | undefined {
   const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
@@ -120,6 +124,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const studio = ready && ready.url === glbUrl ? ready.info : undefined;
   const modelUnavailable = !webglOk || failedUrl === glbUrl;
   const activeTool = modelUnavailable && toolById(tool)?.Scene ? 'finish' : tool;
+  const moving = showRoom && activeTool === 'arrange' && !modelUnavailable;
+  const { phase: hand } = useHand();
   const shown = useMemo(() => compareState(finish, comparing), [finish, comparing]);
   const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
   const placed = layout.floors.flatMap((floor) => floor.rooms);
@@ -144,12 +150,16 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
       setRoute(next);
       setFinish(currentFinish());
       setTool(linkedTool());
+      if (linksHand() && handStore.get().phase === 'off') openHand();
       setComparing(false);
       setEntering(undefined);
     };
     window.addEventListener('hashchange', onHash);
     return () => { mq.removeEventListener('change', sync); window.removeEventListener('hashchange', onHash); };
   }, []);
+  useEffect(() => { if (linksHand()) openHand(); return closeHand; }, []);
+  // Leaving the furniture turns the camera off.
+  useEffect(() => { if (!moving) closeHand(); }, [moving]);
   useEffect(() => { setPosterFailed(false); }, [route.roomId]);
   useEffect(() => { setModelsReady(false); setModelsFailed(false); }, [route.building]);
 
@@ -456,6 +466,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
           <a href={`#/tower/${route.building}/1/walk/${route.building}-1-north`}><Trees size={17} strokeWidth={1.5} aria-hidden="true" />Walk outside</a>
           <a href="#/cameras"><Cctv size={17} strokeWidth={1.5} aria-hidden="true" />Camera wall</a>
           <a href="#/tower/surf/4/surf-3407?tool=arrange"><Move size={17} strokeWidth={1.5} aria-hidden="true" />Move furniture</a>
+          <a href="#/tower/surf/4/surf-3407?tool=hand"><Hand size={17} strokeWidth={1.5} aria-hidden="true" />Move with your hand</a>
+          <a href="#/ops/wiki?ask="><MessageCircleQuestion size={17} strokeWidth={1.5} aria-hidden="true" />Ask the wiki</a>
           <a href="#/renders"><Camera size={17} aria-hidden="true" />Studio renders</a>
           <a href="#/ops"><Building2 size={17} strokeWidth={1.5} aria-hidden="true" />Operations hub</a>
           <a href="#/ops/comms"><MessageSquare size={17} strokeWidth={1.5} aria-hidden="true" />Teamchat</a>
@@ -474,7 +486,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
         </p>
       )}
 
-      <div className={`tower-experience${showRoom ? ' is-room' : ''}`}>
+      <div className={`tower-experience${showRoom ? ' is-room' : ''}${moving ? ' is-moving' : ''}${moving && hand !== 'off' ? ' is-hand' : ''}`}>
         <div className="tower-stage-shell">
           <div className="tower-canvas-sticky">
             {webglOk
@@ -583,6 +595,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                   {showRoom ? toolById(tool)?.hint ?? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look around' : 'Drag to turn and tilt · pinch to zoom'}
                 </small>
               </div>
+              {moving && selected && <ArrangeBar roomId={selected.id} />}
             </div>
             {onFoot && saved && (
               <p className="tower-saved" role="status">{saved === 'full' ? 'You have 24 cameras of your own, the most this keeps. Remove one first.' : <>Camera added. <a href={`#/cameras/${saved}`}>See its picture</a></>}</p>
@@ -591,6 +604,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             {!showRoom && !modelsReady && !modelsFailed && <div className="tower-model-status" role="status"><Loader2 size={14} className="tower-spin" aria-hidden="true" /> Placing the room models…</div>}
             {modelsFailed && !showRoom && <div className="tower-model-status" role="status">The room models did not load. The building shell is still here.</div>}
           </div>
+
+          {moving && selected && studio && hand !== 'off' && <Suspense fallback={null}><HandLayer roomId={selected.id} /></Suspense>}
 
           {!showRoom && (
             <nav ref={railRef} className="tower-floor-rail glide" aria-label="Choose a floor">
@@ -610,7 +625,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 ? underfoot?.note || 'Doors on both sides. Tap one to see that room.'
                 : showRoom
                 ? (activeTool === 'arrange'
-                  ? 'Drag any piece of furniture to move it, or drag empty space to turn the room.'
+                  ? 'Drag any piece to move it, or drag empty space to turn the room. Unlock everything to move the kitchen and bathroom too, or use your hand through the camera.'
                   : studio
                     ? 'The room model is open. Tap Move furniture to rearrange it, or drag to orbit.'
                     : 'The room model opens in the stage.')

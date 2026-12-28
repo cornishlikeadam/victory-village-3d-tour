@@ -1,0 +1,78 @@
+/* Lies over the part of the picture that the glass panel leaves clear. */
+.hand-layer { position: absolute; inset: 0 var(--tower-panel-w) 0 0; z-index: 3; pointer-events: none; }
+.hand-layer button { pointer-events: auto; }
+/* Kept in the page and playing, but seen only through the 3D room. */
+.hand-video { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.hand-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.hand-bar { position: absolute; left: 28px; right: 28px; top: 84px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hand-bar p { padding: 10px 16px; border-radius: 16px; background: rgb(0 0 0 / 0.72); font-size: 15px; line-height: 1.45; color: #fff; }
+.hand-bar > div { display: flex; gap: 8px; }
+.hand-bar button, .hand-wait button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(0 0 0 / 0.72); font-size: 14px; font-weight: 500; color: #fff; transition: background-color 200ms ease; }
+.hand-bar button:hover, .hand-wait button:hover { background: #000; }
+
+.hand-wait { position: absolute; left: 16px; right: 16px; top: 50%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; transform: translateY(-50%); }
+.hand-wait p { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border-radius: 22px; background: rgb(0 0 0 / 0.72); font-size: 14px; line-height: 1.4; color: #fff; }
+
+.hand-card { position: absolute; left: 50%; top: 50%; width: min(420px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 24px; border-radius: 24px; transform: translate(-50%, -50%); pointer-events: auto; color: #1d1d1f; background: rgb(255 255 255 / 0.9); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 20px 48px rgb(0 0 0 / 0.32); animation: hand-in 260ms var(--ease) backwards; }
+@keyframes hand-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); } }
+.hand-card h4 { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.hand-card ul { display: grid; gap: 12px; margin: 16px 0; }
+.hand-card li { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 12px; font-size: 14px; line-height: 1.4; }
+.hand-card li svg { grid-row: span 2; margin-top: 1px; color: #515154; }
+.hand-card li b { font-weight: 400; color: #515154; }
+.hand-card > p { font-size: 13px; line-height: 1.5; color: #515154; }
+.hand-card > .hand-error { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgb(167 35 67 / 0.1); font-size: 14px; color: #7d1530; }
+.hand-actions { position: sticky; bottom: -24px; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px -24px -24px; padding: 12px 24px 24px; background: linear-gradient(transparent, #fff 12px); }
+.hand-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgb(0 0 0 / 0.07); font-size: 15px; font-weight: 500; }
+.hand-actions button:hover { background: rgb(0 0 0 / 0.12); }
+.hand-actions .is-main { background: #1d1d1f; color: #fff; }
+.hand-actions .is-main:hover { background: #3a3a3c; }
+.tower-stage-shell .hand-card button:focus-visible { outline-color: #1d1d1f; }
+
+/* ---------- buttons on the picture while things can be moved ---------- */
+/* The buttons take the place of the hint. The panel says the same in more words. */
+.tower-experience.is-moving .tower-floor-display { display: none; }
+.arrange-bar { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.arrange-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(0 0 0 / 0.66); font-size: 14px; font-weight: 500; white-space: nowrap; color: #fff; transition: background-color 200ms ease, transform 160ms var(--ease); }
+.arrange-bar button:hover { background: rgb(0 0 0 / 0.82); }
+.arrange-bar button:active { transform: scale(0.97); }
+.arrange-bar button:disabled { color: rgb(255 255 255 / 0.55); }
+.arrange-bar button[aria-pressed='true'] { background: #d8f8e1; color: #0b3d1a; }
+.arrange-bar .is-main { background: #fff; color: #1d1d1f; }
+.arrange-bar .is-main:hover { background: #e8e8ed; }
+.arrange-bar .is-icon { width: 44px; padding: 0; }
+.arrange-bar .is-short { display: none; }
+
+@media (pointer: fine) { .hand-flip { display: none !important; } }
+@media (max-width: 1240px) {
+  .hand-bar > div span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hand-bar > div button { padding: 0; }
+}
+@media (max-width: 767px) {
+  .hand-bar { left: 14px; right: 14px; top: 70px; flex-wrap: nowrap; align-items: flex-start; }
+  .hand-bar p { padding: 8px 12px; font-size: 14px; }
+  .tower-experience.is-moving .tower-stage-bottom { flex-direction: column; align-items: stretch; }
+  .arrange-bar { justify-content: flex-start; gap: 6px; }
+  .arrange-bar button { padding: 0 14px; }
+  .arrange-bar .is-icon { padding: 0; }
+  .arrange-bar .is-short { display: inline; }
+  .arrange-bar .is-full { display: none; }
+  /* The hand needs room to reach, so the picture takes the whole screen. */
+  .tower-experience.is-room.is-hand { --tower-stage-h: calc(100dvh - var(--tower-header, 0px) - 24px); }
+  .hand-card { padding: 20px; }
+  .hand-actions { bottom: -20px; margin: 8px -20px -20px; padding: 12px 20px 20px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {
+  .hand-card { width: min(620px, calc(100% - 32px)); padding: 16px 20px; }
+  .hand-card ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0; }
+  .hand-actions { bottom: -16px; margin: 0 -20px -16px; padding: 12px 20px 16px; }
+}
+@media (max-width: 379px) {
+  .hand-bar { flex-wrap: wrap-reverse; justify-content: flex-end; }
+  .hand-bar p { width: 100%; }
+  .tower-experience.is-moving .tower-stage-actions .tower-exit[aria-live] { display: none; }
+  .tower-experience.is-moving .tower-stage-name strong { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .hand-card { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .hand-card { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } .hand-bar p, .hand-bar button, .hand-wait p, .hand-wait button, .arrange-bar button:not(.is-main, [aria-pressed='true']) { background: #1d1d1f; } }

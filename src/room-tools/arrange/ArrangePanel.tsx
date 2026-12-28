@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Link2, RotateCcw, RotateCw, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand, Link2, Lock, LockOpen, RotateCcw, RotateCw, TriangleAlert, Undo2 } from 'lucide-react';
 import type { ToolContext } from '../contract';
 import { findProblems, footprintCorners, hashWithLayout, moveOf, placeFootprint, type Footprint, type Layout, type Move } from './layout';
-import { arrangeStore, dragPiece, endDrag, placePiece, resetRoom, selectPiece, undoMove, useArrange, type ArrangePlan } from './store';
+import { arrangeStore, dragPiece, endDrag, placePiece, isLoose, resetRoom, selectPiece, setUnlocked, undoMove, useArrange, type ArrangePlan } from './store';
+import { isFixture } from './pieces';
 import { ARROWS, NUDGE, NUDGE_FAR, TURN, named, nudged, problemLines, stateText, turned, type Direction } from './words';
+import { openHand } from '../hand/store';
 import './arrange.css';
 
 const PAD: [Direction, typeof ArrowUp][] = [['up', ArrowUp], ['left', ArrowLeft], ['right', ArrowRight], ['down', ArrowDown]];
@@ -27,28 +29,29 @@ function pieceAt(pieces: Footprint[], x: number, z: number): string | undefined 
   return reach.sort((p, q) => p.away - q.away || p.area - q.area)[0]?.id;
 }
 
-function ArrangeMap({ plan, layout, selected, troubled, label }: { plan: ArrangePlan; layout: Layout; selected?: string; troubled: Set<string>; label: string }) {
+function ArrangeMap({ plan, unlocked, layout, selected, troubled, label }: { plan: ArrangePlan; unlocked: boolean; layout: Layout; selected?: string; troubled: Set<string>; label: string }) {
   const { minX, minZ, maxX, maxZ } = plan.bounds;
   const placed = useMemo(() => plan.pieces.map((piece) => placeFootprint(piece, moveOf(layout, piece.id))), [plan, layout]);
   const pick = (event: MouseEvent<SVGSVGElement>) => {
     const inverse = event.currentTarget.getScreenCTM()?.inverse();
     if (!inverse) return;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
-    selectPiece(pieceAt(placed, point.x, point.y));
+    selectPiece(pieceAt(placed.filter(({ id }) => unlocked || !isFixture(id)), point.x, point.y));
   };
   const drawn = [...placed].sort((a, b) => Number(a.id === selected) - Number(b.id === selected) || b.hx * b.hz - a.hx * a.hz);
   return (
     <svg className="arrange-map" viewBox={`${minX - 0.15} ${minZ - 0.15} ${maxX - minX + 0.3} ${maxZ - minZ + 0.3}`} role="group" aria-label={label} tabIndex={0} onClick={pick}>
       <rect className="arrange-floor" x={minX} y={minZ} width={maxX - minX} height={maxZ - minZ} />
       {plan.fixed.map((thing) => <polygon key={thing.id} className="arrange-fixed" points={outline(thing)} />)}
-      {drawn.map((piece) => <polygon key={piece.id} className="arrange-piece" data-selected={piece.id === selected ? '' : undefined} data-trouble={troubled.has(piece.id) ? '' : undefined} points={outline(piece)} />)}
+      {drawn.map((piece) => <polygon key={piece.id} className={unlocked || !isFixture(piece.id) ? 'arrange-piece' : 'arrange-fixed'} data-selected={piece.id === selected ? '' : undefined} data-trouble={troubled.has(piece.id) ? '' : undefined} points={outline(piece)} />)}
     </svg>
   );
 }
 
 export default function ArrangePanel({ roomId, estimate }: ToolContext) {
-  const { room, plan: stored, layout, past, selected, before, fromLink, unsaved } = useArrange();
+  const { room, plan: stored, layout, past, selected, before, fromLink, unsaved, unlocked } = useArrange();
   const plan = room === roomId ? stored : undefined;
+  const loose = plan?.pieces.filter((p) => isLoose(p, { unlocked })) ?? [];
   const piece = plan?.pieces.find(({ id }) => id === selected);
   // Both are remembered with what they were true of, so they lapse by themselves at the next change.
   const [stuckAt, setStuckAt] = useState<{ past: Layout[]; id?: string }>();
@@ -106,19 +109,24 @@ export default function ArrangePanel({ roomId, estimate }: ToolContext) {
   const changed = Object.keys(layout).length > 0;
   return (
     <div className="tool-stack arrange-tool">
-      <h5>Arrange the furniture</h5>
+      <h5>Arrange the room</h5>
       {!plan ? <p role="status">Reading the room model…</p>
         : !plan.pieces.length ? <p role="status">Nothing in this room can be moved. Its model has no separate furniture.</p>
         : <>
           <p>Drag a piece in the 3D room, or choose one here and use the arrows. If a wall hides it, turn the room, or choose it here and drag its outline.</p>
+          <div className="arrange-pair">
+            <button type="button" className="tool-button" aria-pressed={unlocked} onClick={() => setUnlocked(!unlocked)}>{unlocked ? <LockOpen size={16} strokeWidth={1.5} aria-hidden="true" /> : <Lock size={16} strokeWidth={1.5} aria-hidden="true" />}{unlocked ? 'All unlocked' : 'Unlock all'}</button>
+            <button type="button" className="tool-button is-main" onClick={openHand}><Hand size={16} strokeWidth={1.5} aria-hidden="true" />Use my hand</button>
+          </div>
+          <p>{unlocked ? 'The kitchen and bathroom can be moved as well. Lock them again and they stay where you left them.' : 'Unlock all to move the kitchen and bathroom too. Only the walls, doors and windows stay fixed.'}</p>
           <label>Piece
             <select value={piece?.id ?? ''} onChange={(event) => selectPiece(event.target.value || undefined)}>
               <option value="">Choose a piece</option>
-              {plan.pieces.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              {loose.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
           <div className="arrange-place" onKeyDown={onKeyDown} onKeyUp={release} onBlur={release}>
-            <ArrangeMap plan={plan} layout={layout} selected={piece?.id} troubled={troubled}
+            <ArrangeMap plan={plan} unlocked={unlocked} layout={layout} selected={piece?.id} troubled={troubled}
               label={piece ? `Floor plan. Arrow keys move ${named(piece.label)}, R turns it.` : 'Floor plan. Choose a piece to move it with the arrow keys.'} />
             <div className="arrange-pad" role="group" aria-label={piece ? `Move ${named(piece.label)}` : 'Move the piece'}>
               {PAD.map(([direction, Icon]) => (

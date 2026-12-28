@@ -157,6 +157,28 @@ or nudge with arrow keys, rotate in 45° steps, see wall and overlap feedback,
 remember layouts per room on that device, and share `?arrange=` links), daylight
 by date and Savannah time, furniture placement, photo comparison, and a tabletop
 AR preview on supported phones.
+
+**Move things by hand.** While Arrange is open, the buttons on the picture turn a
+piece, undo, unlock everything, and start the camera. "Unlock everything" also
+frees the kitchen and bathroom pieces, which `src/room-tools/arrange/itemise.ts`
+separates from the room model in the browser. "Use my hand"
+(`#/tower/<building>/<floor>/<room>?tool=hand`) puts the camera picture behind the
+room: pinch to pick up, open to put down, turn the wrist to turn a piece, pinch
+empty space to turn the room, two fingers up to scroll closer or further. Touch,
+mouse and keys keep working. Hand tracking is MediaPipe, served from
+`public/hands/` (`npm run sync:hands` copies it from the package). The camera
+picture stays in the page; nothing is recorded or sent. Browsers allow the camera
+only on https or localhost.
+
+**Ask the wiki** (`#/ops/wiki?ask=…`) answers questions from every record on the
+site: rooms, furniture, repairs, inspections, costs, projects, shifts, contacts,
+stock, hours, messages, surveys, sheets, notes and the simulated cameras. Topics
+can be joined with "and" or picked as buttons for a building, floor or room. It is
+a set of rules in `src/wiki/` (`parse.ts` reads the question, `answer.ts` looks it
+up, `facts.ts` collects the records), not a language model, so it needs no key and
+sends nothing. Each answer names its source: site record, saved on this device,
+sample data, simulated, or not recorded. Resident names and door entries are not
+on this site, and it says so.
 Compare shows a drawing and render when both are available. Add a finished-room
 photo to compare on your device. Fit results and daylight use the model
 geometry, so room estimates still need field measurements.

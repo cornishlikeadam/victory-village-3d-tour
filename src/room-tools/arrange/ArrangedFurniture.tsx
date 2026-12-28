@@ -23,7 +23,7 @@ export function ArrangedFurniture({ root, roomId, building }: ToolSceneProps) {
       gl.shadowMap.needsUpdate = true;
       invalidate();
     };
-    const open = () => openRoom(roomId, room.plan, layoutFromHash(window.location.hash));
+    const open = () => openRoom(roomId, room, layoutFromHash(window.location.hash));
     const stop = arrangeStore.subscribe(draw);
     open();
     draw();

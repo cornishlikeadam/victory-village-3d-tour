@@ -5,28 +5,41 @@
 //   - a press on a piece is kept here and never reaches the orbit controls;
 //   - the chosen piece can be picked up by its frame even where a wall hides it;
 //   - a press anywhere else goes through untouched, so empty space still orbits;
-//   - a second finger ends any furniture drag and hands both fingers over for a pinch.
+//   - a second finger ends any furniture drag and hands both fingers over for a pinch;
+//   - the wheel turns the piece while it is held, and zooms the room the rest of the time.
+// A hand in front of the camera (../hand) uses the same pick up, carry and put down through mover.ts.
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ToolSceneProps } from '../contract';
 import { findProblems, moveOf, placeFootprint, slideMove, snapMove, type Move } from './layout';
+import { setMover } from './mover';
 import { arrangedRoom } from './room';
-import { arrangeStore, cancelDrag, dragPiece, endDrag, selectPiece, useArrange } from './store';
+import { arrangeStore, cancelDrag, dragPiece, endDrag, isLoose, selectPiece, useArrange } from './store';
 
 /** Pixels a press may wander and still be a tap. */
 const TAP = { mouse: 4, touch: 9 };
 /** A chair is about 17 px wide on a phone, so a finger landing just beside a piece still counts. */
 const FINGER = 8;
 const AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+/** A pinch in the air is much less exact than a finger on glass. Rings to look in, in pixels. */
+const HAND = [0, 16, 32, 48];
 const FRAME = 0.04;
+/** One notch of the wheel while a piece is held. */
+const WHEEL_TURN = Math.PI / 12;
+/** Radians the room turns for each pixel a hand moves. */
+const SWING = 0.006;
 
-interface Held { pointer: number; id: string; x: number; y: number; slop: number; moving: boolean; from: Move; grab: THREE.Vector3; plane: THREE.Plane; press: PointerEvent }
+/** A piece being carried, whoever carries it. */
+interface Carried { id: string; from: Move; grab: THREE.Vector3; plane: THREE.Plane; turn: number }
+interface Held extends Carried { pointer: number; x: number; y: number; slop: number; moving: boolean; press: PointerEvent }
+interface Orbit extends THREE.EventDispatcher<{ start: object }> { target: THREE.Vector3; minDistance: number; maxDistance: number; minPolarAngle: number; maxPolarAngle: number; update(): boolean }
 
 export default function ArrangeScene({ root, building, roomId }: ToolSceneProps) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
+  const controls = useThree((s) => s.controls) as unknown as Orbit | null;
   const model = useMemo(() => arrangedRoom(root, building), [root, building]);
 
   useEffect(() => {
@@ -36,6 +49,8 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
     const ray = new THREE.Raycaster(), at = new THREE.Vector2(), hitPoint = new THREE.Vector3();
     const down = new Set<number>();
     let held: Held | null = null;
+    /** The piece a hand in front of the camera is holding. */
+    let inHand: Carried | null = null;
     /** A press on empty space that may turn out to be a tap, which lets go of the chosen piece. */
     let empty: { pointer: number; x: number; y: number; slop: number } | null = null;
 
@@ -44,15 +59,47 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
       camera.updateMatrixWorld();
       ray.setFromCamera(at.set(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2), camera);
     };
-    /** The piece in plain sight at this spot. A wall in front of it wins. */
-    const pieceAt = (x: number, y: number) => {
-      aim(x, y);
-      const hit = ray.intersectObject(root, true)[0];
-      for (let node: THREE.Object3D | null = hit?.object ?? null; node; node = node.parent) {
+    /** Kitchens and bathrooms only count once everything is unlocked. */
+    const loose = (id: string) => {
+      const { plan, unlocked } = arrangeStore.get();
+      const piece = plan?.pieces.find((p) => p.id === id);
+      return Boolean(piece && isLoose(piece, { unlocked }));
+    };
+    const ownerOf = (object: THREE.Object3D) => {
+      for (let node: THREE.Object3D | null = object; node; node = node.parent) {
         const id = owner.get(node);
+        if (id) return loose(id) ? id : undefined;
+      }
+      return undefined;
+    };
+    /** The piece in plain sight at this spot. A wall in front of it wins, unless `through`. */
+    const pieceAt = (x: number, y: number, through = false) => {
+      aim(x, y);
+      for (const hit of ray.intersectObject(root, true)) {
+        const id = ownerOf(hit.object);
         if (id) return { id, point: hit.point };
+        if (!through) return null;
       }
       return null;
+    };
+    const lift = (found: { id: string; point: THREE.Vector3 }): Carried => ({
+      id: found.id, turn: 0,
+      from: moveOf(arrangeStore.get().layout, found.id),
+      grab: found.point.clone(),
+      // Level with the spot that was grabbed, so that spot stays under the finger.
+      plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -found.point.y),
+    });
+    const carry = ({ id, from, grab, plane, turn }: Carried, x: number, y: number) => {
+      aim(x, y);
+      // Pointing above the horizon there is no floor to follow, so the piece waits where it is.
+      if (!ray.ray.intersectPlane(plane, hitPoint)) return;
+      const { plan, layout } = arrangeStore.get();
+      const home = plan?.pieces.find((piece) => piece.id === id);
+      if (!plan || !home) return;
+      const to = snapMove(plan, layout, id, { dx: from.dx + hitPoint.x - grab.x, dz: from.dz + hitPoint.z - grab.z, turn: from.turn + turn });
+      // Where the floor ends or a wall begins, a piece slides along the edge instead of leaving or vanishing into it.
+      const next = slideMove(plan, home, moveOf(layout, id), to);
+      if (next) dragPiece(id, next);
     };
     /** The chosen piece, even behind a wall: its frame shows through, so this is a press on it. */
     const chosenAt = (x: number, y: number) => {
@@ -105,13 +152,7 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
       selectPiece(found.id);
       canvas.setPointerCapture(event.pointerId);
       last.clear();
-      held = {
-        pointer: event.pointerId, id: found.id, x: event.clientX, y: event.clientY, slop, moving: false, press: event,
-        from: moveOf(arrangeStore.get().layout, found.id),
-        grab: found.point.clone(),
-        // Level with the spot that was grabbed, so that spot stays under the finger.
-        plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -found.point.y),
-      };
+      held = { ...lift(found), pointer: event.pointerId, x: event.clientX, y: event.clientY, slop, moving: false, press: event };
       if (event.pointerType === 'mouse') point('grabbing');
     };
     /** The latest place of the finger holding a piece. */
@@ -128,18 +169,16 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
       last.set(event.pointerId, event);
       if (!held.moving && Math.hypot(event.clientX - held.x, event.clientY - held.y) <= held.slop) return;
       held.moving = true;
-      aim(event.clientX, event.clientY);
-      // Pointing above the horizon there is no floor to follow, so the piece waits where it is.
-      if (!ray.ray.intersectPlane(held.plane, hitPoint)) return;
-      const { plan, layout } = arrangeStore.get();
-      if (!plan) return;
-      const { from, grab, id } = held;
-      const home = plan.pieces.find((piece) => piece.id === id);
-      if (!home) return;
-      const to = snapMove(plan, layout, id, { dx: from.dx + hitPoint.x - grab.x, dz: from.dz + hitPoint.z - grab.z, turn: from.turn });
-      // Where the floor ends or a wall begins, a piece slides along the edge instead of leaving or vanishing into it.
-      const next = slideMove(plan, home, moveOf(layout, id), to);
-      if (next) dragPiece(id, next);
+      carry(held, event.clientX, event.clientY);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!held || !event.deltaY) return;
+      event.preventDefault();
+      event.stopPropagation();
+      held.moving = true;
+      held.turn += Math.sign(event.deltaY) * -WHEEL_TURN;
+      const at = last.get(held.pointer) ?? held.press;
+      carry(held, at.clientX, at.clientY);
     };
     const finish = (event: PointerEvent, keep: boolean) => {
       down.delete(event.pointerId);
@@ -168,18 +207,65 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
     outer.addEventListener('pointercancel', onCancel, true);
     // Comes after pointerup, so it only matters when the browser takes the pointer away.
     outer.addEventListener('lostpointercapture', onCancel, true);
+    outer.addEventListener('wheel', onWheel, { capture: true, passive: false });
     window.addEventListener('keydown', onKey);
+
+    /** Closest ring first. A pinch in the air reaches past a wall that hides the piece. */
+    const nearHand = (x: number, y: number) => {
+      for (const ring of HAND) for (const [a, b] of ring ? AROUND.slice(1) : AROUND.slice(0, 1)) {
+        const found = pieceAt(x + a * ring, y + b * ring, true);
+        if (found) return found;
+      }
+      return null;
+    };
+    const ball = new THREE.Spherical(), arm = new THREE.Vector3();
+    const swing = (change: () => void) => {
+      if (!controls) return;
+      // The visitor's hand wins over a camera flight, as a drag does.
+      controls.dispatchEvent({ type: 'start' });
+      ball.setFromVector3(arm.copy(camera.position).sub(controls.target));
+      change();
+      ball.phi = THREE.MathUtils.clamp(ball.phi, controls.minPolarAngle, controls.maxPolarAngle);
+      ball.radius = THREE.MathUtils.clamp(ball.radius, controls.minDistance, controls.maxDistance);
+      camera.position.copy(controls.target).add(arm.setFromSpherical(ball));
+      camera.lookAt(controls.target);
+      controls.update();
+      invalidate();
+    };
+    setMover({
+      grab(x, y) {
+        // A finger that is already carrying something keeps it.
+        if (held) return undefined;
+        const found = nearHand(x, y);
+        if (!found) return undefined;
+        selectPiece(found.id);
+        inHand = lift(found);
+        return found.id;
+      },
+      carry(x, y, turn) { if (inHand && !held) { inHand.turn = turn; carry(inHand, x, y); } },
+      drop(keep) {
+        if (!inHand) return;
+        inHand = null;
+        if (keep) endDrag(); else cancelDrag();
+      },
+      over: (x, y) => nearHand(x, y)?.id,
+      orbit: (dx, dy) => swing(() => { ball.theta -= dx * SWING; ball.phi -= dy * SWING; }),
+      zoom: (by) => swing(() => { ball.radius /= by; }),
+      redraw: () => invalidate(),
+    });
     return () => {
+      setMover();
+      outer.removeEventListener('wheel', onWheel, true);
       outer.removeEventListener('pointerdown', onDown, true);
       outer.removeEventListener('pointermove', onMove, true);
       outer.removeEventListener('pointerup', onUp, true);
       outer.removeEventListener('pointercancel', onCancel, true);
       outer.removeEventListener('lostpointercapture', onCancel, true);
       window.removeEventListener('keydown', onKey);
-      if (held) cancelDrag();
+      if (held || inHand) cancelDrag();
       point('');
     };
-  }, [camera, gl, model, root]);
+  }, [camera, controls, gl, invalidate, model, root]);
 
   const { room, plan, layout, selected } = useArrange();
   const open = room === roomId ? plan : undefined;
@@ -190,13 +276,13 @@ export default function ArrangeScene({ root, building, roomId }: ToolSceneProps)
   return (
     <>
       {marked.map((piece) => {
-        const { x, z, hx, hz, angle, high = 1 } = placeFootprint(piece, moveOf(layout, piece.id));
+        const { x, z, hx, hz, angle, low = 0, high = 1 } = placeFootprint(piece, moveOf(layout, piece.id));
         const color = troubled.has(piece.id) ? '#ff525e' : '#2ee6a2';
         const w = hx * 2 + FRAME * 2, d = hz * 2 + FRAME * 2;
         return (
           <group key={piece.id} position={[x, model.floorY, z]} rotation={[0, angle, 0]}>
-            <mesh position={[0, high / 2 + 0.01, 0]}>
-              <boxGeometry args={[hx * 2 + 0.02, high + 0.02, hz * 2 + 0.02]} />
+            <mesh position={[0, (low + high) / 2 + 0.01, 0]}>
+              <boxGeometry args={[hx * 2 + 0.02, high - low + 0.02, hz * 2 + 0.02]} />
               <meshBasicMaterial color={color} transparent opacity={piece.id === selected ? 0.3 : 0.18} depthWrite={false} />
             </mesh>
             {/* A frame on the floor, drawn over everything so it shows behind walls too. */}

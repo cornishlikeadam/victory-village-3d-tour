@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { itemise } from '../src/room-tools/arrange/itemise.ts';
 import { prepareModel } from '../src/finish-studio/studio.ts';
 import { arrangedRoom } from '../src/room-tools/arrange/room.ts';
 import { findProblems, footprintCorners, placeFootprint } from '../src/room-tools/arrange/layout.ts';
@@ -19,7 +20,7 @@ loader.register((parser) => { parser.loadTexture = async () => new THREE.Texture
 async function open(url) {
   const bytes = readFileSync(url);
   const { scene } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-  return prepareModel(scene).root;
+  return prepareModel(itemise(scene)).root;
 }
 const boxOf = (nodes) => nodes.reduce((box, node) => box.union(new THREE.Box3().setFromObject(node, true)), new THREE.Box3());
 const near = (a, b, within, text) => assert.ok(Math.abs(a - b) <= within, `${text}: ${a} is not ${b}`);
@@ -33,8 +34,14 @@ test('every room model reads as a floor plan, and a move lands where the plan sa
     const room = arrangedRoom(root, building);
     const took = performance.now() - started;
     if (process.env.SHOW) console.log(path.split('/').pop(), `${took.toFixed(0)} ms`, room.pieces.length, 'pieces', room.plan.fixed.length, 'fixed', Object.values(room.plan.bounds).map((n) => n.toFixed(2)).join(' '));
-    assert.ok(room.pieces.length >= 3, path);
+    const { openPlan } = room;
+    assert.ok(room.plan.pieces.length >= 3, path);
     assert.equal(findProblems(room.plan, {}).length, 0, path);
+    assert.equal(findProblems(openPlan, {}).length, 0, `${path} unlocked`);
+    // Locked, only loose furniture is offered. Unlocked, the whole kitchen and bathroom are too.
+    assert.ok(room.plan.pieces.every(({ builtIn }) => !builtIn), path);
+    const kinds = new Set(openPlan.pieces.filter(({ builtIn }) => builtIn).map(({ kind }) => kind));
+    for (const kind of ['Fridge', 'KitchenSink', 'Toilet', 'Shower', 'Vanity', 'Mirror']) assert.ok(kinds.has(kind), `${path} has no ${kind}`);
     const { minX, maxX, minZ, maxZ } = room.plan.bounds;
     for (const print of room.plan.pieces) assert.ok(print.x > minX && print.x < maxX && print.z > minZ && print.z < maxZ, `${path} ${print.id} starts outside`);
 
@@ -42,8 +49,8 @@ test('every room model reads as a floor plan, and a move lands where the plan sa
     const move = { dx: 0.4, dz: -0.3, turn: Math.PI / 2 };
     room.apply(Object.fromEntries(room.pieces.map((piece) => [piece.id, move])));
     room.pieces.forEach((piece, i) => {
-      const box = boxOf(piece.nodes), corners = footprintCorners(placeFootprint(room.plan.pieces[i], move));
-      if (room.plan.pieces[i].angle === 0) {
+      const box = boxOf(piece.nodes), corners = footprintCorners(placeFootprint(openPlan.pieces[i], move));
+      if (openPlan.pieces[i].angle === 0) {
         near(box.min.x, Math.min(...corners.map((c) => c.x)), 0.003, `${path} ${piece.id}`);
         near(box.max.z, Math.max(...corners.map((c) => c.z)), 0.003, `${path} ${piece.id}`);
       }
@@ -54,6 +61,23 @@ test('every room model reads as a floor plan, and a move lands where the plan sa
       const box = boxOf(piece.nodes);
       assert.ok(box.min.distanceTo(before[i].min) < 1e-6 && box.max.distanceTo(before[i].max) < 1e-6, `${path} ${piece.id} did not go back`);
     });
+  }
+});
+
+test('taking a room apart loses nothing and leaves the loaded file alone', async () => {
+  const triangles = (root) => { let n = 0; root.traverse((m) => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3; }); return n; };
+  for (const { path, url } of files) {
+    const bytes = readFileSync(url);
+    const { scene } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const had = triangles(scene), box = new THREE.Box3().setFromObject(scene, true);
+    const root = itemise(scene);
+    assert.equal(triangles(root), had, path);
+    assert.equal(triangles(scene), had, `${path} source changed`);
+    assert.equal(itemise(scene), root, 'the same file is taken apart once');
+    const now = new THREE.Box3().setFromObject(root, true);
+    assert.ok(now.min.distanceTo(box.min) < 1e-4 && now.max.distanceTo(box.max) < 1e-4, path);
+    const names = root.children.map(({ name }) => name).filter((name) => name.startsWith('Fixture_'));
+    assert.equal(new Set(names).size, names.length, `${path} has two of one name`);
   }
 });
 
