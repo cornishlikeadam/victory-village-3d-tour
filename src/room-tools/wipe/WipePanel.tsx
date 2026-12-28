@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
+import { splitHash } from '../../finish-studio/state';
 import { sceneForRoom } from '../../data/tourRegistry';
 import type { ToolContext } from '../contract';
 
 export default function WipePanel({ roomId, poster, plan, estimate }: ToolContext) {
+  const comparison = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'wipe') {
+      comparison.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, []);
   const [split, setSplit] = useState(50);
   const [photo, setPhoto] = useState<string>();
   const [error, setError] = useState('');
@@ -18,7 +25,7 @@ export default function WipePanel({ roomId, poster, plan, estimate }: ToolContex
   const afterLabel = photo ? 'Your photo' : '3D render';
 
   return (
-    <div className="tool-stack">
+    <div className="tool-stack" ref={comparison}>
       <h5>Before and after</h5>
       <div className="wipe-preview">
         {before && <img src={before} alt={beforeLabel} onError={drawing ? () => setPlanFailed(true) : undefined} />}

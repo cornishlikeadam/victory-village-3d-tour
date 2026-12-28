@@ -188,3 +188,12 @@
   .tower-panel { background: #fff; }
   .tower-exit, .tower-model-status, .tower-floor-rail { background: #1d1d1f; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+.tower-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.tower-shortcuts a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid rgb(0 0 0 / 0.12); border-radius: 12px; background: rgb(255 255 255 / 0.76); color: var(--tower-ink); font-size: 14px; font-weight: 600; }
+.tower-shortcuts a:hover { background: #fff; }
+.tower-shortcuts svg { flex: none; }
+@media (max-width: 600px) {
+  .tower-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tower-shortcuts a { padding-inline: 9px; }
+}

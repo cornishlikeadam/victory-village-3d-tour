@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, Check, Footprints, Link2, Loader2, RotateCcw, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, RotateCcw, Sofa, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
@@ -44,6 +44,7 @@ class StageBoundary extends Component<{ fallback: React.ReactNode; onError?: () 
 }
 
 const currentFinish = () => decodeFinishState(splitHash(window.location.hash).query);
+const linkedTool = (): ToolId => new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'wipe' ? 'wipe' : 'finish';
 /** First bathroom of the room, exactly as the unit record states it. */
 function recordedBath(roomId: string): RecordedSize | undefined {
   const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
@@ -69,7 +70,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const [resetTick, setResetTick] = useState(0);
   const [modelsReady, setModelsReady] = useState(false);
   const [modelsFailed, setModelsFailed] = useState(false);
-  const [tool, setTool] = useState<ToolId>('finish');
+  const [tool, setTool] = useState<ToolId>(linkedTool);
   const [entering, setEntering] = useState<string | undefined>();
   const section = useRef<HTMLElement>(null);
   const routeRef = useRef(route);
@@ -122,6 +123,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
       if (!next) return;
       setRoute(next);
       setFinish(currentFinish());
+      setTool(linkedTool());
       setComparing(false);
       setEntering(undefined);
     };
@@ -285,6 +287,15 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
           ))}
         </div>
       </div>
+
+      {route.view === 'building' && (
+        <nav className="tower-shortcuts" aria-label="Tour shortcuts">
+          <a href="#/progress"><ChartNoAxesColumnIncreasing size={17} aria-hidden="true" />Progress replay</a>
+          <a href="#/furniture"><Sofa size={17} aria-hidden="true" />Furniture counts</a>
+          <a href="#/cards"><IdCard size={17} aria-hidden="true" />Door cards</a>
+          <a href="#/tower/sail/2/sail-2201?tool=wipe"><Columns2 size={17} aria-hidden="true" />Before and after</a>
+        </nav>
+      )}
 
       {routeNotice && (
         <p className="tower-notice" role="status">
