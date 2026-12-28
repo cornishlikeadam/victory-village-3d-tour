@@ -124,7 +124,7 @@
     "Mat_Sail_Bath_Tile_Pattern": { "hex": "#d1cec8", "source": "scripts/sail_furniture.py tile_material" }
   },
   "heuristics": [
-    { "slot": null, "match": "mattress|\\bbed\\b|chair|sofa|couch|stool|fabric|cushion|pillow|curtain|shelf|\\bslat|metal|steel|stainless|chrome|nickel|brass|mirror|appliance|stove|oven|fridge|microwave|porcelain|toilet|basin|sink|faucet|backdrop|ground plane|window frame|teak|furniture walnut|sail walnut|\\brug\\b|plant|\\blamp\\b|light fixture|\\bbulb\\b" },
+    { "slot": null, "match": "mattress|\\bbed\\b|chair|sofa|couch|stool|fabric|cushion|pillow|curtain|shelf|\\bslat|metal|steel|stainless|chrome|nickel|brass|mirror|appliance|stove|oven|fridge|microwave|porcelain|toilet|basin|sink|faucet|backdrop|ground plane|window frame|teak|furniture walnut|sail walnut|\\bsurf (walnut|oak|chevron)|\\brug\\b|plant|\\blamp\\b|light fixture|\\bbulb\\b" },
     { "slot": "glass", "match": "window|\\bglass|glazing" },
     { "slot": "bath-floor", "match": "(bath|wet ?room|shower).*(floor|stone|lvp|tile pattern)|floor.*(bath|tile)", "tile": "(tile)" },
     { "slot": "tile", "match": "backsplash|subway|mosaic|tile" },
