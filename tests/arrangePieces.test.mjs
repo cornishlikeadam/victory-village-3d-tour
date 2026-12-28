@@ -74,7 +74,10 @@ test('bedding travels with its bed and a chair is its own piece', () => {
   const found = pieces('Sand_1103_Clean.glb');
   const bed = found.find((p) => p.id === 'Bed_Room_C');
   assert.equal(bed.label, 'Bed, room C');
-  assert.ok(bed.nodes[0].children.some((n) => n.name === 'Bed_Room_C_NavyMattress'));
+  // A Sand bed is one mesh, mattress included; a Sail bed carries its mattress as a child.
+  assert.ok(bed.nodes[0].isMesh);
+  const sail = pieces('Sail_2106_Clean.glb').find((p) => p.id === 'SailBed_1');
+  assert.ok(sail.nodes[0].children.some((n) => n.name === 'SailBed_1_NavyMattress'));
   assert.equal(found.find((p) => p.id === 'Chair_Room_C').nodes[0].parent, bed.nodes[0].parent);
 });
 
