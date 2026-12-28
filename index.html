@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-edition="glass">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#141415" />
+    <meta name="theme-color" content="#f5f5f7" />
     <script>
       // Resume an unlocked tab before first paint (value must match ENTRY_SESSION in the gate script below).
       try {
@@ -19,13 +19,10 @@
     <link rel="icon" href="/victory-village-3d-tour/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/victory-village-3d-tour/apple-touch-icon.png" />
     <link rel="manifest" href="/victory-village-3d-tour/manifest.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Oswald:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" />
 
     <style>
       /* Entry gate. Inline so it paints before the app bundle and never leaves content uncovered. */
-      html { background-color: #141415; }
+      html { background-color: #f5f5f7; }
       html.entry-resume #entry-gate,
       #entry-gate[hidden],
       #root[hidden] { display: none !important; }
@@ -35,207 +32,124 @@
         z-index: 1000;
         display: flex;
         flex-direction: column;
-        overflow-y: auto;
+        overflow: hidden auto;
         padding: clamp(20px, 5vh, 56px) 20px max(20px, env(safe-area-inset-bottom));
-        background-color: #131110;
-        background-image:
-          radial-gradient(ellipse 80% 60% at 50% 28%, rgba(243, 181, 98, 0.14), transparent 65%),
-          radial-gradient(rgba(242, 236, 226, 0.07) 1px, transparent 1.2px);
-        background-size: auto, 24px 24px;
-        color: #f2ece2;
-        font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        background: #f5f5f7;
+        color: #1d1d1f;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
+        transition: opacity 520ms ease 120ms;
       }
-      .vv-gate__inner {
-        flex: 1 0 auto;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        padding: 12px 0 28px;
+      /* Five soft lights behind white sailcloth. The cloth is laid over them, so the folds shade the colour. */
+      .vv-gate::before, .vv-gate::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+      .vv-gate { isolation: isolate; }
+      .vv-gate::before {
+        inset: -12%;
+        background:
+          radial-gradient(34vmax 26vmax at 22% 30%, rgb(255 149 0 / 0.42), transparent 70%),
+          radial-gradient(30vmax 26vmax at 74% 24%, rgb(175 82 222 / 0.36), transparent 70%),
+          radial-gradient(30vmax 24vmax at 82% 74%, rgb(255 59 48 / 0.3), transparent 70%),
+          radial-gradient(32vmax 24vmax at 48% 86%, rgb(255 204 0 / 0.4), transparent 70%),
+          radial-gradient(28vmax 24vmax at 14% 76%, rgb(52 199 89 / 0.32), transparent 70%);
+        animation: vv-gate-drift 26s ease-in-out infinite alternate;
       }
+      .vv-gate::after { background: url('/victory-village-3d-tour/pad/sailcloth-white.webp') center / cover; mix-blend-mode: multiply; }
+      /* The Victory Village monogram, stamped in foil over the cloth. */
+      .vv-gate__foil { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0.62; -webkit-mask: url('/victory-village-3d-tour/holo/monogram.svg') center / 144px; mask: url('/victory-village-3d-tour/holo/monogram.svg') center / 144px; }
+      .vv-gate__foil::before { content: ''; position: absolute; inset: -60%; background: repeating-linear-gradient(62deg, #ff5fb7 0 0, #8f6bff 5%, #2fa8ff 10%, #19c99a 15%, #f2b400 20%, #ff7a3d 25%, #ff5fb7 30%); animation: vv-gate-foil 22s ease-in-out infinite alternate; }
+      .vv-gate__foil::after { content: ''; position: absolute; inset: 0 -100%; background: linear-gradient(105deg, transparent 42%, #fff 50%, transparent 58%); animation: vv-gate-glint 7s ease-in-out infinite; }
+      @keyframes vv-gate-foil { from { transform: translate3d(-8%, -6%, 0); } to { transform: translate3d(8%, 6%, 0); } }
+      @keyframes vv-gate-glint { 0%, 35% { transform: translate3d(-45%, 0, 0); } 80%, 100% { transform: translate3d(45%, 0, 0); } }
+      .vv-gate__card { position: relative; }
+      .vv-gate__card::before { content: ''; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, #ffb3e1, #b9a8ff 20%, #93d8ff 38%, #a2f3d5 54%, #fff0a0 70%, #ffc09a 84%, #ffb3e1); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+      @keyframes vv-gate-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.1); } }
+      .vv-gate__inner { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 12px 0 28px; }
       .vv-gate__card {
-        width: min(100%, 470px);
-        padding: clamp(26px, 5vw, 42px);
-        border: 1px solid rgba(242, 236, 226, 0.14);
-        border-radius: 24px;
-        background: linear-gradient(180deg, rgba(27, 23, 20, 0.96), rgba(21, 18, 16, 0.96));
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        animation: vv-gate-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        width: min(100%, 460px);
+        padding: clamp(26px, 5vw, 44px);
+        border: 1px solid rgb(255 255 255 / 0.75);
+        border-radius: 36px;
+        background: rgb(255 255 255 / 0.6);
+        backdrop-filter: blur(28px) saturate(190%);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 30px 80px rgb(0 0 0 / 0.14);
+        animation: vv-gate-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
       }
-      @keyframes vv-gate-rise {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: none; }
-      }
-      .vv-gate__kicker {
-        margin: 0;
-        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 10.5px;
-        font-weight: 500;
-        line-height: 1.4;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: #f3b562;
-      }
-      .vv-gate h1 {
-        margin: 14px 0 10px;
-        font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-        font-size: clamp(34px, 7.4vw, 46px);
-        font-weight: 400;
-        line-height: 1.04;
-        letter-spacing: -0.02em;
-        text-wrap: balance;
-        color: #f2ece2;
-      }
-      .vv-gate h1 em { font-style: italic; color: #f3b562; }
-      .vv-gate__lede {
-        margin: 0;
-        max-width: 38ch;
-        font-size: 14px;
-        line-height: 1.6;
-        color: rgba(242, 236, 226, 0.62);
-      }
+      @keyframes vv-gate-rise { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+      @keyframes vv-gate-open { to { opacity: 0; transform: scale(1.12); } }
+      @keyframes vv-gate-no { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+      .vv-gate.is-open { opacity: 0; pointer-events: none; }
+      .vv-gate.is-open .vv-gate__card { animation: vv-gate-open 560ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+      .vv-gate__kicker { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.4; color: #515154; }
+      .vv-gate h1 { margin: 8px 0 12px; font-size: clamp(36px, 8vw, 50px); font-weight: 600; line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+      .vv-gate h1 em { display: block; font-style: normal; color: #6e6e73; }
+      .vv-gate__lede { margin: 0; max-width: 38ch; font-size: 16px; line-height: 1.5; color: #515154; }
       .vv-gate__form { margin-top: 26px; }
-      .vv-gate__label {
-        display: block;
-        margin-bottom: 8px;
-        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 10.5px;
-        font-weight: 500;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: rgba(242, 236, 226, 0.7);
-      }
+      .vv-gate__label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #1d1d1f; }
       .vv-gate__field { position: relative; }
+      .vv-gate__field:has([aria-invalid='true']) { animation: vv-gate-no 340ms ease; }
       .vv-gate__input {
-        display: block;
-        width: 100%;
-        height: 56px;
-        margin: 0;
-        padding: 0 82px 0 16px;
-        border: 1px solid rgba(242, 236, 226, 0.22);
-        border-radius: 14px;
-        background: rgba(13, 11, 9, 0.62);
-        color: #f2ece2;
-        font-family: inherit;
-        font-size: 18px;
-        font-weight: 500;
-        letter-spacing: 0.08em;
-        transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+        display: block; width: 100%; height: 56px; margin: 0; padding: 0 82px 0 18px;
+        border: 1px solid rgb(0 0 0 / 0.14); border-radius: 18px;
+        background: rgb(255 255 255 / 0.78); color: #1d1d1f;
+        font-family: inherit; font-size: 18px; font-weight: 500;
+        transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
       }
-      .vv-gate__input:hover { border-color: rgba(242, 236, 226, 0.36); }
-      .vv-gate__input:focus {
-        outline: none;
-        border-color: #f3b562;
-        background: rgba(13, 11, 9, 0.86);
-        box-shadow: 0 0 0 3px rgba(243, 181, 98, 0.2);
-      }
-      .vv-gate__input[aria-invalid='true'] { border-color: #ff8b8e; box-shadow: 0 0 0 3px rgba(255, 139, 142, 0.14); }
-      .vv-gate__input::-moz-placeholder { color: rgba(242, 236, 226, 0.3); letter-spacing: 0.02em; }
-      .vv-gate__input::placeholder { color: rgba(242, 236, 226, 0.3); letter-spacing: 0.02em; }
-      .vv-gate__reveal {
-        position: absolute;
-        top: 6px;
-        right: 6px;
-        min-width: 60px;
-        height: 44px;
-        margin: 0;
-        padding: 0 10px;
-        border: 0;
-        border-radius: 10px;
-        background: transparent;
-        color: rgba(242, 236, 226, 0.7);
-        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 10px;
-        font-weight: 500;
-        line-height: 1;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        cursor: pointer;
-      }
-      .vv-gate__reveal:hover { color: #f3b562; background: rgba(242, 236, 226, 0.06); }
-      .vv-gate__error {
-        min-height: 20px;
-        margin: 9px 2px 0;
-        font-size: 13px;
-        line-height: 1.5;
-        color: #ff9da0;
-      }
+      .vv-gate__input:hover { border-color: rgb(0 0 0 / 0.26); }
+      .vv-gate__input:focus { outline: none; border-color: #1d1d1f; background: #fff; box-shadow: 0 0 0 4px rgb(0 0 0 / 0.08); }
+      .vv-gate__input[aria-invalid='true'] { border-color: #c80014; box-shadow: 0 0 0 4px rgb(255 59 48 / 0.16); }
+      .vv-gate__input::-moz-placeholder { color: #6e6e73; font-weight: 400; }
+      .vv-gate__input::placeholder { color: #6e6e73; font-weight: 400; }
+      .vv-gate__reveal { position: absolute; top: 6px; right: 6px; min-width: 60px; height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 13px; background: transparent; color: #515154; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+      .vv-gate__reveal:hover { color: #1d1d1f; background: rgb(0 0 0 / 0.06); }
+      .vv-gate__reveal:focus-visible, .vv-gate__submit:focus-visible { outline: 2px solid #1d1d1f; outline-offset: 2px; }
+      .vv-gate__error { min-height: 20px; margin: 9px 2px 0; font-size: 14px; line-height: 1.45; color: #b00012; }
       .vv-gate__submit {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 52px;
-        margin: 4px 0 0;
-        padding: 0 22px;
-        border: 0;
-        border-radius: 999px;
-        background: #f3b562;
-        color: #1f1a13;
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1;
-        cursor: pointer;
-        transition: background-color 160ms ease, opacity 160ms ease;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; margin: 6px 0 0; padding: 0 22px;
+        border: 0; border-radius: 999px; background: #1d1d1f; color: #fff;
+        font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1; cursor: pointer;
+        transition: background-color 180ms ease, opacity 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
       }
-      .vv-gate__submit:hover:not(:disabled) { background: #f7c47d; }
+      .vv-gate__submit:hover:not(:disabled) { background: #3a3a3c; }
+      .vv-gate__submit:active:not(:disabled) { transform: scale(0.98); }
       .vv-gate__submit:disabled { opacity: 0.65; cursor: progress; }
-      .vv-gate__submit svg { flex: none; }
-      .vv-gate__note {
-        margin: 18px 0 0;
-        padding-top: 16px;
-        border-top: 1px solid rgba(242, 236, 226, 0.1);
-        font-size: 12px;
-        line-height: 1.55;
-        color: rgba(242, 236, 226, 0.48);
-      }
-      .vv-gate__foot {
-        margin: 0;
-        text-align: center;
-        font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 9.5px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: rgba(242, 236, 226, 0.36);
-      }
+      .vv-gate__submit svg { flex: none; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+      .vv-gate__submit:hover:not(:disabled) svg { transform: translateX(4px); }
+      .vv-gate__note { margin: 18px 0 0; font-size: 13px; line-height: 1.5; color: #515154; }
+      .vv-gate__foot { margin: 0 auto; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / 0.8); text-align: center; font-size: 13px; color: #515154; }
       @media (max-width: 420px) {
         .vv-gate { padding-left: 16px; padding-right: 16px; }
-        .vv-gate__card { border-radius: 20px; }
-      }
-      @media (max-width: 360px) {
-        .vv-gate__kicker { font-size: 9px; letter-spacing: 0.08em; }
+        .vv-gate__card { border-radius: 30px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .vv-gate__card { animation: none; }
-        .vv-gate__input, .vv-gate__submit, .vv-gate__reveal { transition: none; }
+        .vv-gate, .vv-gate *, .vv-gate::before, .vv-gate__foil::before, .vv-gate__foil::after { animation: none !important; transition: none !important; }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .vv-gate__card { background: #fff; backdrop-filter: none; }
       }
     </style>
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Victory Village · 3D Tour" />
     <meta property="og:description" content="Explore SCAD Victory Village Sand, Sail and Surf apartments in 3D — interactive floor plans, room models, and corridor walkthroughs." />
-    <meta property="og:image" content="https://victory-village-3d-tour.vercel.app/og-image.png" />
+    <meta property="og:image" content="https://cornishlikeadam.github.io/victory-village-3d-tour/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:url" content="https://victory-village-3d-tour.vercel.app/" />
+    <meta property="og:url" content="https://cornishlikeadam.github.io/victory-village-3d-tour/" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Victory Village · 3D Tour" />
     <meta name="twitter:description" content="Explore SCAD Victory Village Sand, Sail and Surf apartments in 3D — interactive floor plans, room models, and corridor walkthroughs." />
-    <meta name="twitter:image" content="https://victory-village-3d-tour.vercel.app/og-image.png" />
-    <script type="module" crossorigin src="/victory-village-3d-tour/assets/index-CBo03xsU.js"></script>
-    <link rel="stylesheet" crossorigin href="/victory-village-3d-tour/assets/index-BgFlNxjI.css">
+    <meta name="twitter:image" content="https://cornishlikeadam.github.io/victory-village-3d-tour/og-image.png" />
+    <script type="module" crossorigin src="/victory-village-3d-tour/assets/index-CJsSfAVc.js"></script>
+    <link rel="stylesheet" crossorigin href="/victory-village-3d-tour/assets/index-B0zKKPyu.css">
   </head>
   <body>
     <main id="entry-gate" class="vv-gate" aria-labelledby="entry-gate-title">
+      <div class="vv-gate__foil" aria-hidden="true"></div>
       <div class="vv-gate__inner">
         <section class="vv-gate__card">
-          <p class="vv-gate__kicker">Victory Village · Sand · Sail · Surf</p>
-          <h1 id="entry-gate-title">You&rsquo;re at the gate. <em>Step inside.</em></h1>
+          <p class="vv-gate__kicker">Victory Village</p>
+          <h1 id="entry-gate-title">You&rsquo;re here. <em>Step inside.</em></h1>
           <p class="vv-gate__lede">This 3D tour is private. Enter the password to continue.</p>
           <form id="entry-gate-form" class="vv-gate__form" novalidate>
             <label class="vv-gate__label" for="entry-password">Password</label>
@@ -253,7 +167,7 @@
           <p class="vv-gate__note" id="entry-gate-note">Unlocks this browser tab only. Close the tab and the password is asked again.</p>
         </section>
       </div>
-      <p class="vv-gate__foot">SCAD Victory Village · Savannah, Georgia</p>
+      <p class="vv-gate__foot">SCAD, Savannah, Georgia</p>
     </main>
     <div id="root" hidden></div>
     <script>

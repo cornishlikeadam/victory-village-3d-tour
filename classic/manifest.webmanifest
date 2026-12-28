@@ -1,0 +1,21 @@
+{
+  "name": "Victory Village · 3D Tour",
+  "short_name": "VV 3D Tour",
+  "description": "Explore SCAD Victory Village Sail and Surf apartments in 3D — interactive floor plans, room models, and walkthroughs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141415",
+  "theme_color": "#141415",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
