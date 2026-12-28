@@ -305,9 +305,10 @@ export interface TowerStageProps {
   /** Changes on every press of a view button, so the camera returns even to the current view. */
   viewTick: number;
   onModelReady?: (info: StudioInfo) => void;
+  extras?: FinishModelProps['extras'];
 }
 
-export function TowerStage({ building, floors, floor, progress, reduce, onSelectFloor, glbUrl, finish, viewTick, onModelReady }: TowerStageProps) {
+export function TowerStage({ building, floors, floor, progress, reduce, onSelectFloor, glbUrl, finish, viewTick, onModelReady, extras }: TowerStageProps) {
   const phone = typeof window !== 'undefined' && (window.matchMedia('(max-width: 767px)').matches || window.matchMedia('(pointer: coarse)').matches);
   return (
     <Canvas
@@ -328,7 +329,7 @@ export function TowerStage({ building, floors, floor, progress, reduce, onSelect
     >
       {glbUrl ? (
         <Suspense fallback={null}>
-          <RoomModel key={glbUrl} url={glbUrl} state={finish} viewTick={viewTick} reduceMotion={reduce} onReady={onModelReady} />
+          <RoomModel key={glbUrl} url={glbUrl} state={finish} viewTick={viewTick} reduceMotion={reduce} onReady={onModelReady} extras={extras} />
         </Suspense>
       ) : (
         <TowerWorld building={building} floors={floors} floor={floor} progress={progress} reduce={reduce} onSelectFloor={onSelectFloor} />

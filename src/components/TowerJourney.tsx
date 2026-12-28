@@ -20,6 +20,8 @@ import { Swap } from './Swap';
 import { Foil } from './Foil';
 import { useGlide } from '../lib/glide';
 import type { Picked } from '../tower/world';
+import { ToolPanel, ToolScene, ToolTabs, toolById } from '../room-tools';
+import type { ToolContext, ToolId } from '../room-tools/contract';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
@@ -67,6 +69,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const [resetTick, setResetTick] = useState(0);
   const [modelsReady, setModelsReady] = useState(false);
   const [modelsFailed, setModelsFailed] = useState(false);
+  const [tool, setTool] = useState<ToolId>('finish');
   const [entering, setEntering] = useState<string | undefined>();
   const section = useRef<HTMLElement>(null);
   const routeRef = useRef(route);
@@ -101,6 +104,10 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const unchecked = estimated.length - matched;
   const selectedEstimate = Boolean(selected && isEstimate(selected.roomNumber));
   const selectedUnchecked = Boolean(selected && selectedEstimate && !checkedRooms.has(selected.roomNumber));
+
+  const toolContext: ToolContext | null = selected && glbUrl
+    ? { roomId: selected.id, number: selected.roomNumber, building: route.building, floor: route.floor, glbUrl, estimate: selectedEstimate, placed: placed.find((r) => r.id === selected.id), reduce }
+    : null;
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -322,6 +329,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                           finish={shown}
                           viewTick={viewTick}
                           onModelReady={modelReady}
+                          extras={toolContext && tool !== 'finish' ? (room) => <ToolScene key={toolContext.roomId} tool={tool} {...toolContext} {...room} /> : undefined}
                         />
                       </StageBoundary>
                     </div>
@@ -354,7 +362,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 <span>{showRoom ? 'Room' : route.view === 'building' ? BUILDING_NAMES[route.building] : 'Floor'}</span>
                 <strong key={showRoom ? route.roomId : route.floor}>{showRoom && selected ? selected.roomNumber : route.view === 'building' ? 'All' : route.floor}</strong>
                 <small>
-                  {showRoom ? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look around' : 'Drag to turn and tilt · pinch to zoom'}
+                  {showRoom ? toolById(tool)?.hint ?? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look around' : 'Drag to turn and tilt · pinch to zoom'}
                 </small>
               </div>
             </div>
@@ -428,7 +436,9 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
 
-              {studio && showRoom && (
+              {studio && showRoom && <ToolTabs tool={tool} onTool={setTool} />}
+              {studio && showRoom && toolContext && tool !== 'finish' && <ToolPanel key={`${tool}-${toolContext.roomId}`} tool={tool} {...toolContext} />}
+              {studio && showRoom && tool === 'finish' && (
                 <FinishPanel
                   state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
                   onChange={changeFinish} onReset={resetFinish} onView={flyTo}

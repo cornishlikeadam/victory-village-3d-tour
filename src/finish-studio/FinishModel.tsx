@@ -2,14 +2,14 @@
 // FinishState. Works with frameloop="demand" and only asks for frames while a
 // light or the camera is moving, so an idle room costs a phone nothing.
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { FinishState } from './state';
 import type { FinishProfiles } from './profiles';
 import type { CameraView } from './surfaces';
-import { createFinishStudio, prepareModel, type StudioInfo } from './studio';
+import { createFinishStudio, prepareModel, type FinishStudio, type StudioInfo } from './studio';
 import { FINISH_PROFILES } from './profileRegistry';
 
 const FLIGHT_SECONDS = 0.9;
@@ -25,9 +25,11 @@ export interface FinishModelProps {
   /** Lights and camera jump instead of easing. */
   reduceMotion?: boolean;
   onReady?: (info: StudioInfo) => void;
+  /** Drawn in the same scene, for tools that work on the open room. */
+  extras?: (room: { root: THREE.Object3D; studio: FinishStudio }) => ReactNode;
 }
 
-export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, viewTick = 0, reduceMotion = false, onReady }: FinishModelProps) {
+export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, viewTick = 0, reduceMotion = false, onReady, extras }: FinishModelProps) {
   const { root, studio } = useMemo(() => {
     const model = prepareModel(source);
     return { root: model.root, studio: createFinishStudio(model, { profiles }) };
@@ -167,6 +169,7 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
     <>
       <primitive object={studio.lights} />
       <primitive object={root} />
+      {extras?.({ root, studio })}
     </>
   );
 }

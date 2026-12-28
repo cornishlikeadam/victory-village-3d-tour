@@ -36,24 +36,35 @@ import { Foil } from './components/Foil';
 import { startFoil, startLight } from './lib/light';
 import './pad/embed.css';
 
-/** The four places, each with its own colour. */
+/** The five places, each with its own colour. */
 const PLACES = [
   { id: 'tower', label: 'Tower', full: 'Tower explorer', tint: '#ff9500' },
+  { id: 'progress', label: 'Progress', full: 'Progress', tint: '#5ac8fa' },
   { id: 'pad', label: 'Directory', full: 'Directory pad', tint: '#af52de' },
   { id: 'checklist', label: 'Rooms', full: 'Floor map and rooms', tint: '#34c759' },
-  { id: 'walk', label: 'Maintenance', full: 'Maintenance map', tint: '#ffcc00' },
-] as const;
+  { id: 'walk', label: 'Maintenance', short: 'Repairs', full: 'Maintenance map', tint: '#ffcc00' },
+] satisfies { id: Mode; label: string; short?: string; full: string; tint: string }[];
 
 const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
 const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
 const DataReport = lazy(() => import('./components/DataReport').then((m) => ({ default: m.DataReport })));
 const TowerJourney = lazy(() => import('./components/TowerJourney').then((m) => ({ default: m.TowerJourney })));
 const PadPage = lazy(() => import('./pad/PadPage').then((m) => ({ default: m.PadPage })));
+const ProgressPage = lazy(() => import('./progress/ProgressPage'));
+const FurniturePage = lazy(() => import('./furniture/FurniturePage'));
+const CardsPage = lazy(() => import('./cards/CardsPage'));
 const PopBox = lazy(() => import('./pad/PopBox').then((m) => ({ default: m.PopBox })));
 const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
 
 type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string; estimate?: boolean };
 const PACKS = renderPacks as Record<string, SlimPack>;
+
+type Mode = 'tower' | 'progress' | 'furniture' | 'cards' | 'pad' | 'checklist' | 'walk';
+/** Pages with an address of their own. Anything after the name belongs to the page. */
+const pageOf = (hash: string): Mode | null => {
+  const name = /^#\/(progress|furniture|cards)(?:[/?]|$)/.exec(hash)?.[1];
+  return (name as Mode | undefined) ?? null;
+};
 
 const EDIT_KEY_STORAGE = 'vv3d-edit-key';
 // Ticks saved without an editor key (or while offline) live here so a reload keeps them.
@@ -189,8 +200,10 @@ export function App() {
     if (!back) setMode('tower');
     requestAnimationFrame(() => tourOpenerRef.current?.focus?.());
   }, [tourScene]);
-  const [mode, setMode] = useState<'tower' | 'pad' | 'checklist' | 'walk'>(() => {
+  const [mode, setMode] = useState<Mode>(() => {
     const hash = window.location.hash;
+    const page = pageOf(hash);
+    if (page) return page;
     if (hash === '#/pad') return 'pad';
     if (hash === '#/map') return 'checklist';
     if (hash === '#/maintenance') return 'walk';
@@ -200,7 +213,9 @@ export function App() {
   useEffect(() => {
     const sync = () => {
       const hash = window.location.hash;
-      if (hash === '#/pad') setMode('pad');
+      const page = pageOf(hash);
+      if (page) setMode(page);
+      else if (hash === '#/pad') setMode('pad');
       else if (hash === '#/map') setMode('checklist');
       else if (hash === '#/maintenance') setMode('walk');
       // No address at all is the front page, which is the tower.
@@ -247,10 +262,10 @@ export function App() {
     setStudio({ planId, poiId });
   }, []);
   studioRef.current = studio;
-  const view: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
+  const view: Mode | 'studio' = studio ? 'studio' : mode;
   const navRef = useGlide<HTMLElement>();
   useEffect(() => { startLight(); startFoil(); }, []);
-  const chooseView = (v: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio') => {
+  const chooseView = (v: Mode | 'studio') => {
     if (v === 'studio') {
       if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
       return;
@@ -258,7 +273,7 @@ export function App() {
     if (studio) setStudio(null);
     if (v === 'tower') { window.location.hash = towerBackRef.current; }
     else {
-      const hash = v === 'pad' ? '#/pad' : v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : '';
+      const hash = v === 'pad' ? '#/pad' : v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : `#/${v}`;
       if (window.location.hash !== hash) history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
     }
     setMode(v);
@@ -500,12 +515,12 @@ export function App() {
                 key={place.id}
                 type="button"
                 aria-label={place.full}
-                aria-pressed={view === place.id}
+                aria-pressed={view === place.id || (place.id === 'progress' && (view === 'furniture' || view === 'cards'))}
                 onClick={() => chooseView(place.id)}
                 data-testid={`view-${place.id}`}
                 style={{ '--dot-tint': place.tint } as React.CSSProperties}
               >
-                {place.label}
+                {place.short ? <><span className="vv-long">{place.label}</span><span className="vv-short">{place.short}</span></> : place.label}
               </button>
             ))}
           </nav>
@@ -577,6 +592,10 @@ export function App() {
         )}
 
         {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} onOpenMaintenance={openMaintenance} /></Suspense>}
+
+        {view === 'progress' && !tourScene && <Suspense fallback={<p role="status">Opening progress…</p>}><ProgressPage /></Suspense>}
+        {view === 'furniture' && <Suspense fallback={<p role="status">Opening furniture…</p>}><FurniturePage /></Suspense>}
+        {view === 'cards' && <Suspense fallback={<p role="status">Opening cards…</p>}><CardsPage /></Suspense>}
 
         {/* Unmounted while the tour is open so its WASD listeners and canvas don't run under it. */}
         {view === 'studio' && (

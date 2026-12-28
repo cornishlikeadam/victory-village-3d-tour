@@ -1,0 +1,16 @@
+/* The strip that switches between a room's tools, and the pieces every tool panel shares. */
+.room-tabs { position: relative; display: flex; gap: 2px; margin: 4px -6px 16px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 0.06); overflow-x: auto; scrollbar-width: none; }
+.room-tabs::-webkit-scrollbar { display: none; }
+.room-tabs button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; color: #3a3a3c; transition: color 260ms ease; }
+.room-tabs button[aria-pressed='true'] { color: #1d1d1f; }
+.room-tool { animation: vv-view 420ms var(--ease) backwards; }
+.room-tool-wait { min-height: 120px; padding: 16px 0; font-size: 14px; color: #515154; }
+.room-tool h5 { font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; color: #1d1d1f; }
+.room-tool p { font-size: 14px; line-height: 1.5; color: #515154; }
+.room-tool .tool-note { margin-top: 14px; font-size: 12px; line-height: 1.45; }
+.room-tool .tool-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgb(0 0 0 / 0.07); font-size: 14px; font-weight: 500; color: #1d1d1f; transition: background-color 200ms ease, transform 160ms var(--ease); }
+.room-tool .tool-button:hover { background: rgb(0 0 0 / 0.12); }
+.room-tool .tool-button:active { transform: scale(0.97); }
+.room-tool .tool-button.is-main { background: #1d1d1f; color: #fff; }
+.room-tool .tool-button.is-main:hover { background: #3a3a3c; }
+@media (prefers-reduced-motion: reduce) { .room-tool { animation: none; } .room-tabs button, .room-tool .tool-button { transition: none; } }
