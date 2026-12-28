@@ -40,6 +40,15 @@ Room posters and GLBs on `gh-pages` come from the canonical Suite with
 `node scripts/collect-assets.mjs <suite-root> <out-folder>`. Without the Suite
 API, progress on the published site is kept in the device's localStorage.
 
+### Surf estimates
+
+All 115 Surf rooms use layouts estimated from the architect plans, shared by plan type
+(`public/renders/surf-estimates`). They carry `"estimate": true` in `renderPacks.json`, show in red
+in the building, and do not count as finished. A room loses its red when its number is added to
+`src/data/surfChecks.json`, or, on the reviewer's own device, when Room Check has it saved as a match.
+Rebuild the building file with `node --experimental-strip-types scripts/build-tower-models.mjs <suite-root> surf`.
+Rebuilding Sand or Sail also needs `src/arrange/mend.ts`, which is not in this repository.
+
 ### Entry password
 
 The site opens on a password gate before the app bundle loads. It is a

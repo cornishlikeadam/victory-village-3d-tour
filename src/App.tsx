@@ -4,6 +4,7 @@ import { LOCAL_ONLY, STATE_API, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
 import renderPacks from './data/renderPacks.json';
+import { isEstimate, useCheckedRooms } from './lib/surfChecks';
 import type { TourBuilding } from './lib/tour3d';
 import {
   MODEL_CHECK,
@@ -39,7 +40,7 @@ const PadPage = lazy(() => import('./pad/PadPage').then((m) => ({ default: m.Pad
 const PopBox = lazy(() => import('./pad/PopBox').then((m) => ({ default: m.PopBox })));
 const JOURNEY_ROOMS = journeyRoster.rooms as JourneyRoom[];
 
-type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string };
+type SlimPack = { dir: string; code: string; v: string; dollhouseFile: string; glbFile: string; glbPath?: string; estimate?: boolean };
 const PACKS = renderPacks as Record<string, SlimPack>;
 
 const EDIT_KEY_STORAGE = 'vv3d-edit-key';
@@ -108,6 +109,7 @@ export function App() {
     return new URLSearchParams(window.location.search).get('edit') === '1';
   }, [hasKey]);
 
+  const checkedRooms = useCheckedRooms();
   const [query, setQuery] = useState('');
   // Simple checker: one room at a time for a walking review. Sticky per device.
   const [simpleCheck, setSimpleCheck] = useState(() => {
@@ -313,8 +315,8 @@ export function App() {
   const selected: TourItem | null = items.find((i) => i.id === selectedId) ?? null;
 
   const modelDone = useCallback(
-    (item: TourItem) => item.kind === 'unit' && (roomStatus[`${floor.building}-${item.id}`] === 'rendered_uploaded' || Boolean(PACKS[item.id]?.glbFile)),
-    [floor.building, roomStatus],
+    (item: TourItem) => item.kind === 'unit' && (roomStatus[`${floor.building}-${item.id}`] === 'rendered_uploaded' || (Boolean(PACKS[item.id]?.glbFile) && (!isEstimate(item.id) || checkedRooms.has(item.id)))),
+    [floor.building, roomStatus, checkedRooms],
   );
 
   const buildingTotals = useCallback(
@@ -324,7 +326,7 @@ export function App() {
       for (const f of floorsOf(b)) {
         for (const item of [...f.units, ...f.spaces, ...f.vertical]) {
           total += 1;
-          const md = item.kind === 'unit' && (roomStatus[`${b}-${item.id}`] === 'rendered_uploaded' || Boolean(PACKS[item.id]?.glbFile));
+          const md = item.kind === 'unit' && (roomStatus[`${b}-${item.id}`] === 'rendered_uploaded' || (Boolean(PACKS[item.id]?.glbFile) && (!isEstimate(item.id) || checkedRooms.has(item.id))));
           if (itemComplete(item, f.level, progress.items[item.id], md) || progress.items[item.id]?.skip) done += 1;
         }
       }
@@ -928,7 +930,9 @@ export function App() {
                                 {p?.skip ? <span className="text-[rgb(var(--c-85858b))]"> · skipped</span> : null}
                               </span>
                               {hasGlb ? (
-                                <span title="Blender 3D model" className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
+                                isEstimate(item.id) && !checkedRooms.has(item.id)
+                                  ? <span title="Estimated from the plan, not checked on site" className="shrink-0 font-mono text-[0.6875rem] text-[#f0806c]">ESTIMATE</span>
+                                  : <span title="Blender 3D model" className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
                               ) : badge ? (
                                 <span title={splatScene?.kind === 'demo' ? 'Demo splat — not a capture of this room' : 'Real scan of this room'} className="shrink-0 rounded-full border border-[rgb(var(--c-f59e0b)/0.45)] px-2 py-0.5 font-mono text-[0.6875rem] text-[rgb(var(--c-e9b44c))]">
                                   {badge}

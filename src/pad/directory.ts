@@ -11,7 +11,7 @@ export interface DirectoryFile {
   rooms: Record<string, string>;
   furniture: Piece[];
 }
-export interface PackFile { dir: string; dollhouseFile: string; glbFile: string; v: string }
+export interface PackFile { dir: string; dollhouseFile: string; glbFile: string; v: string; estimate?: boolean }
 export interface Unit {
   id: string;
   number: string;
@@ -23,6 +23,8 @@ export interface Unit {
   layoutName: string;
   layout: Layout;
   hasModel: boolean;
+  /** The model was drawn from the plan and is not confirmed on site. */
+  estimate: boolean;
   fieldCheck: boolean;
   image: string | null;
 }
@@ -62,6 +64,7 @@ export function makeDirectory(file: DirectoryFile, roster: JourneyRoom[], packs:
       layoutName: layoutName(key, layout),
       layout,
       hasModel: Boolean(pack?.glbFile),
+      estimate: Boolean(pack?.estimate),
       fieldCheck: room.requiresFieldCheck,
       image: pack?.dollhouseFile ? `${pack.dir}/${pack.dollhouseFile}?${pack.v}` : null,
     });

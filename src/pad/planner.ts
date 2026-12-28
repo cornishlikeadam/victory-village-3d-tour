@@ -145,7 +145,7 @@ export function planRequest(text: string, now: Focus, dir: Directory, work: Open
     const u = r.rooms[0];
     answer = r.rooms.length > 1
       ? r.rooms.map((x) => `${x.number}: ${x.layoutName}`).join('. ') + '.'
-      : `${u.number} is a ${u.layoutName} on ${nameOf(u.building)} floor ${u.floor}, ${plural(u.beds, 'bed')} and ${plural(u.baths, 'bath')}${u.hasModel ? ', with a 3D model' : ', no 3D model yet'}.`;
+      : `${u.number} is a ${u.layoutName} on ${nameOf(u.building)} floor ${u.floor}, ${plural(u.beds, 'bed')} and ${plural(u.baths, 'bath')}${u.estimate ? ', with an estimated 3D model that needs a check on site' : u.hasModel ? ', with a 3D model' : ', no 3D model yet'}.`;
     if (r.unknown.length) answer += ` There is no room ${r.unknown.join(' or ')}.`;
   }
 

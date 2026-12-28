@@ -147,7 +147,7 @@ export class TowerWorld {
           if (room.type !== type) continue;
           stand.compose(new THREE.Vector3(room.originX, floorY(index), room.originZ), new THREE.Quaternion().setFromAxisAngle(up, room.yaw), one);
           mesh.setMatrixAt(n, matrix.multiplyMatrices(stand, this.toMetres.get(type)!));
-          info.setXY(n, index, room.source === 'typical' ? 1 : 0);
+          info.setXY(n, index, room.source === 'typical' ? 1 : room.source === 'estimate' ? 2 : 0);
           n += 1;
         }
       }

@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { TOUR_FLOORS } from '../src/data/tour3dPlan.ts';
+
+const read = (name) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
+const packs = read('renderPacks.json');
+const manifest = read('towerModels.json');
+const roster = read('journeyRooms.json').rooms.filter((r) => r.building === 'surf');
+
+test('every Surf room has an estimate whose files exist, and no other building does', () => {
+  assert.equal(roster.length, 115);
+  for (const { roomNumber } of roster) {
+    const pack = packs[roomNumber];
+    assert.equal(pack?.estimate, true, roomNumber);
+    for (const path of [pack.glbPath, `${pack.dir}/${pack.dollhouseFile}`]) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path);
+  }
+  const numbers = new Set(roster.map((r) => r.roomNumber));
+  assert.deepEqual(Object.keys(packs).filter((n) => packs[n].estimate && !numbers.has(n)), []);
+});
+
+test('the building shows each Surf room once, marked as an estimate', () => {
+  const types = Object.values(manifest.types).filter((t) => t.building === 'surf');
+  assert.ok(types.every((t) => t.estimate));
+  assert.deepEqual(types.flatMap((t) => t.rooms).sort(), roster.map((r) => r.roomNumber).sort());
+  assert.ok(Object.values(manifest.types).filter((t) => t.building !== 'surf').every((t) => !t.estimate));
+});
+
+test('a Surf estimate has the bed count its plan tag gives', () => {
+  const beds = { suite: 4, deep: 4, deepmix: 4, step: 4, roll: 4, double: 2, studio: 1, transfer: 1 };
+  const plan = new Map(TOUR_FLOORS.filter((f) => f.building === 'surf').flatMap((f) => f.units.map((u) => [u.id, u.planType])));
+  const wrong = [];
+  for (const { roomNumber } of roster) {
+    const kind = packs[roomNumber].glbFile.split('-')[0];
+    const tag = plan.get(roomNumber) ?? '';
+    const want = /^STUDIO/.test(tag) ? 1 : Number(tag[0]);
+    if (beds[kind] !== want) wrong.push(`${roomNumber} ${kind} vs ${tag}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('only Surf rooms can be listed as checked', () => {
+  const numbers = new Set(roster.map((r) => r.roomNumber));
+  assert.deepEqual(read('surfChecks.json').checked.filter((n) => !numbers.has(n)), []);
+});

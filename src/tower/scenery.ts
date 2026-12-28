@@ -255,9 +255,9 @@ function makeSigns(floor: FloorLayout): THREE.Mesh {
       const y = Math.floor(i / columns) * ch;
       ctx.fillStyle = '#171411';
       ctx.fillRect(x, y, cw, ch);
-      ctx.fillStyle = room.source === 'model' ? '#f3b562' : '#8d99a1';
+      ctx.fillStyle = room.source === 'model' ? '#f3b562' : room.source === 'estimate' ? '#e5533d' : '#8d99a1';
       ctx.fillRect(x, y + ch - 7, cw, 7);
-      ctx.fillStyle = room.source === 'model' ? '#f7f0e4' : '#c3cbd0';
+      ctx.fillStyle = room.source === 'model' || room.source === 'estimate' ? '#f7f0e4' : '#c3cbd0';
       ctx.font = "500 72px Oswald, 'Arial Narrow', sans-serif";
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

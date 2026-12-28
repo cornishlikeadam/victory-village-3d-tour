@@ -5,6 +5,7 @@ import { sceneForRoom } from '../data/tourRegistry';
 import { resolveOptionalAssetUrl } from '../lib/splatUrl';
 import renderPacks from '../data/renderPacks.json';
 import type { TourFloor, TourItem } from '../data/tour3dPlan';
+import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
 import films from '../data/films.json';
 
 const GlbViewer = lazy(() => import('./GlbViewer').then((m) => ({ default: m.GlbViewer })));
@@ -69,6 +70,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
 
   const defaultMode: 'model' | 'poster' = glbUrl ? 'model' : 'poster';
   const [mode, setMode] = useState<'model' | 'poster' | 'walk'>(defaultMode);
+  const checkedRooms = useCheckedRooms();
   const [splatChoice, setSplatChoice] = useState<'raw' | 'smoothed'>('smoothed');
 
   if (item.kind !== 'unit') {
@@ -102,6 +104,11 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
 
   return (
     <div className="space-y-3">
+      {item.kind === 'unit' && isEstimate(roomNumber) && !checkedRooms.has(roomNumber) && (
+        <p className="rounded-[8px] border border-[#e5533d]/50 bg-[#e5533d]/10 px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))]" data-testid="estimate-note">
+          Estimated from the floor plan. Not checked on site yet. <a className="underline" href={roomCheckUrl(roomNumber)}>Check {roomNumber}</a>
+        </p>
+      )}
       {glbUrl && mode === 'walk' ? (
         <ViewerBoundary fallback={boundaryFallback}>
           <Suspense fallback={<ViewerFallback />}>

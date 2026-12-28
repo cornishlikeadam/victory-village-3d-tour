@@ -57,11 +57,11 @@ function Units({ panel, api }: BodyProps) {
   const here = DIR.units.filter((u) => u.building === building);
   const across = Math.max(...levels.map((level) => here.filter((u) => u.floor === level).length));
   const stop = here.some((u) => u.id === panel.focus.roomId) ? panel.focus.roomId : here[0].id;
-  const tone = (u: Unit) => (shade === 'beds' ? `b${u.beds}` : shade === 'model' ? (u.hasModel ? 'yes' : 'no') : busy.has(u.id) ? 'work' : 'no');
+  const tone = (u: Unit) => (shade === 'beds' ? `b${u.beds}` : shade === 'model' ? (u.estimate ? 'work' : u.hasModel ? 'yes' : 'no') : busy.has(u.id) ? 'work' : 'no');
   const counts = shade === 'beds'
     ? [1, 2, 4].map((n) => ({ key: `b${n}`, name: BED_NAME[n], n: here.filter((u) => u.beds === n).length, beds: n })).filter((c) => c.n)
     : shade === 'model'
-      ? [{ key: 'yes', name: '3D model on file', n: here.filter((u) => u.hasModel).length }, { key: 'no', name: 'Not yet', n: here.filter((u) => !u.hasModel).length }]
+      ? [{ key: 'yes', name: '3D model on file', n: here.filter((u) => u.hasModel && !u.estimate).length }, { key: 'work', name: 'Estimate to check', n: here.filter((u) => u.estimate).length }, { key: 'no', name: 'Not yet', n: here.filter((u) => !u.hasModel).length }].filter((c) => c.n)
       : [{ key: 'work', name: 'Open work', n: here.filter((u) => busy.has(u.id)).length }, { key: 'no', name: 'Clear', n: here.filter((u) => !busy.has(u.id)).length }];
 
   // Arrow keys walk the building: along a floor, or up and down between floors.
@@ -106,7 +106,7 @@ function Units({ panel, api }: BodyProps) {
                   data-dim={panel.beds && shade === 'beds' && u.beds !== panel.beds ? '' : undefined}
                   tabIndex={u.id === stop ? 0 : -1}
                   aria-pressed={u.id === panel.focus.roomId}
-                  aria-label={`${u.number}, ${u.layoutName}${u.hasModel ? ', 3D model' : ''}${busy.has(u.id) ? ', open work' : ''}`}
+                  aria-label={`${u.number}, ${u.layoutName}${u.estimate ? ', estimated 3D model' : u.hasModel ? ', 3D model' : ''}${busy.has(u.id) ? ', open work' : ''}`}
                   title={`${u.number} · ${u.layoutName}`}
                   onClick={() => api.select(panel.id, focusOf(u))}
                 >
@@ -151,9 +151,10 @@ function Room({ panel, api }: BodyProps) {
         <div><dt>Layout</dt><dd>{u.layoutName}</dd></div>
         <div><dt>Beds</dt><dd>{u.beds}</dd></div>
         <div><dt>Baths</dt><dd>{u.baths}</dd></div>
-        <div><dt>3D</dt><dd>{u.hasModel ? 'On file' : 'Not yet'}</dd></div>
+        <div><dt>3D</dt><dd>{u.estimate ? 'Estimate' : u.hasModel ? 'On file' : 'Not yet'}</dd></div>
         <div><dt>Open work</dt><dd>{open || 'None'}</dd></div>
       </dl>
+      {u.estimate && <p className="pb-warn">This layout is estimated from the plan and needs a check on site.</p>}
       {u.fieldCheck && <p className="pb-warn">Floor 5 layouts still need a check on site.</p>}
       <div className="pb-actions">
         {u.hasModel && <button type="button" onClick={() => api.spawn(panel.id, { kind: 'web', tabs: [towerHash({ building: u.building, floor: u.floor, view: 'room', roomId: u.id })] })}><Footprints size={14} aria-hidden="true" /> Look inside</button>}
@@ -250,7 +251,7 @@ function Compare({ panel, api }: BodyProps) {
     ['Baths', left.baths, right.baths],
     ['Spaces', left.layout.spaces.length, right.layout.spaces.length],
     ['Largest', `${feet(a.lengthIn)} × ${feet(a.widthIn)}`, `${feet(b.lengthIn)} × ${feet(b.widthIn)}`],
-    ['3D', left.hasModel ? 'On file' : 'Not yet', right.hasModel ? 'On file' : 'Not yet'],
+    ['3D', left.estimate ? 'Estimate' : left.hasModel ? 'On file' : 'Not yet', right.estimate ? 'Estimate' : right.hasModel ? 'On file' : 'Not yet'],
   ];
   return (
     <div className="pb pb-compare">

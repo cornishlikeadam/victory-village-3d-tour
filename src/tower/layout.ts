@@ -21,6 +21,8 @@ export interface TowerModelType {
   min: number[];
   max: number[];
   door: number[] | null;
+  /** Built from the plan only, not from a scan or tape. */
+  estimate?: boolean;
   solid: TowerModelPart;
   walls: TowerModelPart;
 }
@@ -28,11 +30,12 @@ export interface TowerManifest { files: Record<string, { path: string; bytes: nu
 
 /**
  * model:   this room's own GLB, baked small.
+ * estimate: drawn from the architect plan and nobody has checked it on site yet. Shown in red.
  * typical: no model of this room, but the plans give it the same 4-bed drawing
  *          (A04-13) as a modelled Sail room, so that one is shown as a pale stand-in.
  * empty:   nothing on file; drawn as an empty glass box.
  */
-export type RoomSource = 'model' | 'typical' | 'empty';
+export type RoomSource = 'model' | 'estimate' | 'typical' | 'empty';
 
 export interface PlacedRoom {
   id: string;
@@ -288,7 +291,7 @@ function planBuilding(building: 'sail' | 'surf', roster: JourneyRoom[], manifest
         const placed = type
           ? placeModel(manifest.types[type], at, side)
           : placeEmpty((PLAN_SIZE.find(([match]) => match.test(unit.planType ?? ''))?.[1] ?? [30, 25]).map((v) => v * FT) as Point, at, side);
-        return [{ id: room.id, number: room.roomNumber, source: own ? 'model' : type ? 'typical' : 'empty', type, ...placed }];
+        return [{ id: room.id, number: room.roomNumber, source: own ? (manifest.types[own].estimate ? 'estimate' : 'model') : type ? 'typical' : 'empty', type, ...placed }];
       });
       const hallFor = (room: PlacedRoom) => halls.find((h) => h.id === shape.hallOf(suffix(room.number)))!;
       const top = floor.level === 5 && shape.topOutline;
