@@ -104,9 +104,10 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
 
   return (
     <div className="space-y-3">
-      {item.kind === 'unit' && isEstimate(roomNumber) && !checkedRooms.has(roomNumber) && (
-        <p className="rounded-[8px] border border-[#e5533d]/50 bg-[#e5533d]/10 px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))]" data-testid="estimate-note">
-          Estimated from the floor plan. Not checked on site yet. <a className="underline" href={roomCheckUrl(roomNumber)}>Check {roomNumber}</a>
+      {isEstimate(roomNumber) && (
+        <p className={`rounded-[8px] border px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))] ${checkedRooms.has(roomNumber) ? 'hairline-border' : 'border-[#e5533d]/50 bg-[#e5533d]/10'}`} data-testid="estimate-note">
+          Estimated from the floor plan. {checkedRooms.has(roomNumber) ? 'Matched in Room Check.' : 'Awaiting a field match.'}{' '}
+          <a className="underline" href={roomCheckUrl(roomNumber)}>Open {roomNumber} in Room Check</a>
         </p>
       )}
       {glbUrl && mode === 'walk' ? (

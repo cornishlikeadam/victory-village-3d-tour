@@ -277,9 +277,12 @@ for (const room of roster) {
   if (!packs[room.roomNumber]?.glbFile || (only && room.building !== only)) continue;
   const file = glbOf(room.roomNumber);
   if (!existsSync(file)) { skipped.push(room.roomNumber); continue; }
-  const read = await readRoom(file);
-  const key = `${room.building}-${read.key}`;
-  if (!types.has(key)) types.set(key, { building: room.building, room: read, rooms: [] });
+  // Each estimate asset is already a canonical layout. Bounding boxes can
+  // match even when accessible fixtures and other interior details differ.
+  const estimate = packs[room.roomNumber].estimate;
+  const read = estimate ? undefined : await readRoom(file);
+  const key = estimate ? file : `${room.building}-${read.key}`;
+  if (!types.has(key)) types.set(key, { building: room.building, room: read ?? await readRoom(file), rooms: [] });
   types.get(key).rooms.push(room.roomNumber);
 }
 

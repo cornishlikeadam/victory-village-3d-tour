@@ -26,6 +26,13 @@ test('the building shows each Surf room once, marked as an estimate', () => {
   assert.ok(Object.values(manifest.types).filter((t) => t.building !== 'surf').every((t) => !t.estimate));
 });
 
+test('each baked Surf model uses the same GLB as every room assigned to it', () => {
+  const types = Object.values(manifest.types).filter((t) => t.building === 'surf');
+  for (const type of types) {
+    assert.equal(new Set(type.rooms.map((n) => packs[n].glbPath)).size, 1, type.rooms.join(', '));
+  }
+});
+
 test('a Surf estimate has the bed count its plan tag gives', () => {
   const beds = { suite: 4, deep: 4, deepmix: 4, step: 4, roll: 4, double: 2, studio: 1, transfer: 1 };
   const plan = new Map(TOUR_FLOORS.filter((f) => f.building === 'surf').flatMap((f) => f.units.map((u) => [u.id, u.planType])));

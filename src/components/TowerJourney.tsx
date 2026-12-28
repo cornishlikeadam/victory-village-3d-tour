@@ -92,8 +92,11 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
   const placed = layout.floors.flatMap((floor) => floor.rooms);
   const modelled = placed.filter((room) => room.source === 'model').length;
-  const unchecked = placed.filter((room) => room.source === 'estimate').length;
-  const selectedUnchecked = Boolean(selected && isEstimate(selected.roomNumber) && !checkedRooms.has(selected.roomNumber));
+  const estimated = placed.filter((room) => isEstimate(room.number));
+  const matched = estimated.filter((room) => checkedRooms.has(room.number)).length;
+  const unchecked = estimated.length - matched;
+  const selectedEstimate = Boolean(selected && isEstimate(selected.roomNumber));
+  const selectedUnchecked = Boolean(selected && selectedEstimate && !checkedRooms.has(selected.roomNumber));
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -257,7 +260,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
               : route.view === 'hall'
                 ? 'Pick a door, then step inside when that room has its own model. Reference models come from drawings - confirm dimensions in person.'
                 : showRoom
-                  ? selectedUnchecked
+                  ? selectedEstimate
                     ? 'This layout is an estimate from the floor plan. Drag to orbit it; finishes live in the panel.'
                     : 'The real room model is open. Drag to orbit it; finishes live in the panel.'
                   : 'Rooms are numbered as the building numbers them. Pick one to see what is on file.'}
@@ -377,8 +380,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 ? (studio ? 'The room model is open. Drag to orbit it.' : 'The room model opens in the stage.')
                 : route.view === 'hall'
                   ? 'You are in the hall. Choose a room, then step inside when that room has its own model.'
-                  : unchecked
-                    ? `${modelled} of ${placed.length} rooms are confirmed. The ${unchecked} rooms in red are estimates from the floor plans, waiting for a check on site.`
+                  : estimated.length
+                    ? `${estimated.length} floor-plan models. ${matched} matched in Room Check. ${unchecked} awaiting a field match.`
                     : `${modelled} of ${placed.length} rooms on this building use a measured model. The rest are empty outlines.`}
             </p>
             {!layout.fromPlan && <p className="tower-notice">Sand has no architect sheet in this view, so its rooms stand in number order along one hall.</p>}
@@ -410,12 +413,12 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             <div className="tower-room-detail" key={selected.id}>
               <div className="tower-room-title">
                 <h4>{BUILDING_NAMES[route.building]} {selected.roomNumber}</h4>
-                <span>{scene ? 'Captured walkthrough' : selectedUnchecked ? 'Estimated layout' : glbUrl ? '3D layout model' : 'Room record'}</span>
+                <span>{scene ? 'Captured walkthrough' : selectedEstimate ? 'Estimated layout' : glbUrl ? '3D layout model' : 'Room record'}</span>
               </div>
               <div className="tower-badges">
                 <span>Floor {route.floor}</span>
-                {glbUrl && !selectedUnchecked && <span>Real GLB</span>}
-                {selectedUnchecked && <span className="is-unchecked">Estimate · not checked</span>}
+                {glbUrl && !selectedEstimate && <span>Real GLB</span>}
+                {selectedEstimate && <span className={selectedUnchecked ? "is-unchecked" : undefined}>{selectedUnchecked ? "Awaiting field match" : "Matched in Room Check"}</span>}
                 {scene && <span>Walkthrough</span>}
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
@@ -429,7 +432,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 />
               )}
 
-              {selectedUnchecked && <p className="tower-notice">Drawn from the floor plan. <a href={roomCheckUrl(selected.roomNumber)}>Check {selected.roomNumber} in Room Check</a></p>}
+              {selectedEstimate && <p className="tower-notice">Drawn from the floor plan. <a href={roomCheckUrl(selected.roomNumber)}>Open {selected.roomNumber} in Room Check</a></p>}
 
               {!glbUrl && (poster && !posterFailed
                 ? <img className="tower-room-poster" src={poster} alt={`${BUILDING_NAMES[route.building]} ${selected.roomNumber} rendered layout`} onError={() => setPosterFailed(true)} />
