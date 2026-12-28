@@ -24,11 +24,11 @@ export interface ToolContext {
   reduce: boolean;
 }
 export interface ToolSceneProps extends ToolContext {
-  /** The prepared model on screen: already moved so the room is centred. Never change its materials for good. */
+  /** The prepared model on screen: already moved so the room is centred, with the visitor's furniture layout applied. Never change its materials for good. */
   root: THREE.Object3D;
   studio: FinishStudio;
 }
-export type ToolId = 'finish' | 'sun' | 'fit' | 'wipe' | 'table';
+export type ToolId = 'finish' | 'arrange' | 'sun' | 'fit' | 'wipe' | 'table';
 export interface RoomTool {
   id: Exclude<ToolId, 'finish'>;
   label: string;

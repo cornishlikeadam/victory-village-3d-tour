@@ -1,6 +1,7 @@
 /* The strip that switches between a room's tools, and the pieces every tool panel shares. */
 .room-tabs { position: relative; display: flex; gap: 2px; margin: 4px -6px 16px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 0.06); overflow-x: auto; scrollbar-width: none; }
 .room-tabs::-webkit-scrollbar { display: none; }
+.room-tabs::before { --glide: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.16)); }
 .room-tabs button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; color: #3a3a3c; transition: color 260ms ease; }
 .room-tabs button[aria-pressed='true'] { color: #1d1d1f; }
 .room-tool { animation: vv-view 420ms var(--ease) backwards; }

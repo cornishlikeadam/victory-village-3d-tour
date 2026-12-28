@@ -56,8 +56,7 @@ test('furniture stands inside the rooms of every Surf model, not in one corner',
   for (const path of new Set(roster.map((r) => packs[r.roomNumber].glbPath))) {
     const bytes = readFileSync(new URL(`../public${path}`, import.meta.url));
     const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
-    const span = (name) => {
-      const node = gltf.nodes.find((n) => n.name === `Estimate_${name}`);
+    const span = (node, parent) => {
       const scale = node.scale ?? [1, 1, 1];
       const at = node.translation ?? [0, 0, 0];
       const position = gltf.accessors[gltf.meshes[node.mesh].primitives[0].attributes.POSITION];
@@ -66,12 +65,16 @@ test('furniture stands inside the rooms of every Surf model, not in one corner',
       const [sin, cos] = [2 * y * w, 1 - 2 * y * y]; // pieces only turn about the vertical axis
       const corners = [position.min, position.max].flatMap((a) => [position.min, position.max].map((b) => {
         const [x, z] = [(a[0] / unit) * scale[0], (b[2] / unit) * scale[2]];
-        return [x * cos + z * sin + at[0], z * cos - x * sin + at[2]];
+        return [x * cos + z * sin + at[0] + (parent?.translation?.[0] ?? 0), z * cos - x * sin + at[2] + (parent?.translation?.[2] ?? 0)];
       }));
       return [0, 1].map((i) => [Math.min(...corners.map((c) => c[i])), Math.max(...corners.map((c) => c[i]))]);
     };
-    const [wallX, wallZ] = span('Mat_Wall_Cream');
-    const [bedX, bedZ] = span('Mat_Navy_Mattress');
+    const [wallX, wallZ] = span(gltf.nodes.find((n) => n.name === 'Estimate_Mat_Wall_Cream'));
+    // Each bed is its own movable piece, so join the spans of all the mattresses.
+    const mattresses = gltf.nodes.filter((n) => /^Piece_Bed_\d+$/.test(n.name))
+      .map((bed) => span(bed.children.map((i) => gltf.nodes[i]).find((n) => /Mat_Navy_Mattress$/.test(n.name)), bed));
+    assert.ok(mattresses.length, `${path}: no bed pieces`);
+    const [bedX, bedZ] = [0, 1].map((i) => [Math.min(...mattresses.map((m) => m[i][0])), Math.max(...mattresses.map((m) => m[i][1]))]);
     assert.ok(bedX[0] > wallX[0] && bedX[1] < wallX[1] && bedZ[0] > wallZ[0] && bedZ[1] < wallZ[1], `${path}: beds outside the walls`);
     const beds = { studio: 1, transfer: 1 }[path.split('/').pop().split('-')[0]] ?? 2;
     assert.ok(beds === 1 ? bedX[1] - bedX[0] > 1.5 : bedX[1] - bedX[0] > 3, `${path}: beds are piled together`);

@@ -142,7 +142,8 @@
   .tower-journey { --tower-panel-w: 0px; }
   .tower-stage-ui { padding: 20px; }
   .tower-floor-rail { right: 20px; bottom: 20px; }
-  .tower-panel { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: 12px; }
+  /* Here the page scrolls, not the panel, so a swipe that starts on the panel has to reach the page. */
+  .tower-panel { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: 12px; overscroll-behavior: auto; }
 }
 @media (max-width: 767px) {
   .tower-journey { --tower-stage-h: 460px; }

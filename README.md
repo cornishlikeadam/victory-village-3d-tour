@@ -130,8 +130,11 @@ made here stay on this device. Share creates a snapshot link others can open.
 directory. The Furniture panel also works inside the Directory Pad.
 `#/cards` opens the printable room cards with QR links to the tour.
 
-Open a modeled room for daylight by date and Savannah time, furniture
-placement, photo comparison, and a tabletop AR preview on supported phones.
+Open a modeled room for **Arrange** (select and drag furniture along the floor
+or nudge with arrow keys, rotate in 45° steps, see wall and overlap feedback,
+remember layouts per room on that device, and share `?arrange=` links), daylight
+by date and Savannah time, furniture placement, photo comparison, and a tabletop
+AR preview on supported phones.
 Compare shows a drawing and render when both are available. Add a finished-room
 photo to compare on your device. Fit results and daylight use the model
 geometry, so room estimates still need field measurements.

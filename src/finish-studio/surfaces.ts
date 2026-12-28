@@ -2,7 +2,8 @@
 //
 // Two facts about the exported GLBs drive this file:
 //  - no mesh has UVs, so a tile map needs coordinates generated in metres;
-//  - meshes are joined per material, so "the mirror" may be two mirrors in two
+//  - fixed meshes are joined per material (and Surf keeps movable furniture
+//    under separate Piece_* nodes), so "the mirror" may be two mirrors in two
 //    bathrooms. Connected pieces have to be separated before anything can be
 //    anchored to one of them.
 import * as THREE from 'three';

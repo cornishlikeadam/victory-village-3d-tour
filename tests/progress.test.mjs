@@ -37,7 +37,7 @@ test('the replay follows the file dates and ends with every model lit', () => {
   const order = buildOrder(lights());
   assert.equal(order.length, 294);
   assert.deepEqual(replayAt(order, 0), { lit: 0, day: 20261205 });
-  assert.deepEqual(replayAt(order, 1), { lit: 294, day: 20261227 });
+  assert.deepEqual(replayAt(order, 1), { lit: 294, day: 20261228 });
   let last = 0;
   for (let t = 0; t <= 1; t += 0.01) { const { lit } = replayAt(order, t); assert.ok(lit >= last); last = lit; }
   assert.equal(dayWords(20261205), '5 December 2026');

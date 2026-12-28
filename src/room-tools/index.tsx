@@ -1,11 +1,13 @@
 // The room's tools, side by side. Each loads only when it is first opened.
 import { Suspense, lazy, useEffect } from 'react';
-import { Armchair, Columns2, PaintRoller, Smartphone, Sun } from 'lucide-react';
+import { Armchair, Columns2, Move, PaintRoller, Smartphone, Sun } from 'lucide-react';
 import { useGlide } from '../lib/glide';
 import type { RoomTool, ToolContext, ToolId, ToolSceneProps } from './contract';
+import { ArrangedFurniture } from './arrange/ArrangedFurniture';
 import './room-tools.css';
 
 const TOOLS: RoomTool[] = [
+  { id: 'arrange', label: 'Arrange', Icon: Move, hint: 'Drag furniture to move it · drag empty space to orbit', Panel: lazy(() => import('./arrange/ArrangePanel')), Scene: lazy(() => import('./arrange/ArrangeScene')) },
   { id: 'sun', label: 'Sun', Icon: Sun, Panel: lazy(() => import('./sun/SunPanel')), Scene: lazy(() => import('./sun/SunScene')) },
   { id: 'fit', label: 'Will it fit', Icon: Armchair, hint: 'Move the piece on the plan', Panel: lazy(() => import('./fit/FitPanel')), Scene: lazy(() => import('./fit/FitScene')) },
   { id: 'wipe', label: 'Compare', Icon: Columns2, Panel: lazy(() => import('./wipe/WipePanel')) },
@@ -32,7 +34,13 @@ export function ToolPanel({ tool, ...context }: { tool: ToolId } & ToolContext) 
   return Panel ? <Suspense fallback={<p className="room-tool-wait" role="status">Opening…</p>}><div className="room-tool" data-tool={tool}><Panel {...context} /></div></Suspense> : null;
 }
 
+/** Always in the open room, whichever tool is showing, so moved furniture stays moved. */
 export function ToolScene({ tool, ...props }: { tool: ToolId } & ToolSceneProps) {
   const Scene = toolById(tool)?.Scene;
-  return Scene ? <Suspense fallback={null}><Scene {...props} /></Suspense> : null;
+  return (
+    <>
+      <ArrangedFurniture {...props} />
+      {Scene && <Suspense fallback={null}><Scene {...props} /></Suspense>}
+    </>
+  );
 }

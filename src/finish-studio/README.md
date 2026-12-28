@@ -114,7 +114,10 @@ The state is stored after a `?` in the page's hash and holds only what changed:
 ```
 
 `fitFinishState` drops anything the opened room cannot show, so a link made for
-one room is safe in another. Damaged values are ignored.
+one room is safe in another. Damaged values are ignored. Other room tools may
+share the same query string alongside finish parameters (for example
+`tool=wipe` and `arrange=`), and the finish decoder ignores keys it does not
+own.
 
 ## Speed
 

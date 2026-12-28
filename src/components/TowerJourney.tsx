@@ -22,6 +22,8 @@ import { useGlide } from '../lib/glide';
 import type { Picked } from '../tower/world';
 import { ToolPanel, ToolScene, ToolTabs, toolById } from '../room-tools';
 import type { ToolContext, ToolId } from '../room-tools/contract';
+import { hashWithLayout, layoutFromHash } from '../room-tools/arrange/layout';
+import { arrangeStore } from '../room-tools/arrange/store';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
@@ -44,7 +46,8 @@ class StageBoundary extends Component<{ fallback: React.ReactNode; onError?: () 
 }
 
 const currentFinish = () => decodeFinishState(splitHash(window.location.hash).query);
-const linkedTool = (): ToolId => new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'wipe' ? 'wipe' : 'finish';
+/** A link that carries a furniture layout opens on it. */
+const linkedTool = (): ToolId => layoutFromHash(window.location.hash) ? 'arrange' : new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'wipe' ? 'wipe' : 'finish';
 /** First bathroom of the room, exactly as the unit record states it. */
 function recordedBath(roomId: string): RecordedSize | undefined {
   const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
@@ -99,7 +102,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const sceneView: 'building' | 'floor' | 'hall' = route.view === 'hall' || route.view === 'room' ? 'hall' : route.view;
   const studio = ready && ready.url === glbUrl ? ready.info : undefined;
   const modelUnavailable = !webglOk || failedUrl === glbUrl;
-  const activeTool = modelUnavailable && (tool === 'fit' || tool === 'sun') ? 'finish' : tool;
+  const activeTool = modelUnavailable && toolById(tool)?.Scene ? 'finish' : tool;
   const shown = useMemo(() => compareState(finish, comparing), [finish, comparing]);
   const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
   const placed = layout.floors.flatMap((floor) => floor.rooms);
@@ -158,9 +161,15 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.building, route.floor, route.view, selected?.roomNumber, showRoom]);
 
+  /** This view, with the furniture where it stands now. */
+  const shareUrl = () => {
+    const { origin, pathname, search, hash, href } = window.location;
+    const { room, layout: furniture } = arrangeStore.get();
+    return showRoom && room === selected?.id ? `${origin}${pathname}${search}${hashWithLayout(hash, furniture)}` : href;
+  };
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(shareUrl());
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -180,7 +189,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
 
   const changeFinish = useCallback((next: FinishState) => {
     setFinish(next);
-    history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${hashWithFinish(towerHash(routeRef.current), next)}`);
+    history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${hashWithLayout(hashWithFinish(towerHash(routeRef.current), next), layoutFromHash(window.location.hash) ?? {})}`);
   }, []);
   const finishRef = useRef(finish);
   finishRef.current = finish;
@@ -348,7 +357,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                           finish={shown}
                           viewTick={viewTick}
                           onModelReady={modelReady}
-                          extras={toolContext && activeTool !== 'finish' ? (room) => <ToolScene key={toolContext.roomId} tool={activeTool} {...toolContext} {...room} /> : undefined}
+                          extras={toolContext ? (room) => <ToolScene key={toolContext.roomId} tool={activeTool} {...toolContext} {...room} /> : undefined}
                         />
                       </StageBoundary>
                     </div>
@@ -462,7 +471,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                   state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
                   onChange={changeFinish} onReset={resetFinish} onView={flyTo}
                   comparing={comparing} onCompare={setComparing}
-                  shareUrl={() => window.location.href}
+                  shareUrl={shareUrl}
                 />
               )}
 
