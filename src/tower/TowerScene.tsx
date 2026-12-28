@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { BuildingLayout } from './layout';
+import { useResidentOutreach } from '../lib/residentStore';
 import { loadBakedRooms } from './models';
 import { TowerWorld, type CameraPose, type Picked } from './world';
 import { floorY } from './scenery';
@@ -59,6 +60,11 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
   const latest = useRef({ view, floorIndex, entering, onEntered, onPick, onLoaded, onLoadError, selectedRoom });
   latest.current = { view, floorIndex, entering, onEntered, onPick, onLoaded, onLoadError, selectedRoom };
   const types = useMemo(() => [...new Set(layout.floors.flatMap((f) => f.rooms.flatMap((r) => (r.type ? [r.type] : []))))], [layout]);
+
+  // Rooms with people picked to message are outlined, so a whole stack or floor shows as one shape.
+  const { roster, selectedSet } = useResidentOutreach();
+  const picked = useMemo(() => [...new Set(roster.filter((r) => selectedSet.has(r.id)).map((r) => r.roomId))], [roster, selectedSet]);
+  useEffect(() => { world?.markPicked(picked); invalidate(); }, [world, picked, invalidate]);
 
   // The glass building appears at once; the rooms join it when their file arrives.
   useLayoutEffect(() => {

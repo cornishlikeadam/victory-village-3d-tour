@@ -10,15 +10,12 @@ import { facadeBars, makeBlinds, makeCommons } from './commonScenery';
 import { makeNeighborhood } from './neighborhood';
 import { makeRoomMaterial, type TowerUniforms } from './roomMaterial';
 import {
-  FLOOR_STEP, HALL_HEIGHT, ROOM_HEIGHT, bars, disposeTree, emptyRoomEdges, floorY, frameBars, glazingGeometry, hallFloorGeometry,
+  FLOOR_STEP, HALL_HEIGHT, REAL_STEP, ROOM_HEIGHT, bars, disposeTree, emptyRoomEdges, floorY, frameBars, glazingGeometry, hallFloorGeometry,
   makeGarage, makeGlass, makeGround, makeHall, makeSky, makeTunnel, slabGeometry, type HallScenery,
 } from './scenery';
 
 export interface CameraPose { position: THREE.Vector3; look: THREE.Vector3; fov: number }
 export type Picked = { kind: 'room'; floor: number; roomId: string } | { kind: 'floor'; floor: number } | { kind: 'common'; floor: number; placeId: string };
-
-/** Metres from one floor to the next when the building stands at its real height, for walking and cameras. */
-export const REAL_STEP = 3.3;
 
 interface FloorParts {
   group: THREE.Group;
@@ -47,6 +44,7 @@ export class TowerWorld {
   private tunnel: THREE.Group;
   private cab?: THREE.Object3D;
   private spot: THREE.LineLoop;
+  private picked = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8fe3ff', transparent: true, depthTest: false }));
   private shown = '';
   private inHall = false;
 
@@ -76,6 +74,10 @@ export class TowerWorld {
     this.spot.visible = false;
     this.spot.renderOrder = 8;
     this.root.add(this.spot);
+    this.picked.visible = false;
+    this.picked.frustumCulled = false;
+    this.picked.renderOrder = 7;
+    this.root.add(this.picked);
   }
 
   /** Height of a floor in this world. */
@@ -293,6 +295,24 @@ export class TowerWorld {
     if (!room) return;
     this.spot.position.set(room.x, this.y(index) + 0.08, room.z);
     this.spot.scale.set(room.width - 0.1, 1, room.depth - 0.1);
+  }
+
+  /** Outline every room somebody is about to write to, on whichever floors they are. */
+  markPicked(ids: string[]) {
+    const wanted = new Set(ids), points: number[] = [];
+    this.layout.floors.forEach((f, i) => f.rooms.forEach((r) => {
+      if (!wanted.has(r.id)) return;
+      const [x, z, y] = [r.width / 2 - 0.08, r.depth / 2 - 0.08, this.y(i) + 0.1], top = y + ROOM_HEIGHT - 0.3;
+      const ring: [number, number][] = [[-x, -z], [x, -z], [x, z], [-x, z]];
+      ring.forEach(([ax, az], k) => {
+        const [bx, bz] = ring[(k + 1) % 4];
+        for (const h of [y, top]) points.push(r.x + ax, h, r.z + az, r.x + bx, h, r.z + bz);
+        points.push(r.x + ax, y, r.z + az, r.x + ax, top, r.z + az);
+      });
+    }));
+    this.picked.geometry.dispose();
+    this.picked.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    this.picked.visible = points.length > 0;
   }
 
   /** Line the rings of light up with the hall the visitor is about to enter. */

@@ -1,6 +1,6 @@
-import { residentStore, useResidentOutreach } from '../lib/residentStore';
 // Ask the wiki: type a question, or pick topics and a place, and read answers from every record on the site.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { residentStore, useResidentOutreach } from '../lib/residentStore';
 import { Check, ChevronDown, Link2, Plus, Search, X } from 'lucide-react';
 import { BUILDING_NAMES, type JourneyBuilding } from '../lib/journey';
 import type { OpsState } from '../ops/types';

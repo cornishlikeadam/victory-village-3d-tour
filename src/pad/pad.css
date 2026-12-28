@@ -387,14 +387,48 @@
   .run, .add, .pad-count { background: #fff; }
 }
 
-.pad-views { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #8884; }
-.pad-views a { padding: 8px 12px; border-radius: 6px; }
-.pad-views a[aria-current] { background: #8883; }
-.incident-pad { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: grid; align-content: start; gap: 16px; }
-.incident-section { padding: 16px; border: 1px solid #8884; border-radius: 12px; display: grid; gap: 12px; min-width: 0; }
-.incident-section label { display: grid; gap: 4px; max-width: 520px; }
-.incident-section select { min-width: 0; width: 100%; padding: 8px; border: 1px solid #8886; border-radius: 6px; background: rgb(var(--c-141415)); }
-.incident-section p { overflow-wrap: anywhere; }
-.incident-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.incident-section a { text-decoration: underline; }
-.incident-section > button { justify-self: start; }
+/* ---------- two views of the directory ---------- */
+.pad-views { display: flex; align-self: center; flex: none; margin: 8px 16px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 0.055); }
+.pad-views::before { --glide: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.16)); }
+.pad-views a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 500; color: #515154; white-space: nowrap; }
+.pad-views a[aria-current], .pad-views a:hover { color: #1d1d1f; }
+
+/* ---------- the incident wire: cards joined left to right, or top to bottom on a phone ---------- */
+.wire { --link: 24px; flex: 1; min-height: 0; overflow-y: auto; padding: 24px; background: #f5f5f7 url('/pad/sailcloth-white.webp') center / cover; color: #1d1d1f; font-size: 14px; line-height: 1.45; }
+.wire > * { max-width: 1400px; margin-inline: auto; }
+.wire-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 20px; }
+.wire h2 { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; }
+.wire h3 { font-size: 16px; font-weight: 600; }
+.wire p, .wire-names span { color: #515154; }
+.wire-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr)); gap: var(--link); }
+.wire-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 12px 28px -20px rgb(0 0 0 / 0.35); }
+.wire-card + .wire-card::before { content: ''; position: absolute; right: 100%; top: 26px; width: var(--link); height: 2px; background: #1d1d1f; }
+.wire-card > .cam-button, .wire-do { margin-top: auto; align-self: flex-start; }
+.wire-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.wire .cam-main { display: inline-flex; align-items: center; gap: 8px; }
+.wire .room-pic { margin: 0; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 12px; object-fit: cover; }
+.wire-feed { aspect-ratio: 16 / 10; border-radius: 12px; }
+.wire-jobs { display: grid; gap: 4px; max-height: 248px; margin: 0 -8px; overflow-y: auto; }
+.wire-jobs button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: 10px; text-align: left; }
+.wire-jobs button:hover { background: rgb(0 0 0 / 0.04); }
+.wire-jobs button[aria-pressed='true'] { background: rgb(0 0 0 / 0.07); }
+.wire-jobs strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wire-jobs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wire-jobs i { font-size: 12px; font-style: normal; color: #515154; }
+.wire-jobs i[data-priority='high'] { color: #b3261e; font-weight: 600; }
+.wire-names { display: grid; gap: 8px; }
+.wire-names strong, .wire-names span { display: block; }
+.wire-names strong { font-weight: 500; }
+.wire-names span { font-size: 13px; }
+.wire-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px; border-radius: 20px; background: #fff; }
+.wire-empty a:not(.cam-button) { color: #1d1d1f; text-decoration: underline; text-underline-offset: 3px; }
+.wire-people { margin-top: 32px; padding-bottom: 24px; }
+.wire-people header { margin-bottom: 12px; }
+.wire-people > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.wire :focus-visible, .pad-views :focus-visible { outline: 2px solid #1d1d1f; outline-offset: 2px; }
+@media (max-width: 759px) {
+  .wire { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .wire-line { grid-template-columns: minmax(0, 1fr); --link: 20px; }
+  .wire-card + .wire-card::before { right: auto; left: 28px; top: auto; bottom: 100%; width: 2px; height: var(--link); }
+}
+@media (max-height: 500px) { .pad-views { margin-block: 4px; } }

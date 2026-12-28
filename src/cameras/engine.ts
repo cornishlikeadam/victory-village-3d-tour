@@ -2,18 +2,18 @@
 // copies each into its own small canvas. Browsers only allow a handful of 3D
 // views at once, so nine pictures must share one.
 import * as THREE from 'three';
-import type { JourneyBuilding } from '../lib/journey';
+import { BUILDING_NAMES, type JourneyBuilding } from '../lib/journey';
 import { makePerson, type Person } from '../tower/people';
-import { holds } from '../tower/commons';
 import type { FloorLayout } from '../tower/layout';
 import { TowerWorld } from '../tower/world';
 import { WIDE, sweep, walkerAt, walkersOf, type Angle, type Camera, type Walker } from './cameras';
+import { aimAt, bestCamera, canSee } from './sight';
 import { cameraStore, layoutOf } from './store';
 
 export interface WalkerTag { id: string; x: number; y: number }
 export const walkerLabel = (id: string) => {
   const [building, floor, person] = id.split('-');
-  return `Walker ${building?.slice(0, 2).toUpperCase()}${floor}–${Number(person) + 1}`;
+  return `${BUILDING_NAMES[building as JourneyBuilding] ?? 'Walker'} ${floor}-${String(Number(person) + 1).padStart(2, '0')}`;
 };
 export interface FeedSpec { canvas: HTMLCanvasElement; camera: Camera; big: boolean; visible: boolean; followId?: string; onTags?: (tags: WalkerTag[]) => void }
 interface Feed extends FeedSpec { next: number; dirty: boolean }
@@ -89,47 +89,35 @@ function angleOf(camera: Camera): Angle {
   const set = cameraStore.angle(camera);
   return set.still ? set : sweep(set, camera.id, clock);
 }
-/** Sample the walkable sight line, allowing the lens itself to sit above the edge. */
-function clearLine(floor: FloorLayout, camera: Camera, x: number, z: number) {
-  const distance = Math.hypot(x - camera.x, z - camera.z);
-  if (distance > 65 || distance < 0.75) return false;
-  for (let offset = 0.65; offset < distance - 0.2; offset += 0.35) {
-    const t = offset / distance;
-    const px = camera.x + (x - camera.x) * t, pz = camera.z + (z - camera.z) * t;
-    if (!floor.zones.some((r) => holds(r, px, pz, -0.18)) ||
-        floor.closed.some((r) => holds(r, px, pz)) ||
-        floor.rooms.some((r) => Math.abs(r.x - px) < r.width / 2 && Math.abs(r.z - pz) < r.depth / 2)) return false;
-    const height = camera.y + (1.42 - camera.y) * t;
-    if (height < 2.05 && floor.blocks.some((r) => holds(r, px, pz))) return false;
-  }
-  return true;
-}
-const angleTo = (camera: Camera, x: number, z: number) => ({
-  yaw: Math.atan2(x - camera.x, z - camera.z),
-  pitch: Math.atan2(camera.y - 1.12, Math.hypot(x - camera.x, z - camera.z)),
-});
 const sims = new Map<FloorLayout, Walker[]>();
-function coverage(id: string, previous?: Camera) {
+/** The camera with the best view of one walker right now, or none between cameras. Works without drawing anything. */
+function coverage(id: string, held?: string): Camera | undefined {
   const [building, level, person] = id.split('-');
   if (building !== 'sand' && building !== 'sail' && building !== 'surf') return;
-  const floor = layoutOf(building).floors.find((f) => f.level === Number(level));
+  const layout = layoutOf(building), floor = layout.floors.find((f) => f.level === Number(level));
   if (!floor) return;
-  if (!sims.has(floor)) sims.set(floor, walkersOf(floor));
-  const walker = sims.get(floor)?.[Number(person)];
+  let walkers = sims.get(floor);
+  if (!walkers) sims.set(floor, walkers = walkersOf(floor));
+  const walker = walkers[Number(person)];
   if (!walker) return;
   const { x, z } = walkerAt(walker, clock);
-  let best: Camera | undefined, score = Infinity;
-  for (const camera of cameraStore.all()) {
-    if (camera.building !== building || camera.floor !== floor.level) continue;
-    const a = angleOf(camera), target = angleTo(camera, x, z);
-    const off = Math.abs(Math.atan2(Math.sin(target.yaw - a.yaw), Math.cos(target.yaw - a.yaw)));
-    if (off > 0.68 / a.zoom || Math.abs(target.pitch - a.pitch) > 0.54 / a.zoom) continue;
-    if (!clearLine(floor, camera, x, z)) continue;
-    if (camera.id === previous?.id) return camera;
-    const cost = Math.hypot(x - camera.x, z - camera.z) + off * 9;
-    if (cost < score) { best = camera; score = cost; }
+  return bestCamera(layout, floor, cameraStore.all().filter((c) => c.building === building && c.floor === floor.level), x, z, held);
+}
+const none: WalkerTag[] = [];
+const spot = new THREE.Vector3();
+/** Where to put the tag of everybody this picture shows. */
+function tagsIn(s: Site, index: number, feed: Feed): WalkerTag[] {
+  const floor = s.world.layout.floors[index], out: WalkerTag[] = [];
+  // Below the camera's name, and never cut off at the sides.
+  const top = (feed.followId ? 28 : 68) / Math.max(1, feed.canvas.clientHeight) * 100, edge = Math.min(20, 32 / Math.max(1, feed.canvas.clientWidth) * 100);
+  for (const p of s.people) {
+    if (p.floor !== index || (feed.followId && p.id !== feed.followId)) continue;
+    const { x, z } = p.figure.group.position;
+    spot.set(x, s.world.y(index) + 1.95, z).project(lens);
+    if (Math.abs(spot.x) > 0.96 || spot.y > 1.1 || spot.y < -0.9 || Math.abs(spot.z) >= 1 || !canSee(s.world.layout, floor, feed.camera, x, z)) continue;
+    out.push({ id: p.id, x: Math.min(100 - edge, Math.max(edge, (spot.x + 1) * 50)), y: Math.max(top, (1 - spot.y) * 50) });
   }
-  return best;
+  return out.length ? out : none;
 }
 function paint(feed: Feed) {
   const r = start();
@@ -158,7 +146,7 @@ function paint(feed: Feed) {
   }
   const focus = feed.followId && s.people.find((p) => p.id === feed.followId);
   const point = focus ? focus.figure.group.position : undefined;
-  const angle = point ? { ...angleTo(camera, point.x, point.z), zoom: Math.min(2, angleOf(camera).zoom * 1.35) } : angleOf(camera);
+  const angle = point ? aimAt(camera, point.x, point.z) : angleOf(camera);
   const y = s.world.y(index) + camera.y;
   lens.fov = WIDE / angle.zoom;
   lens.aspect = w / h;
@@ -170,19 +158,7 @@ function paint(feed: Feed) {
   r.render(s.scene, lens);
   target.drawImage(sheet, 0, sheet.height - h, w, h, 0, 0, w, h);
   canvas.dataset.drawn = '1';
-  if (feed.onTags) {
-    const tags: WalkerTag[] = [];
-    const floor = s.world.layout.floors[index];
-    const point = new THREE.Vector3();
-    for (const p of s.people) {
-      if (p.floor !== index || (feed.followId && p.id !== feed.followId)) continue;
-      const { x, z } = p.figure.group.position;
-      point.set(x, s.world.y(index) + 1.85, z).project(lens);
-      if (Math.abs(point.x) > 0.94 || Math.abs(point.y) > 0.91 || Math.abs(point.z) >= 1 || !clearLine(floor, camera, x, z)) continue;
-      tags.push({ id: p.id, x: (point.x + 1) * 50, y: (1 - point.y) * 50 });
-    }
-    feed.onTags(tags);
-  }
+  feed.onTags?.(tagsIn(s, index, feed));
 }
 
 function loop(now: number) {

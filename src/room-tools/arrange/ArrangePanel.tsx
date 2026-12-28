@@ -1,5 +1,5 @@
-import { getResidentRoster, residentStore } from '../../lib/residentStore';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { getResidentRoster, residentStore } from '../../lib/residentStore';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand, Link2, Lock, LockOpen, RotateCcw, RotateCw, TriangleAlert, Undo2 } from 'lucide-react';
 import type { ToolContext } from '../contract';
 import { findProblems, footprintCorners, hashWithLayout, moveOf, placeFootprint, type Footprint, type Layout, type Move } from './layout';

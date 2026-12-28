@@ -4,10 +4,10 @@
 // 'open' is for the see-through building: low walls and no ceilings, so you look in.
 // 'full' is for walking and cameras: real walls, glass fronts, ceilings and lights.
 import * as THREE from 'three';
-import { boundsOf, type FloorCommons, type PlacedCommon, type Rect } from './commons';
-import type { BuildingLayout, FloorLayout } from './layout';
-import { partsOf, type Part, type Piece } from './pieces';
-import { SHAPES, bars, canvasTexture, makeGlass } from './scenery';
+import { boundsOf, type FloorCommons, type PlacedCommon, type Rect } from './commons.ts';
+import type { BuildingLayout, FloorLayout } from './layout.ts';
+import { partsOf, type Part, type Piece } from './pieces.ts';
+import { SHAPES, bars, canvasTexture, makeGlass } from './scenery.ts';
 
 /** Ceiling height inside the shared rooms. */
 export const CEILING = 2.72;
@@ -147,8 +147,8 @@ function ground(c: PlacedCommon, level: number): Part[] {
 
 /* ---------- one floor ---------- */
 
-export function makeCommons(layout: BuildingLayout, floor: FloorLayout, detail: 'open' | 'full'): THREE.Group {
-  const group = new THREE.Group();
+/** Every box of the shared places on one floor, worked out but not drawn. The cameras also ask it what hides a person. */
+export function commonBoxes(layout: BuildingLayout, floor: FloorLayout, detail: 'open' | 'full'): { lists: WallLists; lids: number[][]; parts: Part[] } {
   const full = detail === 'full';
   const height = full ? CEILING : LOW;
   const half = layout.hallWidth / 2;
@@ -225,7 +225,15 @@ export function makeCommons(layout: BuildingLayout, floor: FloorLayout, detail: 
     for (const e of edgesOf(r)) if (e.alongX !== alongX) for (const s of splitWall(e.from, e.to, ways.filter((w) => crosses(e, w, -0.05)).map((w) => along(e, w))).solid) wall(lists, e, s, 2.62, true);
   }
 
-  group.add(makeParts([...parts, ...floor.commons.flatMap((c) => c.pieces.flatMap(partsOf))]));
+  parts.push(...floor.commons.flatMap((c) => c.pieces.flatMap(partsOf)));
+  return { lists, lids, parts };
+}
+
+export function makeCommons(layout: BuildingLayout, floor: FloorLayout, detail: 'open' | 'full'): THREE.Group {
+  const group = new THREE.Group();
+  const full = detail === 'full';
+  const { lists, lids, parts } = commonBoxes(layout, floor, detail);
+  group.add(makeParts(parts));
   const add = (list: number[][], material: THREE.Material, order = 0) => { if (!list.length) { material.dispose(); return; } const mesh = bars(list, material); mesh.renderOrder = order; group.add(mesh); };
   add(lists.paint, new THREE.MeshStandardMaterial({ color: full ? '#d8d0c2' : '#b3a893', roughness: 0.92, emissive: '#cfc6b6', emissiveIntensity: full ? 0.12 : 0.04 }));
   add(lists.frame, new THREE.MeshStandardMaterial({ color: '#2b2521', roughness: 0.45, metalness: 0.55 }));

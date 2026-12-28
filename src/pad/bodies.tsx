@@ -140,7 +140,7 @@ function Units({ panel, api }: BodyProps) {
 }
 
 /* ---------- one room ---------- */
-function Picture({ unit }: { unit: Unit }) {
+export function Picture({ unit }: { unit: Unit }) {
   const src = imageOf(unit);
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [src]);

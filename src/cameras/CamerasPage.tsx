@@ -1,4 +1,3 @@
-import { Following } from './Follow';
 // The camera wall: several simulated pictures at once, around and inside the three buildings.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Check, ChevronLeft, ChevronRight, Footprints, LayoutGrid, Minus, Move3d, Pause, Play, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
@@ -9,6 +8,7 @@ import { padStore } from '../pad/store';
 import { MiniMap } from '../tower/FloorMap';
 import { AREA_LABELS, CAMERA_AREAS, ZOOM, nudge, tidyAngle, whereIs, type Camera, type CameraArea } from './cameras';
 import { engine } from './engine';
+import { Following } from './Follow';
 import { Feed, usePlaying } from './Feed';
 import { cameraStore, layoutOf, useCameras } from './store';
 import './cameras.css';
@@ -72,10 +72,9 @@ export default function CamerasPage() {
     <section className="cam-page" aria-labelledby="cam-heading">
       <div className="vv-title cam-title">
         <h2 id="cam-heading"><Swap text="Cameras." /> <em><Swap text="See it from anywhere." from={1} /></em></h2>
-        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Double-tap a character tag to follow it across camera views. Camera spots are suggestions. In Sand, which has no floor plan, the shared rooms are guesses too.</p>
+        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Double-tap a person to follow them from camera to camera. Camera spots are suggestions. In Sand, which has no floor plan, the shared rooms are guesses too.</p>
       </div>
 
-      <Following />
       {openId && !open && <p className="tower-notice" role="status">That camera is not on this device, so here is the wall.</p>}
 
       {open ? <OneCamera key={open.id} camera={open} list={list.some((c) => c.id === open.id) ? list : cameraStore.all().filter((c) => c.building === open.building && c.floor === open.floor)} /> : (
@@ -118,6 +117,7 @@ export default function CamerasPage() {
           </div>
         </>
       )}
+      <Following />
     </section>
   );
 }

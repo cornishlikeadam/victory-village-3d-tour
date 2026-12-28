@@ -1,7 +1,7 @@
 // One camera picture with its labels.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { whereIs, type Camera } from './cameras';
-import { followWalker } from './followStore';
+import { followStore, followWalker, subscribe } from './followStore';
 import { engine, walkerLabel, type WalkerTag } from './engine';
 import './cameras.css';
 
@@ -17,6 +17,7 @@ export function Feed({ camera, big = false, plain = false, followId }: { camera:
   const playing = usePlaying();
   const broken = useBroken();
   const [tags, setTags] = useState<WalkerTag[]>([]);
+  const tracked = useSyncExternalStore(subscribe, followStore.tracked);
   const lastTap = useRef({ id: '', at: 0 });
   const [now, setNow] = useState(time);
 
@@ -31,7 +32,7 @@ export function Feed({ camera, big = false, plain = false, followId }: { camera:
     size.observe(el);
     return () => { seen.disconnect(); size.disconnect(); mine.remove(); feed.current = null; };
   }, [big, followId]);
-  useEffect(() => { setTags([]); feed.current?.set({ camera }); }, [camera]);
+  useEffect(() => { setTags((t) => (t.length ? [] : t)); feed.current?.set({ camera }); }, [camera]);
   useEffect(() => {
     if (!playing) return;
     setNow(time());
@@ -43,16 +44,16 @@ export function Feed({ camera, big = false, plain = false, followId }: { camera:
     <span className="cam-feed" data-big={big || undefined}>
       <canvas ref={canvas} role="img" aria-label={`Simulated view of ${camera.name}, ${whereIs(camera)}`} />
       {tags.map(({ id, x, y }) => <button key={id} type="button" className="cam-walker-tag"
-        style={{ left: `${x}%`, top: `${y}%` }} aria-label={`Follow ${walkerLabel(id)}`} title={`Double-tap to follow ${walkerLabel(id)}`}
+        style={{ left: `${x}%`, top: `${y}%` }} data-on={id === tracked || undefined} aria-label={`Follow ${walkerLabel(id)}, a made-up person`} title="Double-tap to follow"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
           const at = performance.now();
           if (e.detail === 0 || (lastTap.current.id === id && at - lastTap.current.at < 460)) {
-            followWalker(id);
+            followWalker(id, latest.current.id);
             lastTap.current = { id: '', at: 0 };
           } else lastTap.current = { id, at };
-        }}>{walkerLabel(id).replace('Walker ', '')}</button>)}
+        }}>{walkerLabel(id)}</button>)}
       {broken && <span className="cam-broken">3D pictures are not available on this device.</span>}
       {!plain && <span className="cam-name"><strong>{camera.name}</strong><span>{whereIs(camera)}</span></span>}
       <span className="cam-tag">Simulation</span>

@@ -61,6 +61,7 @@ The full-screen viewer keeps keyboard focus inside the dialog.
 - `#/tower/sail/1/walk/sail-1-101` — on foot in a shared place; the address follows you.
 - `#/tower/surf/4/walk/at/-25.4,17.92,-1.571` — on foot at one exact spot (x, z, heading). A camera's "Walk there" button uses it.
 - `#/cameras/surf-1-court` — one simulated camera.
+- `#/pad?tab=incident` — the incident wire, beside the Directory pad.
 - `#/tower/sail/1/sail-2106` or `#/room/sail-2106` — room destination.
 - `#/tower/sand/1/sand-1101?view=bath&shower=bcd2d8.gloss.hex` — a room with
   chosen finishes.

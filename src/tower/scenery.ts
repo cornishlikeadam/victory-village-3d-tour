@@ -1,9 +1,11 @@
 // Everything around the rooms: dusk sky, ground, floor slabs, glazing, the
 // parking deck, the lift, and the hall you walk through.
 import * as THREE from 'three';
-import type { BuildingLayout, FloorLayout, PlacedRoom, Point } from './layout';
+import type { BuildingLayout, FloorLayout, PlacedRoom, Point } from './layout.ts';
 
 export const FLOOR_STEP = 9.5; // metres between floors as drawn; pulled apart so you can see in
+/** Metres from one floor to the next when the building stands at its real height, for walking and cameras. */
+export const REAL_STEP = 3.3;
 export const ROOM_HEIGHT = 2.9;
 export const HALL_HEIGHT = 2.62;
 export const HORIZON = new THREE.Color('#3a3036');
@@ -299,9 +301,9 @@ function makeSigns(floor: FloorLayout): THREE.Mesh {
 export interface HallScenery { group: THREE.Group; marker: THREE.Mesh }
 
 /** The corridor of one floor: ceiling light, door frames, signs, glass on the room side, plaster elsewhere. */
-export function makeHall(layout: BuildingLayout, floor: FloorLayout): HallScenery {
+/** Every box of the halls on one floor, worked out but not drawn. */
+export function hallBoxes(layout: BuildingLayout, floor: FloorLayout) {
   const ways = [...floor.openings, ...floor.links];
-  const group = new THREE.Group();
   const half = layout.hallWidth / 2;
   const frames: number[][] = [];
   const plaster: number[][] = [];
@@ -360,7 +362,12 @@ export function makeHall(layout: BuildingLayout, floor: FloorLayout): HallScener
     jamb(0.5, 0.08, 1.06, 2.12);
     jamb(0, 1.08, 2.14, 0.08);
   }
+  return { frames, plaster, lights, ceiling, trims };
+}
 
+export function makeHall(layout: BuildingLayout, floor: FloorLayout): HallScenery {
+  const group = new THREE.Group();
+  const { frames, plaster, lights, ceiling, trims } = hallBoxes(layout, floor);
   const bronze = new THREE.MeshStandardMaterial({ color: BRONZE, roughness: 0.45, metalness: 0.55 });
   const paint = new THREE.MeshStandardMaterial({ color: '#cfc6b6', roughness: 0.92, emissive: '#cfc6b6', emissiveIntensity: 0.1 });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.85, 1.4), toneMapped: true });

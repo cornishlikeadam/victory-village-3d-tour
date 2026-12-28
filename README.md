@@ -151,6 +151,15 @@ has the same pictures as a panel.
 One renderer draws every picture (`src/cameras/engine.ts`), because browsers
 allow only a few 3D views at once. It stops when paused, hidden or off screen.
 
+**Following a made-up person.** Everybody in a picture has a tag (`Sail 1-05` is
+the fifth walker on Sail floor 1). Double-tap the tag or the person, or press
+Enter on it, and a small panel stays with them: it changes to whichever camera
+sees them best, lists the cameras they passed, and says when they are between
+cameras. "Add to Directory" keeps them on the incident wire (`vv-sim-follow-v1`
+on the device). `src/cameras/sight.ts` checks the line of sight against the same
+wall and furniture boxes the pictures are drawn from. This only works on the
+simulation: there is no real camera feed and no real person in it.
+
 ## Progress and room tools
 
 Open `#/progress` for a room-by-room night view, counts by building and floor,
@@ -187,8 +196,10 @@ can be joined with "and" or picked as buttons for a building, floor or room. It 
 a set of rules in `src/wiki/` (`parse.ts` reads the question, `answer.ts` looks it
 up, `facts.ts` collects the records), not a language model, so it needs no key and
 sends nothing. Each answer names its source: site record, saved on this device,
-sample data, simulated, or not recorded. Resident names and door entries are not
-on this site, and it says so.
+sample data, simulated, or not recorded. Real resident names and door entries are
+not on this site; asking who stays in a room gives the made-up sample roster,
+marked as such. A repairs answer has a button that drafts a text (or an email, if
+the question says "draft an email") to the sample residents of those rooms.
 Compare shows a drawing and render when both are available. Add a finished-room
 photo to compare on your device. Fit results and daylight use the model
 geometry, so room estimates still need field measurements.
@@ -200,6 +211,18 @@ tower or any other page in a browser box, every room by floor, a room card,
 sizes drawn to scale, two rooms compared, work, rounds, a morning brief, floor
 plans, beds and notes. Wired panels share one selection. "Pop out tower" opens
 the same browser box over any other page. See `docs/DIRECTORY-PAD.md`.
+
+**Incident wire** (`#/pad?tab=incident`) is a second view beside the pad: one open
+repair joined to its room, the nearest simulated hall camera, the room's sample
+residents with a ready draft, and whoever is on shift. Followed characters sit
+below it. The pad itself is unchanged.
+
+A room's resident card also has "Rooms above and below", which picks everybody in
+the vertical stack (`src/tower/stack.ts`, matched by footprint) and outlines those
+rooms in the tower. In Sand that rests on worked-out room positions, not a plan.
+Nothing is sent from the site: the composer logs to Teamchat and opens your own
+Mail or Messages app. "Text layout to roommates" does the same with the link to
+the furniture layout on screen.
 
 The room facts come from the Suite and are copied in, never edited here:
 

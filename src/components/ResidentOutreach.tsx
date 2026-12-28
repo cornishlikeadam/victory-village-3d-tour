@@ -1,7 +1,8 @@
-import { layoutOf } from '../cameras/store';
 // Hypothetical room residents + tap-to-select single-person, single-room,
 // whole-floor, and whole-building mass email & mass text (SMS group) outreach.
 import { useEffect, useMemo, useState } from 'react';
+import { layoutOf } from '../cameras/store';
+import { stackOf } from '../tower/stack';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronUp, Copy, ExternalLink, Mail, MessageSquare, Pencil, Send, Users, X } from 'lucide-react';
 import { BUILDING_NAMES, type JourneyBuilding } from '../lib/journey';
@@ -135,21 +136,7 @@ export function RoomResidentsCard({
   const buildingIds = useMemo(() => filterResidents(roster, { building }).map((r) => r.id), [roster, building]);
   const roomIds = useMemo(() => roomResidents.map((r) => r.id), [roomResidents]);
 
-  const stack = useMemo(() => {
-    const floors = layoutOf(building).floors;
-    const anchor = floors.find((level) => level.level === floor)?.rooms.find((r) => r.id === roomId);
-    if (!anchor) return [];
-    const overlap = (r: typeof anchor) => {
-      const span = (a: number, aw: number, b: number, bw: number) =>
-        Math.max(0, Math.min(a + aw / 2, b + bw / 2) - Math.max(a - aw / 2, b - bw / 2));
-      return span(r.x, r.width, anchor.x, anchor.width) * span(r.z, r.depth, anchor.z, anchor.depth) / (anchor.width * anchor.depth);
-    };
-    return floors.flatMap((level) => {
-      if (level.level === floor) return [roomId];
-      const [match] = level.rooms.map((r) => ({ id: r.id, score: overlap(r) })).sort((a, b) => b.score - a.score);
-      return match?.score >= 0.6 ? [match.id] : [];
-    });
-  }, [building, floor, roomId]);
+  const stack = useMemo(() => stackOf(layoutOf(building), roomId), [building, roomId]);
   const stackIds = roster.filter((r) => stack.includes(r.roomId)).map((r) => r.id);
 
   const activeCount = selectedResidents.length;
@@ -182,7 +169,7 @@ export function RoomResidentsCard({
         <ScopeButton label={`Room ${roomNumber} (${roomIds.length})`} ids={roomIds} selectedSet={selectedSet} testId="select-scope-room" />
         <ScopeButton label={`Floor ${floor} (${floorIds.length})`} ids={floorIds} selectedSet={selectedSet} testId="select-scope-floor" />
         <ScopeButton label={`All ${BUILDING_NAMES[building]} (${buildingIds.length})`} ids={buildingIds} selectedSet={selectedSet} testId="select-scope-building" />
-        {stack.length > 1 && <ScopeButton label={`Stack · ${stack.length} rooms`} ids={stackIds} selectedSet={selectedSet} testId="select-scope-stack" />}
+        {stack.length > 1 && <ScopeButton label={`Rooms above and below (${stackIds.length})`} ids={stackIds} selectedSet={selectedSet} testId="select-scope-stack" />}
         {activeCount > 0 && (
           <button type="button" className="res-scope-btn" onClick={() => residentStore.clearSelection()}>
             Clear ({activeCount})
@@ -394,7 +381,7 @@ export function ResidentOutreachPortal() {
         <aside className="res-dock" aria-label="Selected residents outreach bar" data-testid="resident-selection-dock">
           <div className="res-dock-info">
             <strong>{selectedResidents.length} resident{selectedResidents.length === 1 ? '' : 's'} selected</strong>
-            <span>{scope.label} · {scope.roomCount} room{scope.roomCount === 1 ? '' : 's'}</span>
+            <span>{scope.label}{/\d rooms?$/.test(scope.label) ? '' : ` · ${scope.roomCount} room${scope.roomCount === 1 ? '' : 's'}`}</span>
           </div>
           <div className="res-dock-btns">
             <button
