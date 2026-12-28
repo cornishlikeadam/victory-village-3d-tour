@@ -1,5 +1,5 @@
 import React, { Component, Suspense, lazy, useState } from 'react';
-import { Clapperboard, Box, Footprints, Maximize2 } from 'lucide-react';
+import { Clapperboard, Box, Footprints, Maximize2, Move } from 'lucide-react';
 import { ASSET_BASE } from '../config';
 import { sceneForRoom } from '../data/tourRegistry';
 import { resolveOptionalAssetUrl } from '../lib/splatUrl';
@@ -179,6 +179,15 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
             >
               Cutaway image
             </button>
+          )}
+          {pack?.glbFile && (
+            <a
+              href={`#/tower/${floor.building}/${floor.level}/${roomKey}?tool=arrange`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.55)] bg-[rgb(var(--c-f59e0b)/0.14)] px-3.5 text-[0.8125rem] font-medium text-[rgb(var(--c-ededed))] hover:bg-[rgb(var(--c-f59e0b)/0.24)]"
+            >
+              <Move className="h-4 w-4" aria-hidden="true" />
+              Move furniture
+            </a>
           )}
         </div>
       )}

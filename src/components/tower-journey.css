@@ -59,6 +59,10 @@
 .tower-enter, .tower-exit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 200ms ease, transform 180ms var(--ease); }
 .tower-enter { background: #fff; color: #1d1d1f; }
 .tower-enter:hover { background: #e8e8ed; }
+.tower-move-short { display: none; }
+.tower-move-btn.is-active { background: #d8f8e1; color: #0b3d1a; box-shadow: 0 0 0 1.5px #1e8e3e; }
+.tower-move-btn.is-active:hover { background: #c5f2d2; }
+.tower-other-rooms { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgb(0 0 0 / 0.08); }
 .tower-exit, .tower-model-status {
   background: rgb(30 28 32 / 0.46); color: #fff;
   -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
@@ -154,6 +158,9 @@
   .tower-stage-ui { padding: 14px; }
   .tower-stage-actions { flex-wrap: nowrap; gap: 6px; }
   .tower-enter { padding: 0 14px; }
+  .tower-move-btn { padding: 0 12px; }
+  .tower-move-full { display: none; }
+  .tower-move-short { display: inline; }
   .tower-stage-actions .tower-exit { width: 44px; padding: 0; }
   .tower-stage-actions .tower-exit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tower-floor-display strong { font-size: 84px; }

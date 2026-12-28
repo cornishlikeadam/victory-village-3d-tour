@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, MessageSquare, RotateCcw, Sofa, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, MessageSquare, Move, RotateCcw, Sofa, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
@@ -46,8 +46,12 @@ class StageBoundary extends Component<{ fallback: React.ReactNode; onError?: () 
 }
 
 const currentFinish = () => decodeFinishState(splitHash(window.location.hash).query);
-/** A link that carries a furniture layout opens on it. */
-const linkedTool = (): ToolId => layoutFromHash(window.location.hash) ? 'arrange' : new URLSearchParams(splitHash(window.location.hash).query).get('tool') === 'wipe' ? 'wipe' : 'finish';
+/** A link that carries a furniture layout or ?tool=arrange opens on Arrange. */
+const linkedTool = (): ToolId => {
+  if (layoutFromHash(window.location.hash)) return 'arrange';
+  const t = new URLSearchParams(splitHash(window.location.hash).query).get('tool');
+  return t === 'arrange' ? 'arrange' : t === 'wipe' ? 'wipe' : 'finish';
+};
 /** First bathroom of the room, exactly as the unit record states it. */
 function recordedBath(roomId: string): RecordedSize | undefined {
   const record = bathRecords.records.find((r) => r.rooms.includes(roomId));
@@ -271,6 +275,86 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
         : [`Floor ${route.floor}.`, 'Look around.'];
   const placeName = showRoom && selected ? `${BUILDING_NAMES[route.building]} ${selected.roomNumber}` : BUILDING_NAMES[route.building];
 
+  const roomGrid = (
+    <>
+      {showRoom && <p className="tower-kicker tower-other-rooms">Other rooms on floor {route.floor}</p>}
+      <div className="tower-rooms" key={`${route.building}-${route.floor}`} role="group" aria-label="Rooms on this floor">
+        {rooms.map((room, i) => {
+          const hasModel = Boolean(PACKS[room.roomNumber]?.glbFile);
+          return (
+            <button
+              key={room.id}
+              style={{ '--i': Math.min(i, 24) } as React.CSSProperties}
+              type="button"
+              aria-pressed={selected?.id === room.id}
+              data-unchecked={isEstimate(room.roomNumber) && !checkedRooms.has(room.roomNumber) ? '' : undefined}
+              aria-label={isEstimate(room.roomNumber) && !checkedRooms.has(room.roomNumber) ? `${room.roomNumber}, estimate, not checked` : undefined}
+              onClick={() => {
+                if (route.view === 'hall' && route.roomId === room.id && hasModel) stepInside();
+                else choose({ building: route.building, floor: route.floor, view: route.view === 'room' && route.roomId === room.id ? 'room' : 'hall', roomId: room.id });
+              }}
+            >
+              {room.roomNumber}
+              {sceneForRoom(room.id) && <Footprints size={12} aria-label="Walkthrough available" />}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  const roomDetail = selected ? (
+    <div className="tower-room-detail" key={selected.id}>
+      <div className="tower-room-title">
+        <Foil />
+        <h4>{BUILDING_NAMES[route.building]} {selected.roomNumber}</h4>
+        <span>{scene ? 'Captured walkthrough' : selectedEstimate ? 'Estimated layout' : glbUrl ? '3D layout model' : 'Room record'}</span>
+      </div>
+      <div className="tower-badges">
+        <span>Floor {route.floor}</span>
+        {glbUrl && !selectedEstimate && <span>3D model</span>}
+        {selectedEstimate && <span className={selectedUnchecked ? "is-unchecked" : "is-done"}>{selectedUnchecked ? "Awaiting field match" : "Matched in Room Check"}</span>}
+        {scene && <span className="is-scan">Walkthrough</span>}
+        {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
+      </div>
+
+      {showRoom && <ToolTabs tool={activeTool} onTool={setTool} modelUnavailable={modelUnavailable} />}
+      {showRoom && toolContext && activeTool !== 'finish' && <ToolPanel key={`${activeTool}-${toolContext.roomId}`} tool={activeTool} {...toolContext} />}
+      {studio && showRoom && activeTool === 'finish' && (
+        <FinishPanel
+          state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
+          onChange={changeFinish} onReset={resetFinish} onView={flyTo}
+          comparing={comparing} onCompare={setComparing}
+          shareUrl={shareUrl}
+        />
+      )}
+
+      {selectedEstimate && <p className="tower-notice">Drawn from the floor plan. <a href={roomCheckUrl(selected.roomNumber)}>Open {selected.roomNumber} in Room Check</a></p>}
+
+      {!glbUrl && (poster && !posterFailed
+        ? <img className="tower-room-poster" src={poster} alt={`${BUILDING_NAMES[route.building]} ${selected.roomNumber} rendered layout`} onError={() => setPosterFailed(true)} />
+        : <div className="tower-empty"><Building2 size={30} aria-hidden="true" /><p>No separate interior file is registered for this room. Its outline is still in the building.</p></div>)}
+
+      {scene && (
+        <div className="tower-entry-modes" aria-label="Enter room tour">
+          {(['guided', 'scroll', 'free'] as const).map((mode) => (
+            <button key={mode} type="button" onClick={() => onOpenTour(scene.id, mode)}>
+              {mode === 'guided' ? 'Guided tour' : mode === 'scroll' ? 'Scroll to explore' : 'Free explore'}
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+      {!scene && <p className="tower-availability">A captured walkthrough is not available for this room yet.</p>}
+      {onOpenMaintenance && route.building !== 'sand' && (
+        <button className="tower-maintenance-link" type="button" onClick={() => onOpenMaintenance(selected.roomNumber)}>
+          <Wrench size={14} aria-hidden="true" /> Log maintenance for {selected.roomNumber}
+        </button>
+      )}
+      <a className="tower-record-link" href={suiteRoomUrl(SUITE_HOME, selected.id)}>Open this room in the Suite <ArrowUpRight size={14} aria-hidden="true" /></a>
+    </div>
+  ) : <div className="tower-empty"><Footprints size={28} aria-hidden="true" /><p>Go in, then pick a room number.</p></div>;
+
   return (
     <section ref={section} className="tower-journey" data-view={route.view} aria-labelledby="tower-heading" data-testid="tower-journey">
       <div className="tower-hero">
@@ -299,6 +383,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
 
       {route.view === 'building' && (
         <nav className="tower-shortcuts" aria-label="Tour shortcuts">
+          <a href="#/tower/surf/4/surf-3407?tool=arrange"><Move size={17} strokeWidth={1.5} aria-hidden="true" />Move furniture</a>
           <a href="#/renders"><Camera size={17} aria-hidden="true" />Studio renders</a>
           <a href="#/ops"><Building2 size={17} strokeWidth={1.5} aria-hidden="true" />Operations hub</a>
           <a href="#/ops/comms"><MessageSquare size={17} strokeWidth={1.5} aria-hidden="true" />Teamchat</a>
@@ -373,6 +458,18 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 <strong>{placeName}</strong>
               </div>
               <span className="tower-stage-actions">
+                {showRoom && !modelUnavailable && (
+                  <button
+                    type="button"
+                    className={`tower-enter tower-move-btn${activeTool === 'arrange' ? ' is-active' : ''}`}
+                    aria-pressed={activeTool === 'arrange'}
+                    onClick={() => setTool(activeTool === 'arrange' ? 'finish' : 'arrange')}
+                  >
+                    <Move size={15} aria-hidden="true" />
+                    <span className="tower-move-full">{activeTool === 'arrange' ? 'Done moving' : 'Move furniture'}</span>
+                    <span className="tower-move-short">{activeTool === 'arrange' ? 'Done' : 'Move'}</span>
+                  </button>
+                )}
                 <button type="button" className="tower-exit lit" onClick={() => (showRoom ? setViewTick : setResetTick)((n) => n + 1)} aria-label="Reset the 3D view"><RotateCcw size={15} aria-hidden="true" /><span>Reset view</span></button>
                 <button type="button" className="tower-exit lit" onClick={() => void copyLink()} aria-live="polite">{copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}<span>{copied ? 'Link copied' : 'Copy link'}</span></button>
                 {showRoom
@@ -414,7 +511,11 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             <h3>{showRoom && selected ? `Inside ${selected.roomNumber}` : route.view === 'hall' ? 'Pick a door' : route.view === 'floor' ? 'Pick a room' : 'The whole building'}</h3>
             <p>
               {showRoom
-                ? (studio ? 'The room model is open. Drag to orbit it.' : 'The room model opens in the stage.')
+                ? (activeTool === 'arrange'
+                  ? 'Drag any piece of furniture to move it, or drag empty space to turn the room.'
+                  : studio
+                    ? 'The room model is open. Tap Move furniture to rearrange it, or drag to orbit.'
+                    : 'The room model opens in the stage.')
                 : route.view === 'hall'
                   ? 'You are in the hall. Choose a room, then step inside when that room has its own model.'
                   : estimated.length
@@ -426,80 +527,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             {!layout.fromPlan && <p className="tower-notice">Sand’s U shape comes from the map and aerial photo. Room positions follow the door numbers, site photos and scanned room sizes, not an architect sheet.</p>}
           </div>
           {rooms.some((r) => r.requiresFieldCheck) && <p className="tower-notice">Floor 5 layouts require field confirmation. Models are reference layouts.</p>}
-          <div className="tower-rooms" key={`${route.building}-${route.floor}`} role="group" aria-label="Rooms on this floor">
-            {rooms.map((room, i) => {
-              const hasModel = Boolean(PACKS[room.roomNumber]?.glbFile);
-              return (
-                <button
-                  key={room.id}
-                  style={{ '--i': Math.min(i, 24) } as React.CSSProperties}
-                  type="button"
-                  aria-pressed={selected?.id === room.id}
-                  data-unchecked={isEstimate(room.roomNumber) && !checkedRooms.has(room.roomNumber) ? '' : undefined}
-                  aria-label={isEstimate(room.roomNumber) && !checkedRooms.has(room.roomNumber) ? `${room.roomNumber}, estimate, not checked` : undefined}
-                  onClick={() => {
-                    if (route.view === 'hall' && route.roomId === room.id && hasModel) stepInside();
-                    else choose({ building: route.building, floor: route.floor, view: route.view === 'room' && route.roomId === room.id ? 'room' : 'hall', roomId: room.id });
-                  }}
-                >
-                  {room.roomNumber}
-                  {sceneForRoom(room.id) && <Footprints size={12} aria-label="Walkthrough available" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {selected ? (
-            <div className="tower-room-detail" key={selected.id}>
-              <div className="tower-room-title">
-                <Foil />
-                <h4>{BUILDING_NAMES[route.building]} {selected.roomNumber}</h4>
-                <span>{scene ? 'Captured walkthrough' : selectedEstimate ? 'Estimated layout' : glbUrl ? '3D layout model' : 'Room record'}</span>
-              </div>
-              <div className="tower-badges">
-                <span>Floor {route.floor}</span>
-                {glbUrl && !selectedEstimate && <span>3D model</span>}
-                {selectedEstimate && <span className={selectedUnchecked ? "is-unchecked" : "is-done"}>{selectedUnchecked ? "Awaiting field match" : "Matched in Room Check"}</span>}
-                {scene && <span className="is-scan">Walkthrough</span>}
-                {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
-              </div>
-
-              {showRoom && <ToolTabs tool={activeTool} onTool={setTool} modelUnavailable={modelUnavailable} />}
-              {showRoom && toolContext && activeTool !== 'finish' && <ToolPanel key={`${activeTool}-${toolContext.roomId}`} tool={activeTool} {...toolContext} />}
-              {studio && showRoom && activeTool === 'finish' && (
-                <FinishPanel
-                  state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
-                  onChange={changeFinish} onReset={resetFinish} onView={flyTo}
-                  comparing={comparing} onCompare={setComparing}
-                  shareUrl={shareUrl}
-                />
-              )}
-
-              {selectedEstimate && <p className="tower-notice">Drawn from the floor plan. <a href={roomCheckUrl(selected.roomNumber)}>Open {selected.roomNumber} in Room Check</a></p>}
-
-              {!glbUrl && (poster && !posterFailed
-                ? <img className="tower-room-poster" src={poster} alt={`${BUILDING_NAMES[route.building]} ${selected.roomNumber} rendered layout`} onError={() => setPosterFailed(true)} />
-                : <div className="tower-empty"><Building2 size={30} aria-hidden="true" /><p>No separate interior file is registered for this room. Its outline is still in the building.</p></div>)}
-
-              {scene && (
-                <div className="tower-entry-modes" aria-label="Enter room tour">
-                  {(['guided', 'scroll', 'free'] as const).map((mode) => (
-                    <button key={mode} type="button" onClick={() => onOpenTour(scene.id, mode)}>
-                      {mode === 'guided' ? 'Guided tour' : mode === 'scroll' ? 'Scroll to explore' : 'Free explore'}
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              )}
-              {!scene && <p className="tower-availability">A captured walkthrough is not available for this room yet.</p>}
-              {onOpenMaintenance && route.building !== 'sand' && (
-                <button className="tower-maintenance-link" type="button" onClick={() => onOpenMaintenance(selected.roomNumber)}>
-                  <Wrench size={14} aria-hidden="true" /> Log maintenance for {selected.roomNumber}
-                </button>
-              )}
-              <a className="tower-record-link" href={suiteRoomUrl(SUITE_HOME, selected.id)}>Open this room in the Suite <ArrowUpRight size={14} aria-hidden="true" /></a>
-            </div>
-          ) : <div className="tower-empty"><Footprints size={28} aria-hidden="true" /><p>Go in, then pick a room number.</p></div>}
+          {showRoom ? <>{roomDetail}{roomGrid}</> : <>{roomGrid}{roomDetail}</>}
         </div>
       </div>
     </section>
