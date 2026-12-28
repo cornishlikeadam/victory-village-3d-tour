@@ -46,6 +46,7 @@ All 115 Surf rooms use layouts estimated from the architect plans, shared by pla
 (`public/renders/surf-estimates`). They carry `"estimate": true` in `renderPacks.json`, show in red
 in the building, and do not count as finished. A room loses its red when its number is added to
 `src/data/surfChecks.json`, or, on the reviewer's own device, when Room Check has it saved as a match.
+The models are the eight measured masters in Room Check's `checker/blender/masters.py` (and their mirror images).
 Rebuild the building file with `node --experimental-strip-types scripts/build-tower-models.mjs <suite-root> surf`.
 Rebuilding Sand or Sail also needs `src/arrange/mend.ts`, which is not in this repository.
 

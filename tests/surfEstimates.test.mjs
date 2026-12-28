@@ -50,3 +50,30 @@ test('only Surf rooms can be listed as checked', () => {
   const numbers = new Set(roster.map((r) => r.roomNumber));
   assert.deepEqual(read('surfChecks.json').checked.filter((n) => !numbers.has(n)), []);
 });
+
+test('furniture stands inside the rooms of every Surf model, not in one corner', () => {
+  // Reads the mattress positions stored in each GLB. An export that loses placement stacks them all at 0,0.
+  for (const path of new Set(roster.map((r) => packs[r.roomNumber].glbPath))) {
+    const bytes = readFileSync(new URL(`../public${path}`, import.meta.url));
+    const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+    const span = (name) => {
+      const node = gltf.nodes.find((n) => n.name === `Estimate_${name}`);
+      const scale = node.scale ?? [1, 1, 1];
+      const at = node.translation ?? [0, 0, 0];
+      const position = gltf.accessors[gltf.meshes[node.mesh].primitives[0].attributes.POSITION];
+      const unit = position.normalized ? { 5122: 32767, 5120: 127, 5123: 65535, 5121: 255 }[position.componentType] : 1;
+      const [, y, , w] = node.rotation ?? [0, 0, 0, 1];
+      const [sin, cos] = [2 * y * w, 1 - 2 * y * y]; // pieces only turn about the vertical axis
+      const corners = [position.min, position.max].flatMap((a) => [position.min, position.max].map((b) => {
+        const [x, z] = [(a[0] / unit) * scale[0], (b[2] / unit) * scale[2]];
+        return [x * cos + z * sin + at[0], z * cos - x * sin + at[2]];
+      }));
+      return [0, 1].map((i) => [Math.min(...corners.map((c) => c[i])), Math.max(...corners.map((c) => c[i]))]);
+    };
+    const [wallX, wallZ] = span('Mat_Wall_Cream');
+    const [bedX, bedZ] = span('Mat_Navy_Mattress');
+    assert.ok(bedX[0] > wallX[0] && bedX[1] < wallX[1] && bedZ[0] > wallZ[0] && bedZ[1] < wallZ[1], `${path}: beds outside the walls`);
+    const beds = { studio: 1, transfer: 1 }[path.split('/').pop().split('-')[0]] ?? 2;
+    assert.ok(beds === 1 ? bedX[1] - bedX[0] > 1.5 : bedX[1] - bedX[0] > 3, `${path}: beds are piled together`);
+  }
+});
