@@ -51,7 +51,7 @@ export default function CamerasPage() {
 
   useEffect(() => { setPage(0); }, [scope, area, size]);
   useEffect(() => {
-    if (!cycling || !playing || open || pages < 2) return;
+    if (!cycling || open || pages < 2) return;
     const id = window.setInterval(() => setPage((p) => (Math.min(p, pages - 1) + 1) % pages), CYCLE);
     return () => window.clearInterval(id);
   }, [cycling, playing, open, pages]);
@@ -71,7 +71,7 @@ export default function CamerasPage() {
     <section className="cam-page" aria-labelledby="cam-heading">
       <div className="vv-title cam-title">
         <h2 id="cam-heading"><Swap text="Cameras." /> <em><Swap text="See it from anywhere." from={1} /></em></h2>
-        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Camera spots are suggestions from the floor plans.</p>
+        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Camera spots are suggestions. In Sand, which has no floor plan, the shared rooms are guesses too.</p>
       </div>
 
       {openId && !open && <p className="tower-notice" role="status">That camera is not on this device, so here is the wall.</p>}
@@ -139,7 +139,7 @@ function OneCamera({ camera, list }: { camera: Camera; list: Camera[] }) {
   useEffect(() => { heading.current?.focus({ preventScroll: true }); stage.current?.closest('.cam-one')?.scrollIntoView({ block: 'start' }); }, []);
 
   /** Turning a camera by hand stops its slow sweep, so it stays where you leave it. */
-  const turn = (dx: number, dy: number, zoom = 1) => cameraStore.turn(camera.id, nudge(cameraStore.angle(camera), dx, dy, zoom), true);
+  const turn = (dx: number, dy: number, zoom = 1) => cameraStore.turn(camera.id, nudge(engine.angleOf(camera), dx, dy, zoom), true);
   const hold = useRef<{ id: number; x: number; y: number } | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const spread = useRef(0);
@@ -211,12 +211,12 @@ function OneCamera({ camera, list }: { camera: Camera; list: Camera[] }) {
             <label className="cam-zoom"><span>Zoom <b>{angle.zoom.toFixed(1)}×</b></span>
               <span className="cam-zoom-row"><Minus size={14} aria-hidden="true" /><input type="range" aria-label="Zoom" min={ZOOM[0]} max={ZOOM[1]} step={0.1} value={angle.zoom} onChange={(e) => cameraStore.turn(camera.id, { ...cameraStore.angle(camera), zoom: Number(e.target.value) }, angle.still)} /><Plus size={14} aria-hidden="true" /></span>
             </label>
-            <button type="button" className="cam-button" aria-pressed={moving} onClick={() => cameraStore.turn(camera.id, angle, moving)}><Move3d size={16} aria-hidden="true" /> Sweep</button>
+            <button type="button" className="cam-button" aria-pressed={moving} onClick={() => cameraStore.turn(camera.id, moving ? engine.angleOf(camera) : engine.restOf(camera, angle), moving)}><Move3d size={16} aria-hidden="true" /> Sweep</button>
             <button type="button" className="cam-button" onClick={() => cameraStore.straighten(camera.id)} disabled={!state.angles[camera.id]}><RotateCcw size={16} aria-hidden="true" /> Reset</button>
           </div>
         </div>
 
-        <form className="cam-save" onSubmit={(e) => { e.preventDefault(); cameraStore.saveAngle(camera, name); setName(''); }}>
+        <form className="cam-save" onSubmit={(e) => { e.preventDefault(); cameraStore.saveAngle(camera, name, engine.angleOf(camera)); setName(''); }}>
           <label htmlFor="cam-angle">Saved angles</label>
           {saved.length > 0 && <ul>{saved.map((s) => (
             <li key={s.id}>
@@ -230,7 +230,7 @@ function OneCamera({ camera, list }: { camera: Camera; list: Camera[] }) {
         <div className="cam-actions">
           <button type="button" className="cam-button" aria-pressed={onWall} onClick={() => { setNote(cameraStore.keepOnWall(camera.id, !onWall) ? '' : 'Your wall has nine pictures, the most it holds. Take one off first.'); }}>{onWall ? <Check size={16} aria-hidden="true" /> : <LayoutGrid size={16} aria-hidden="true" />} {onWall ? 'On my wall' : 'Keep on my wall'}</button>
           <button type="button" className="cam-button" onClick={() => { setNote(padStore.putOnPad({ kind: 'cameras', cams: [camera.id] }) ? 'Added to the Directory pad.' : 'The pad has nine panels, the most it holds. Close one first.'); }}><Plus size={16} aria-hidden="true" /> Add to pad</button>
-          <a className="cam-button" href={towerHash({ building: camera.building, floor: camera.floor, view: 'walk', placeId: camera.placeId })}><Footprints size={16} aria-hidden="true" /> Walk there</a>
+          <a className="cam-button" href={towerHash({ building: camera.building, floor: camera.floor, view: 'walk', at: [camera.x, camera.z, engine.angleOf(camera).yaw] })}><Footprints size={16} aria-hidden="true" /> Walk there</a>
           <button type="button" className="cam-button" onClick={() => engine.play(!playing)}>{playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} {playing ? 'Pause' : 'Play'}</button>
         </div>
         {note && <p className="cam-note" role="status">{note}{note.startsWith('Added') && <> <a href="#/pad">Open the pad</a></>}</p>}

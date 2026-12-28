@@ -69,3 +69,11 @@ test('every continuous 2106 segment stays in scan-observed walkable space', () =
     for (const [actual, expected] of [[sample(0), [from[0], from[2]]], [sample(1), [to[0], to[2]]]]) assert.ok(Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) < 1e-9);
   }
 });
+
+test('a walk can start from an exact spot, and a broken spot is not a route', () => {
+  const rooms = [{ id: 'surf-3401', building: 'surf', floor: 4, roomNumber: '3401', requiresFieldCheck: false }];
+  const hash = towerHash({ building: 'surf', floor: 4, view: 'walk', at: [-12.346, 4, -1.571] });
+  assert.equal(hash, '#/tower/surf/4/walk/at/-12.35,4,-1.57');
+  assert.deepEqual(readTowerRoute(hash, rooms), { building: 'surf', floor: 4, view: 'walk', at: [-12.35, 4, -1.57] });
+  assert.equal(readTowerRoute('#/tower/surf/4/walk/at/1,2', rooms), null);
+});

@@ -449,6 +449,8 @@ function Pad() {
           let next = step.spec.focus ? selectFocus(s, same.id, step.spec.focus, ROOMS) : s;
           if (step.spec.kind === 'web' && step.spec.tabs) next = webMoved(next, same.id, step.spec.tabs[0], ROOMS);
           if (step.spec.kind === 'units') next = patchPanel(next, same.id, { beds: step.spec.beds });
+          // The picture follows the floor that was asked for, not the cameras picked before.
+          if (step.spec.kind === 'cameras') next = patchPanel(next, same.id, { cams: step.spec.cams });
           if (step.spec.pin) next = patchPanel(next, same.id, { pin: step.spec.pin });
           return next;
         }, first);

@@ -5,18 +5,24 @@ import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 're
 import * as THREE from 'three';
 import type { BuildingLayout } from './layout';
 import { loadBakedRooms } from './models';
-import { placeAt, stepTo, walkStart, type PlacedCommon } from './commons';
+import { nearestSpot, placeAt, stepTo, walkStart, type PlacedCommon } from './commons';
 import { TowerWorld } from './world';
 
 const EYE = 1.66;
 const PACE = 2.1; // metres a second, a relaxed walk
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** The walking keys need the picture focused. Someone moving through the page by keyboard keeps their place. */
+function focusStage(host: HTMLElement) {
+  const on = document.activeElement;
+  if (document.hasFocus() && (!on || on === document.body || !on.matches(':focus-visible'))) host.focus({ preventScroll: true });
+}
+
 export interface Stand { x: number; z: number; heading: number; tilt: number }
 export interface WalkHandle { stand: () => Stand; goTo: (x: number, z: number) => void }
 
 export const WalkStage = forwardRef<WalkHandle, {
-  layout: BuildingLayout; floorIndex: number; placeId?: string; /** Changes when the visitor asks for a place again. */ trip: number;
+  layout: BuildingLayout; floorIndex: number; placeId?: string; /** An exact spot to start from: x, z, heading. */ spot?: [number, number, number]; /** Changes when the visitor asks for a place again. */ trip: number;
   reduce: boolean; label: string;
   onPlace: (place: PlacedCommon | undefined) => void; onRoom: (roomId: string) => void; onMove?: (at: Stand) => void; onLoaded?: () => void; onLoadError?: () => void;
 }>(function WalkStage(props, handle) {
@@ -25,8 +31,9 @@ export const WalkStage = forwardRef<WalkHandle, {
   const stick = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
-  const api = useRef<{ jump: (floorIndex: number, placeId?: string) => void; stand: () => Stand; goTo: (x: number, z: number) => void } | null>(null);
+  const api = useRef<{ jump: (floorIndex: number, placeId?: string, spot?: [number, number, number]) => void; stand: () => Stand; goTo: (x: number, z: number) => void } | null>(null);
   const [failed, setFailed] = useState(false);
+  const last = useRef<(Stand & { index: number }) | null>(null);
   useImperativeHandle(handle, () => ({ stand: () => api.current?.stand() ?? { x: 0, z: 0, heading: 0, tilt: 0 }, goTo: (x, z) => api.current?.goTo(x, z) }), []);
 
   useEffect(() => {
@@ -96,16 +103,20 @@ export const WalkStage = forwardRef<WalkHandle, {
       if (moving || keys.size || Math.abs(me.turnGoal - me.heading) > 0.0006 || Math.abs(me.tiltGoal - me.tilt) > 0.0006) { frame = requestAnimationFrame(tick); }
     };
 
-    const jump = (next: number, id?: string) => {
+    const jump = (next: number, id?: string, spot?: [number, number, number]) => {
       index = next;
-      const at = walkStart(layout.floors[index], id);
+      const near = spot && nearestSpot(layout.floors[index], spot[0], spot[1]);
+      const at = near && spot ? { x: near[0], z: near[1], heading: spot[2] } : walkStart(layout.floors[index], id);
       Object.assign(me, { x: at.x, z: at.z, heading: at.heading, turnGoal: at.heading, tilt: 0.04, tiltGoal: 0.04 });
       target = null;
       under = undefined;
       wake();
     };
     api.current = { jump, stand: () => ({ x: me.x, z: me.z, heading: me.heading, tilt: me.tilt }), goTo: (x, z) => { target = { x, z }; me.turnGoal = me.heading + Math.atan2(Math.sin(Math.atan2(x - me.x, z - me.z) - me.heading), Math.cos(Math.atan2(x - me.x, z - me.z) - me.heading)); wake(); } };
-    jump(index, latest.current.placeId);
+    // A room marked as checked meanwhile rebuilds the building; stay where the visitor stood.
+    const was = last.current;
+    if (was && was.index === index) { Object.assign(me, was, { turnGoal: was.heading, tiltGoal: was.tilt }); wake(); } else jump(index, latest.current.placeId, latest.current.spot);
+    focusStage(host);
 
     const size = () => {
       const { clientWidth: w, clientHeight: h } = host;
@@ -159,8 +170,9 @@ export const WalkStage = forwardRef<WalkHandle, {
       const ground = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.y(index)), new THREE.Vector3());
       const picked = world.pick(ray.ray, index, 0, index);
       const room = picked?.kind === 'room' ? layout.floors[index].rooms.find((o) => o.id === picked.roomId) : undefined;
-      const inRoom = room && ground && Math.abs(ground.x - room.x) < room.width / 2 && Math.abs(ground.z - room.z) < room.depth / 2;
-      if (room && (inRoom || !ground) && Math.hypot(room.door[0] - me.x, room.door[1] - me.z) < 9) { latest.current.onRoom(room.id); return; }
+      // The front of a room counts when it is met before the floor is.
+      const first = picked && (!ground || picked.distance <= ground.distanceTo(ray.ray.origin));
+      if (room && first && Math.hypot(room.door[0] - me.x, room.door[1] - me.z) < 9) { latest.current.onRoom(room.id); return; }
       if (ground && Math.hypot(ground.x - me.x, ground.z - me.z) < 40) { target = { x: ground.x, z: ground.z }; wake(); }
     };
     canvas.addEventListener('pointerdown', onDown);
@@ -171,6 +183,8 @@ export const WalkStage = forwardRef<WalkHandle, {
     const WALK_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+      // macOS sends no key-up for letters let go while Command is down.
+      if (key === 'meta') keys.clear();
       if (e.target !== host || !WALK_KEYS.has(key) || e.metaKey || e.ctrlKey || e.altKey) return;
       keys.add(key);
       if (key !== 'shift') { e.preventDefault(); wake(); }
@@ -210,6 +224,7 @@ export const WalkStage = forwardRef<WalkHandle, {
     canvas.addEventListener('webglcontextlost', lost);
     return () => {
       alive = false;
+      last.current = { x: me.x, z: me.z, heading: me.heading, tilt: me.tilt, index };
       cancelAnimationFrame(frame);
       watch.disconnect();
       window.removeEventListener('keyup', onKeyUp);
@@ -230,7 +245,7 @@ export const WalkStage = forwardRef<WalkHandle, {
 
   // Another place in the list, or another floor.
   const first = useRef(true);
-  useEffect(() => { if (first.current) { first.current = false; return; } api.current?.jump(floorIndex, placeId); }, [floorIndex, placeId, trip]);
+  useEffect(() => { if (first.current) { first.current = false; return; } api.current?.jump(floorIndex, placeId, latest.current.spot); if (box.current) focusStage(box.current); }, [floorIndex, placeId, trip]);
 
   return (
     <div ref={box} className="walk-stage" tabIndex={0} role="group" aria-label={`${label}. W, A, S and D or the up and down arrows walk, the left and right arrows turn.`}>

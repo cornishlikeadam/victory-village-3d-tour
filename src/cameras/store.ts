@@ -6,7 +6,7 @@ import { buildLayout, type BuildingLayout } from '../tower/layout';
 import type { PlacedCommon } from '../tower/commons';
 import roster from '../data/journeyRooms.json';
 import type { JourneyRoom } from '../lib/journey';
-import { CAMERA_STORAGE, MAX_MINE, MAX_WALL, emptyCameras, listCameras, readCameras, startWall, tidyAngle, type Angle, type Camera, type CameraState } from './cameras';
+import { CAMERA_STORAGE, MAX_MINE, MAX_WALL, emptyCameras, hangHeight, listCameras, readCameras, startWall, tidyAngle, type Angle, type Camera, type CameraState } from './cameras';
 
 const BUILDINGS: JourneyBuilding[] = ['surf', 'sail', 'sand'];
 const layouts = new Map<JourneyBuilding, BuildingLayout>();
@@ -19,7 +19,11 @@ let built: Camera[] | null = null;
 /** Every suggested camera, worked out once when first needed. */
 export const suggested = () => (built ??= BUILDINGS.flatMap((b) => listCameras(layoutOf(b))));
 
-const read = (): CameraState => { try { return readCameras(JSON.parse(localStorage.getItem(CAMERA_STORAGE) || 'null')); } catch { return emptyCameras(); } };
+const read = (): CameraState => { try {
+  const kept = readCameras(JSON.parse(localStorage.getItem(CAMERA_STORAGE) || 'null'));
+  // Cameras saved before the height was checked come down out of the floor above.
+  return { ...kept, mine: kept.mine.map((c) => ({ ...c, y: Math.min(c.y, hangHeight(layoutOf(c.building), c.floor, c.x, c.z, c.outdoors)) })) };
+} catch { return emptyCameras(); } };
 let state = read();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -39,23 +43,22 @@ export const cameraStore = {
   angle(c: Camera): Angle & { still?: true } { return state.angles[c.id] ?? c; },
   turn(id: string, angle: Angle, still?: boolean) { set({ ...state, angles: { ...state.angles, [id]: { ...tidyAngle(angle), ...(still ? { still: true as const } : {}) } } }); },
   straighten(id: string) { const angles = { ...state.angles }; delete angles[id]; set({ ...state, angles }); },
-  saveAngle(c: Camera, name: string) {
+  saveAngle(c: Camera, name: string, { yaw, pitch, zoom }: Angle) {
     const n = 1 + Math.max(0, ...state.saved.map((s) => Number(s.id.split('-')[1]) || 0));
-    const { yaw, pitch, zoom } = cameraStore.angle(c);
     set({ ...state, saved: [...state.saved, { id: `angle-${n}`, cameraId: c.id, name: name.trim().slice(0, 40) || `Angle ${state.saved.filter((s) => s.cameraId === c.id).length + 1}`, yaw, pitch, zoom }].slice(-200) });
   },
   dropAngle(id: string) { set({ ...state, saved: state.saved.filter((s) => s.id !== id) }); },
   hang({ building, floor, x, z, yaw, pitch, place }: { building: JourneyBuilding; floor: number; x: number; z: number; yaw: number; pitch: number; place?: PlacedCommon }): Camera | null {
     if (state.mine.length >= MAX_MINE) return null;
-    const n = 1 + Math.max(0, ...state.mine.map((c) => Number(c.id.slice(3)) || 0));
+    const n = state.made + 1;
     const outdoors = Boolean(place?.outdoor && place.kind !== 'passage' && place.kind !== 'parking');
     const camera: Camera = {
-      id: `my-${n}`, name: `${place?.title ?? `Floor ${floor} hall`}, my view`.slice(0, 40), building, floor, x, z, y: outdoors ? 3.4 : 2.45, outdoors, mine: true,
+      id: `my-${n}`, name: `${place?.title ?? `Floor ${floor} hall`}, my view`.slice(0, 40), building, floor, x, z, y: hangHeight(layoutOf(building), floor, x, z, outdoors), outdoors, mine: true, ...(place?.source === 'guess' ? { guess: true as const } : {}),
       area: !place ? 'halls' : place.kind === 'parking' || place.kind === 'drive' ? 'parking' : place.group === 'outside' ? 'outside' : place.group === 'lobby' ? 'lobbies' : 'rooms',
       // It hangs higher than the eye, so it looks down a little more.
       ...tidyAngle({ yaw, pitch: pitch + 0.14, zoom: 1 }), ...(place?.walkable ? { placeId: place.id } : {}),
     };
-    set({ ...state, mine: [...state.mine, camera] });
+    set({ ...state, mine: [...state.mine, camera], made: n });
     persist();
     return camera;
   },

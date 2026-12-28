@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-12-28T17:20:27.936Z",
-  "targetUrl": "http://127.0.0.1:51907/victory-village-3d-tour/",
+  "testedAt": "2026-12-28T17:26:26.319Z",
+  "targetUrl": "http://127.0.0.1:52549/victory-village-3d-tour/",
   "lusor": {
     "repo": "https://github.com/lusor-ai/lusor",
     "wdaUrlConfigured": false,
@@ -24,7 +24,7 @@
       "detail": ""
     },
     {
-      "label": "phone-landscape:tower-overflow",
+      "label": "phone-small:tower-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
@@ -34,12 +34,7 @@
       "detail": "overflow=0px"
     },
     {
-      "label": "phone-small:tower-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
-      "label": "phone-landscape:tower-shortcuts-visible",
+      "label": "phone-small:tower-shortcuts-visible",
       "ok": true,
       "detail": "count=12"
     },
@@ -49,17 +44,22 @@
       "detail": "count=12"
     },
     {
-      "label": "phone-small:tower-shortcuts-visible",
-      "ok": true,
-      "detail": "count=12"
-    },
-    {
-      "label": "phone-small:ops-overview-overflow",
+      "label": "phone-landscape:tower-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
     {
+      "label": "phone-landscape:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=12"
+    },
+    {
       "label": "phone-landscape:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-small:ops-overview-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
@@ -99,6 +99,11 @@
       "detail": "drawn=true overflow=0px"
     },
     {
+      "label": "iphone-modern:ops-shifts-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
       "label": "phone-small:walk",
       "ok": true,
       "detail": "drawn=true overflow=0px"
@@ -117,11 +122,6 @@
       "label": "phone-landscape:no-console-errors",
       "ok": true,
       "detail": ""
-    },
-    {
-      "label": "iphone-modern:ops-shifts-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
     },
     {
       "label": "phone-small:no-page-errors",

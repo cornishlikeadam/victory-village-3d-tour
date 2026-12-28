@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { JourneyBuilding } from '../lib/journey';
 import { makePerson } from '../tower/commonScenery';
 import { TowerWorld } from '../tower/world';
-import { WIDE, sweep, walkerAt, walkersOf, type Camera, type Walker } from './cameras';
+import { WIDE, sweep, walkerAt, walkersOf, type Angle, type Camera, type Walker } from './cameras';
 import { cameraStore, layoutOf } from './store';
 
 export interface FeedSpec { canvas: HTMLCanvasElement; camera: Camera; big: boolean; visible: boolean }
@@ -43,14 +43,17 @@ function start(): THREE.WebGLRenderer | null {
     if (gl !== mine) return;
     e.preventDefault();
     // Too many 3D views, or the device ran short. Start once more from nothing, then give up plainly.
-    const again = feeds.size > 0 && !retried;
-    retried = true;
     close();
-    if (again) window.setTimeout(wake, 800); else { broken = true; tell(); }
+    // Nobody is looking: the next visit starts fresh.
+    if (!feeds.size) return;
+    const again = performance.now() - lostAt > 30000;
+    lostAt = performance.now();
+    if (again) window.setTimeout(() => { feeds.forEach((f) => { f.dirty = true; }); wake(); }, 800); else { broken = true; tell(); }
   });
   return gl;
 }
-let retried = false;
+/** When the 3D view was last lost: once in a while is restarted, twice in half a minute is not. */
+let lostAt = -1e9;
 
 function site(building: JourneyBuilding): Site {
   let found = sites.get(building);
@@ -73,6 +76,11 @@ function crowd(s: Site, index: number) {
   }
 }
 
+/** The angle in the picture right now, sweep included. */
+function angleOf(camera: Camera): Angle {
+  const set = cameraStore.angle(camera);
+  return set.still ? set : sweep(set, camera.id, clock);
+}
 function paint(feed: Feed) {
   const r = start();
   const { canvas, camera } = feed;
@@ -96,8 +104,7 @@ function paint(feed: Feed) {
     p.figure.position.set(at.x, s.world.y(index) + Math.abs(Math.sin(clock * 5 + p.walker.phase)) * 0.025, at.z);
     p.figure.rotation.y = at.heading;
   }
-  const set = cameraStore.angle(camera);
-  const angle = set.still ? set : sweep(set, camera.id, clock);
+  const angle = angleOf(camera);
   const y = s.world.y(index) + camera.y;
   lens.fov = WIDE / angle.zoom;
   lens.aspect = w / h;
@@ -158,11 +165,14 @@ export const engine = {
       remove() {
         feeds.delete(feed);
         // Going from the wall to one camera should not load everything twice.
-        if (!feeds.size) { window.clearTimeout(rest); rest = window.setTimeout(() => { if (!feeds.size) { close(); retried = false; } }, 6000); }
+        if (!feeds.size) { window.clearTimeout(rest); rest = window.setTimeout(() => { if (!feeds.size) { close(); broken = false; lostAt = -1e9; } }, 6000); }
       },
     };
   },
   play(on: boolean) { playing = on; if (on) wake(); tell(); },
+  angleOf,
+  /** The resting angle from which a sweep shows this one now, so starting it does not jump. */
+  restOf(camera: Camera, shown: Angle): Angle { return { ...shown, yaw: 2 * shown.yaw - sweep(shown, camera.id, clock).yaw }; },
   isPlaying: () => playing,
   isBroken: () => broken,
   subscribe(l: () => void) { watchers.add(l); return () => { watchers.delete(l); }; },

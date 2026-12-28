@@ -18,6 +18,8 @@ export interface Camera extends Angle {
   outdoors: boolean;
   /** Hung by the visitor. */
   mine?: true;
+  /** Nothing on file says what this place is; Sand's shared rooms. */
+  guess?: true;
   /** The shared place it watches, to walk to. */
   placeId?: string;
 }
@@ -101,7 +103,7 @@ function hallCameras(layout: BuildingLayout, floor: FloorLayout): Camera[] {
 function placeCameras(layout: BuildingLayout, floor: FloorLayout, c: PlacedCommon): Camera[] {
   const r = c.rects[0];
   const [cx, cz] = middle(r);
-  const base = { building: layout.building, floor: floor.level, placeId: c.id };
+  const base = { building: layout.building, floor: floor.level, placeId: c.id, ...(c.source === 'guess' ? { guess: true as const } : {}) };
   const outdoors = c.outdoor && c.kind !== 'passage' && !(c.kind === 'parking');
   if (c.kind === 'walkway') {
     // From the corner of the building, along the wall and the sidewalk.
@@ -162,7 +164,7 @@ export function startWall(all: Camera[]): string[] {
     pick((c) => c.building === b && c.area === 'halls' && c.floor === (b === 'surf' ? 3 : 2)),
   ]).filter((id): id is string => Boolean(id));
 }
-export const whereIs = (c: Camera) => `${BUILDING_NAMES[c.building]}, ${c.outdoors ? 'outside' : `floor ${c.floor}`}`;
+export const whereIs = (c: Camera) => `${BUILDING_NAMES[c.building]}, ${c.outdoors ? 'outside' : `floor ${c.floor}`}${c.guess ? ', a guess' : ''}`;
 
 /* ---------- people passing by, so a demo picture has something moving in it ---------- */
 
@@ -210,8 +212,15 @@ export const CAMERA_STORAGE = 'vv.cameras.v1';
 export const MAX_MINE = 24;
 export const MAX_WALL = 9;
 export interface SavedAngle extends Angle { id: string; cameraId: string; name: string }
-export interface CameraState { angles: Record<string, Angle & { still?: true }>; saved: SavedAngle[]; mine: Camera[]; wall: string[] | null }
-export const emptyCameras = (): CameraState => ({ angles: {}, saved: [], mine: [], wall: null });
+export interface CameraState { angles: Record<string, Angle & { still?: true }>; saved: SavedAngle[]; mine: Camera[]; wall: string[] | null; /** The highest number given to a camera so far, so a number never comes back. */ made: number }
+export const emptyCameras = (): CameraState => ({ angles: {}, saved: [], mine: [], wall: null, made: 0 });
+/** How high a visitor's camera hangs. Under a room upstairs it stays below that floor. */
+export function hangHeight(layout: BuildingLayout, level: number, x: number, z: number, outdoors: boolean): number {
+  if (!outdoors) return 2.45;
+  const above = layout.floors.find((f) => f.level === level + 1);
+  const covered = above && holds(boundsOf(above.outline), x, z, -0.3) && !above.holes.some((h) => holds(boundsOf(h), x, z, 0.3));
+  return covered ? 2.7 : 3.4;
+}
 
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{3,60}$/.test(v);
 const readAngle = (v: unknown): Angle | null => {
@@ -232,9 +241,10 @@ export function readCameras(raw: unknown): CameraState {
     const a = readAngle(v);
     const spot = [v.x, v.y, v.z].every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 200);
     if (!a || !spot || typeof v.id !== 'string' || !/^my-\d+$/.test(v.id) || typeof v.name !== 'string' || !(String(v.building) in BUILDING_NAMES) || !CAMERA_AREAS.includes(v.area as CameraArea) || !Number.isInteger(v.floor) || (v.floor as number) < 1 || (v.floor as number) > 9) return [];
-    return [{ ...a, id: v.id, name: v.name.slice(0, 40), area: v.area as CameraArea, building: v.building as JourneyBuilding, floor: v.floor as number, x: v.x as number, y: v.y as number, z: v.z as number, outdoors: v.outdoors === true, mine: true, ...(isId(v.placeId) ? { placeId: v.placeId } : {}) }];
+    return [{ ...a, id: v.id, name: v.name.slice(0, 40), area: v.area as CameraArea, building: v.building as JourneyBuilding, floor: v.floor as number, x: v.x as number, y: v.y as number, z: v.z as number, outdoors: v.outdoors === true, mine: true, ...(v.guess === true ? { guess: true as const } : {}), ...(isId(v.placeId) ? { placeId: v.placeId } : {}) }];
   }).filter((c, i, all) => all.findIndex((o) => o.id === c.id) === i).slice(0, MAX_MINE);
-  return { angles, saved, mine, wall: Array.isArray(s.wall) ? [...new Set(s.wall.filter(isId))].slice(0, MAX_WALL) : null };
+  const made = Math.max(0, Number.isSafeInteger(s.made) ? (s.made as number) : 0, ...mine.map((c) => Number(c.id.slice(3))));
+  return { angles, saved, mine, made, wall: Array.isArray(s.wall) ? [...new Set(s.wall.filter(isId))].slice(0, MAX_WALL) : null };
 }
 /** The camera nearest to what a page is looking at, for a panel that follows a selection. */
 export const cameraFor = (all: Camera[], building: JourneyBuilding, floor: number) => all.find((c) => c.building === building && c.floor === floor && c.area === 'halls') ?? all.find((c) => c.building === building && c.area === 'halls') ?? all[0];

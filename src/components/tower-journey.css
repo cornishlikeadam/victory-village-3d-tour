@@ -225,6 +225,7 @@
 .tower-place-list button:active { transform: scale(0.97); }
 .tower-place-list button[aria-pressed='true'] { background: #1d1d1f; color: #fff; }
 .tower-place-list small { padding: 3px 7px; border-radius: 999px; background: rgb(255 204 0 / 0.36); font-size: 11px; line-height: 1.1; color: #4a3500; }
+.tower-place-list button[aria-pressed='true'] small { background: #ffcc00; color: #1d1d1f; }
 .mini-map { display: block; width: 100%; max-height: 260px; border-radius: 16px; background: rgb(255 255 255 / 0.7); padding: 8px; }
 .mini-map rect { transition: fill 200ms ease; }
 .mini-map rect[fill]:hover { cursor: default; }
@@ -232,4 +233,5 @@
 .tower-tags span.is-common { background: #fff; color: #1d1d1f; }
 @media (max-width: 1023px) { .walk-stick { left: 20px; bottom: 20px; } }
 @media (max-width: 767px) { .walk-stick { left: 14px; bottom: 14px; width: 104px; height: 104px; } .tower-journey[data-view='walk'] .tower-stage-top { flex-direction: column-reverse; align-items: stretch; } .tower-saved { left: 14px; right: 74px; top: 124px; } .tower-stage-actions .tower-exit.is-worded { width: auto; padding: 0 12px; } .tower-stage-actions .tower-exit.is-worded span { position: static; width: auto; height: auto; clip-path: none; } }
+@media (max-width: 379px) { .tower-experience:not(.is-room) .tower-stage-top { flex-direction: column-reverse; align-items: stretch; } }
 @media (prefers-reduced-transparency: reduce) { .walk-stick { background: #1d1d1f; -webkit-backdrop-filter: none; backdrop-filter: none; } }

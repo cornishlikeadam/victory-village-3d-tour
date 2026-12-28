@@ -305,7 +305,7 @@ export function planCommons(building: 'sail' | 'surf', level: number, world: (p:
   return finish(building, level, rooms, drafts, closed, links, paths, halls, hallWidth, outline);
 }
 
-/** Sand. Upper floors have a room at every number, so there is nowhere to put a shared one. */
+/** Sand. Nothing is on file about shared rooms upstairs, and there is no sheet to check, so none are drawn there. */
 export function sandCommons(level: number, world: (p: Point) => Point, halls: [Point, Point][], hallWidth: number, outline: Point[], rooms: Rect[]): FloorCommons {
   if (level !== 1) return finish('sand', level, rooms, [], [], [], [], halls, hallWidth, outline);
   const box = (a: number, b: number, c: number, d: number) => rect(...world([a, b]), ...world([c, d]));
@@ -318,7 +318,7 @@ export function sandCommons(level: number, world: (p: Point) => Point, halls: [P
   return finish('sand', level, rooms, [
     guess('entry', 'Street entry', 'foyer', [box(-38.3, -12, -30.5, -7.2)], [door(-30.5, -9.6, 'x', 2.4), door(-38.3, -9.6, 'x', 1.8, true)], set(['bench', -34, -11.6, 0], ['plant', -31.2, -11.5], ['plant', -37.6, -7.8], ['mat', -37.2, -9.6, 90]), '1115'),
     guess('lounge', 'Courtyard lounge', 'lobby', [box(-27.9, -12.6, -20.1, -8)], [door(-27.9, -9.2, 'x', 1.8), door(-19.9, -9.2, 'x', 1.8)], set(['sofaset', -24, -11, 0, 0], ['plant', -20.7, -12.1], ['plant', -27.3, -12.1]), '1114'),
-    guess('corner', 'Corner room', 'laundry', [box(-29.3, 10.6, -24.4, 18.4)], [door(-26.8, 10.6, 'z', 1.4)], set(['washer', -28.8, 14.5, 90, 5], ['folding', -26.6, 17.9, 180]), '1123'),
+    guess('corner', 'Corner room', 'laundry', [box(-28, 10.6, -24.4, 18.4)], [door(-26, 10.6, 'z', 1.4)], set(['washer', -27.5, 14.5, 90, 5], ['folding', -25.8, 17.9, 180]), '1123'),
     guess('garden', 'Garden room', 'lounge', [box(28.7, 0.2, 41, 8)], [door(34.8, 8, 'z', 2), door(34.8, 0.1, 'z', 1.8)], set(['sofaset', 31.6, 2.6, 0, 2], ['sofaset', 38, 2.6, 0, 2], ['round', 39.2, 6.2, 0, 3], ['screen', 28.8, 6, 90], ['plant', 40.4, 0.8]), '1134'),
     guess('study', 'Study room', 'study', [box(32.1, 10.6, 41, 18.4)], [door(36.4, 10.6, 'z', 1.6)], set(['table', 34.4, 14.4, 90, 6], ['table', 38.4, 14.4, 90, 6], ['desks', 36.5, 17.9, 0, 5], ['plant', 32.7, 11.2]), '1135 or 1137'),
     { code: 'court', title: 'Courtyard', kind: 'courtyard', source: 'map', rects: [court], doors: [], pieces: courtPieces(court) },

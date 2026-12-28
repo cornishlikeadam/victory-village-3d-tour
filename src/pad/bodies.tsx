@@ -675,7 +675,7 @@ function Cameras({ panel, api }: BodyProps) {
             <Feed camera={c} plain />
             <select aria-label={`Camera ${i + 1}`} value={c.id} onChange={(e) => { const next = cameraStore.find(e.target.value); if (next) set(shown.map((s, k) => (k === i ? next : s))); }}>
               {all.some((o) => o.mine) && <optgroup label="My cameras">{all.filter((o) => o.mine).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>}
-              {(['surf', 'sail', 'sand'] as const).map((b) => <optgroup key={b} label={BUILDING_NAMES[b]}>{all.filter((o) => !o.mine && o.building === b).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</optgroup>)}
+              {(['surf', 'sail', 'sand'] as const).map((b) => <optgroup key={b} label={BUILDING_NAMES[b]}>{all.filter((o) => !o.mine && o.building === b).map((o) => <option key={o.id} value={o.id}>{o.name}{o.guess ? ' (a guess)' : ''}</option>)}</optgroup>)}
             </select>
           </div>
         ))}

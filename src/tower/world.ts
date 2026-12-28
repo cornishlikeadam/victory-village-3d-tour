@@ -5,6 +5,7 @@ import { LIMITS, type Look } from './orbit';
 import * as THREE from 'three';
 import { walkPose, type BuildingLayout, type FloorLayout, type PlacedRoom } from './layout';
 import type { BakedRoom } from './models';
+import { holds } from './commons';
 import { facadeBars, makeBlinds, makeCommons } from './commonScenery';
 import { makeRoomMaterial, type TowerUniforms } from './roomMaterial';
 import {
@@ -356,11 +357,17 @@ export class TowerWorld {
   hallPose(index: number, stop: number, own: Look, aspect: number): CameraPose {
     const pose = walkPose(this.layout.floors[index], stop);
     const narrow = THREE.MathUtils.clamp((1.5 - aspect) / 0.9, 0, 1);
-    const back = THREE.MathUtils.lerp(2.9, 3.6, narrow);
+    let back = THREE.MathUtils.lerp(2.9, 3.6, narrow);
     const dir = new THREE.Vector3(Math.sin(pose.heading), 0, Math.cos(pose.heading));
     const left = new THREE.Vector3(Math.cos(pose.heading), 0, -Math.sin(pose.heading));
     // Lean to the far wall, so more of the room shows.
-    const position = new THREE.Vector3(pose.at[0], this.y(index) + EYE, pose.at[1]).addScaledVector(dir, -back).addScaledVector(left, -pose.side * this.layout.hallWidth * 0.26);
+    const beside = new THREE.Vector3(pose.at[0], this.y(index) + EYE, pose.at[1]).addScaledVector(left, -pose.side * this.layout.hallWidth * 0.26);
+    // Step back only as far as the hall goes: behind the first door there can be a stair or a lobby wall.
+    const floor = this.layout.floors[index];
+    const walls = [...floor.closed, ...floor.commons.filter((c) => !c.outdoor).flatMap((c) => c.rects)];
+    const clear = (d: number) => !walls.some((r) => holds(r, beside.x - dir.x * d, beside.z - dir.z * d, -0.25));
+    if (clear(0)) for (let d = 0.2; d <= back; d += 0.1) if (!clear(d)) { back = d - 0.1; break; }
+    const position = beside.addScaledVector(dir, -back);
     const yaw = pose.heading + pose.side * THREE.MathUtils.lerp(0.52, 0.56, narrow) + own.turn;
     const look = position.clone().add(new THREE.Vector3(Math.sin(yaw) * 6, -0.62 - Math.tan(own.tilt) * 6, Math.cos(yaw) * 6));
     return { position, look, fov: THREE.MathUtils.lerp(56, 66, narrow) / own.zoom };
@@ -395,7 +402,7 @@ export class TowerWorld {
 
   /* ---------- picking ---------- */
 
-  pick(ray: THREE.Ray, ride: number, focus: number, index: number): Picked | null {
+  pick(ray: THREE.Ray, ride: number, focus: number, index: number): (Picked & { distance: number }) | null {
     const box = new THREE.Box3();
     const hit = new THREE.Vector3();
     let best: { picked: Picked; distance: number } | null = null;
@@ -412,12 +419,15 @@ export class TowerWorld {
         if (!best || distance < best.distance) best = { picked: { kind: 'room', floor: i, roomId: room.id }, distance };
       }
       for (const c of floor.commons) {
-        if (c.kind === 'stair' || c.kind === 'elevator' || (c.outdoor && this.inHall)) continue;
+        // On foot the floor and the doors decide; shared rooms are simply walked into.
+        if (this.real || c.kind === 'stair' || c.kind === 'elevator' || (c.outdoor && this.inHall)) continue;
         for (const r of c.rects) {
           box.min.set(r.x0, y, r.z0);
           box.max.set(r.x1, y + (this.inHall ? HALL_HEIGHT : c.outdoor ? 0.1 : 1.05), r.z1);
           if (!ray.intersectBox(box, hit)) continue;
-          const distance = hit.distanceTo(ray.origin);
+          if (this.inHall && box.containsPoint(ray.origin)) continue;
+          // In a hall a door wins over the shared room it stands beside.
+          const distance = hit.distanceTo(ray.origin) + (this.inHall ? 1.5 : 0);
           if (!best || distance < best.distance) best = { picked: { kind: 'common', floor: i, placeId: c.id }, distance };
         }
       }
@@ -429,7 +439,8 @@ export class TowerWorld {
         if (!best || distance < best.distance) best = { picked: { kind: 'floor', floor: i }, distance };
       }
     });
-    return (best as { picked: Picked } | null)?.picked ?? null;
+    const found = best as { picked: Picked; distance: number } | null;
+    return found && { ...found.picked, distance: found.distance };
   }
 
   dispose() {

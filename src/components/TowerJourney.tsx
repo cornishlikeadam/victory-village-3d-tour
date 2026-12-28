@@ -249,7 +249,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
     setUnderfoot(place);
     const now = routeRef.current;
     // The address follows quietly, so a copied link opens where you stand.
-    if (now.view === 'walk') history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${towerHash({ ...now, placeId: place?.walkable ? place.id : undefined })}`);
+    if (now.view === 'walk') history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${towerHash({ ...now, at: undefined, placeId: place?.walkable ? place.id : undefined })}`);
   }, []);
   const onMove = useCallback(({ x, z, heading }: Stand) => { you.current?.setAttribute('transform', `translate(${x.toFixed(2)} ${z.toFixed(2)}) rotate(${((-heading * 180) / Math.PI).toFixed(1)})`); }, []);
   /** Hang a camera where the visitor stands, looking the way they look. */
@@ -338,7 +338,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
           </div>
         );
       })}
-      {!plan3d.commons.some((c) => c.walkable) && <p className="tower-availability">No shared rooms on this floor. Every number here is a room, so there is only the hall to walk.</p>}
+      {!plan3d.commons.some((c) => c.walkable) && <p className="tower-availability">No shared rooms are on file for this floor{layout.fromPlan ? '' : ', and Sand has no floor plan to check'}. You can walk the hall.</p>}
     </div>
   );
 
@@ -483,7 +483,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                     <div className="tower-canvas-layer">
                       <StageBoundary fallback={fallback}>
                         <WalkStage
-                          key={`${resetTick}-${route.building}`} ref={walker} layout={layout} floorIndex={floorIndex} placeId={route.placeId} trip={trip} reduce={reduce}
+                          key={`${resetTick}-${route.building}`} ref={walker} layout={layout} floorIndex={floorIndex} placeId={route.placeId} spot={route.at} trip={trip} reduce={reduce}
                           label={`Walking ${BUILDING_NAMES[route.building]} floor ${route.floor}`}
                           onPlace={onPlace} onMove={onMove}
                           onRoom={(roomId) => choose({ building: route.building, floor: route.floor, view: 'hall', roomId })}
