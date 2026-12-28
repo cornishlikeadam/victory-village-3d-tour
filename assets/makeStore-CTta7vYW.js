@@ -1,0 +1,1 @@
+function a(c){let t=c;const s=new Set;return{get:()=>t,set(e){Object.keys(e).every(r=>Object.is(t[r],e[r]))||(t={...t,...e},s.forEach(r=>r()))},subscribe(e){return s.add(e),()=>{s.delete(e)}}}}export{a as m};
