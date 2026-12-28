@@ -97,6 +97,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const showRoom = route.view === 'room' && Boolean(glbUrl);
   const sceneView: 'building' | 'floor' | 'hall' = route.view === 'hall' || route.view === 'room' ? 'hall' : route.view;
   const studio = ready && ready.url === glbUrl ? ready.info : undefined;
+  const modelUnavailable = !webglOk || failedUrl === glbUrl;
+  const activeTool = modelUnavailable && (tool === 'fit' || tool === 'sun') ? 'finish' : tool;
   const shown = useMemo(() => compareState(finish, comparing), [finish, comparing]);
   const recorded = useMemo(() => (selected ? recordedBath(selected.id) : undefined), [selected]);
   const placed = layout.floors.flatMap((floor) => floor.rooms);
@@ -331,7 +333,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                           finish={shown}
                           viewTick={viewTick}
                           onModelReady={modelReady}
-                          extras={toolContext && tool !== 'finish' ? (room) => <ToolScene key={toolContext.roomId} tool={tool} {...toolContext} {...room} /> : undefined}
+                          extras={toolContext && activeTool !== 'finish' ? (room) => <ToolScene key={toolContext.roomId} tool={activeTool} {...toolContext} {...room} /> : undefined}
                         />
                       </StageBoundary>
                     </div>
@@ -438,9 +440,9 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
 
-              {showRoom && <ToolTabs tool={tool} onTool={setTool} />}
-              {showRoom && toolContext && tool !== 'finish' && <ToolPanel key={`${tool}-${toolContext.roomId}`} tool={tool} {...toolContext} />}
-              {studio && showRoom && tool === 'finish' && (
+              {showRoom && <ToolTabs tool={activeTool} onTool={setTool} modelUnavailable={modelUnavailable} />}
+              {showRoom && toolContext && activeTool !== 'finish' && <ToolPanel key={`${activeTool}-${toolContext.roomId}`} tool={activeTool} {...toolContext} />}
+              {studio && showRoom && activeTool === 'finish' && (
                 <FinishPanel
                   state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}
                   onChange={changeFinish} onReset={resetFinish} onView={flyTo}

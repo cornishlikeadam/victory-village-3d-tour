@@ -34,3 +34,4 @@
 .upload-button input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .upload-button:focus-within { outline: 2px solid #365ecb; outline-offset: 2px; }
 .ar-launch::after { content: "Place room in AR"; }
+.room-tabs button:disabled { opacity: 0.55; cursor: default; }

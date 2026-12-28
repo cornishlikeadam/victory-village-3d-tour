@@ -13,15 +13,15 @@ const TOOLS: RoomTool[] = [
 ];
 export const toolById = (id: ToolId) => TOOLS.find((t) => t.id === id);
 
-export function ToolTabs({ tool, onTool }: { tool: ToolId; onTool: (tool: ToolId) => void }) {
+export function ToolTabs({ tool, onTool, modelUnavailable }: { tool: ToolId; onTool: (tool: ToolId) => void; modelUnavailable: boolean }) {
   const ref = useGlide<HTMLDivElement>();
   // A strip that scrolls sideways on a phone keeps the open tool in sight.
   useEffect(() => { ref.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [ref, tool]);
   return (
     <div ref={ref} className="room-tabs glide" role="group" aria-label="Room tools">
-      <button type="button" aria-pressed={tool === 'finish'} onClick={() => onTool('finish')}><PaintRoller size={16} strokeWidth={1.5} aria-hidden="true" />Finishes</button>
-      {TOOLS.map(({ id, label, Icon }) => (
-        <button key={id} type="button" aria-pressed={tool === id} onClick={() => onTool(id)}><Icon size={16} strokeWidth={1.5} aria-hidden="true" />{label}</button>
+      <button type="button" aria-pressed={tool === 'finish'} disabled={modelUnavailable} onClick={() => onTool('finish')}><PaintRoller size={16} strokeWidth={1.5} aria-hidden="true" />Finishes</button>
+      {TOOLS.map(({ id, label, Icon, Scene }) => (
+        <button key={id} type="button" aria-pressed={tool === id} disabled={modelUnavailable && Boolean(Scene)} onClick={() => onTool(id)}><Icon size={16} strokeWidth={1.5} aria-hidden="true" />{label}</button>
       ))}
     </div>
   );
