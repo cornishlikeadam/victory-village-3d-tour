@@ -1,0 +1,1 @@
+const r="vv3d-first-frame";function n(){try{return JSON.parse(localStorage.getItem(r)??"{}")}catch{return{}}}function c(e,a){try{const t=n();t[e]={ms:a,measuredAt:new Date().toISOString()},localStorage.setItem(r,JSON.stringify(t))}catch{}}export{n as a,c as r};
