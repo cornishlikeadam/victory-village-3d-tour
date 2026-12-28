@@ -137,7 +137,7 @@ export function FloorMap({
           if (!marker) return null;
           const cx = p.x + p.w - 10;
           const cy = p.y + 10;
-          const fill = marker.tone === 'high' ? '#e0251b' : marker.tone === 'medium' ? '#c65d00' : marker.tone === 'low' ? '#8944ab' : '#248a3d';
+          const fill = marker.tone === 'high' ? '#e0251b' : marker.tone === 'medium' ? '#b45300' : marker.tone === 'low' ? '#8944ab' : '#248a3d';
           return (
             <g key={`marker-${p.item.id}`} pointerEvents="none" aria-hidden="true" className={marker.tone === 'high' ? 'maint-blip maint-blip--high' : 'maint-blip'}>
               {marker.tone === 'high' && <circle className="maint-ring" cx={cx} cy={cy} r={11} fill="none" stroke={fill} strokeWidth={2} />}
@@ -168,7 +168,8 @@ export function FloorMap({
                 onSelect(p.item.id);
               }
             }}
-            style={{ cursor: 'pointer', outline: 'none' }}
+            className="map-hit"
+            style={{ cursor: 'pointer' }}
           />
         ))}
       </svg>

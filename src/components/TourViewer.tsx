@@ -1170,7 +1170,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
 
   const glyph = 'h-[18px] w-[18px]';
   const barBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#f5f5f7]/80 hover:bg-white/10 hover:text-[#f5f5f7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#ff9500] max-md:h-11 max-md:w-11';
-  const barOn = 'bg-[#ffffff] text-[#1d1d1f] hover:bg-[#ffffff] hover:text-[#1d1d1f]';
+  const barOn = 'bg-[#ffffff] !text-[#1d1d1f] hover:bg-[#ffffff] hover:!text-[#1d1d1f]';
   const topBtn = 'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1d1d1f]/75 backdrop-blur-xl text-[#f5f5f7] hover:bg-[#1d1d1f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#ff9500] max-md:h-11 max-md:w-11';
   const pillBtn = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#1d1d1f]/75 backdrop-blur-xl px-4 text-[0.8125rem] font-medium text-[#f5f5f7] hover:bg-[#1d1d1f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff9500]';
   const motion = (ms: number) => ({ transitionDuration: `${reducedMotion() ? 0 : ms}ms`, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' });
@@ -1184,8 +1184,8 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
         </div>
         <button type="button" role="switch" aria-checked={quality === 'auto'} aria-label="Auto quality"
           onClick={() => setQuality((q) => (q === 'auto' ? (lowPower ? 'fast' : 'sharp') : 'auto'))}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a84a00] ${quality === 'auto' ? 'bg-[#a84a00]' : 'bg-[#D8CFBA]'}`}>
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${quality === 'auto' ? 'translate-x-6' : 'translate-x-1'}`} style={motion(140)} />
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a84a00] ${quality === 'auto' ? 'bg-[#a84a00]' : 'bg-[#d2d2d7]'} after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']`}>
+          <span className={`absolute left-0 top-1 h-5 w-5 rounded-full bg-white transition-transform ${quality === 'auto' ? 'translate-x-6' : 'translate-x-1'}`} style={motion(140)} />
         </button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-[#f2f2f4] p-1" role="radiogroup" aria-label="Fixed quality">
@@ -1386,9 +1386,9 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
       {/* Header: title left; quality, full screen and close right. */}
       <div className="absolute inset-x-0 top-0 z-[40] flex min-h-[72px] items-start justify-between gap-2 px-3 pt-3 md:px-6 md:pt-4" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
         <div className="min-w-0 rounded-[16px] bg-[#1d1d1f]/75 backdrop-blur-xl px-3 py-1.5">
-          <a className="inline-flex min-h-8 items-center gap-1 text-[11px] text-[#ffffff] underline" href={suiteRoomUrl(SUITE_HOME, scene.roomKey ?? scene.id)}>Open Suite room record</a>
+          <a className="inline-flex min-h-8 items-center gap-1 text-[11px] text-[#ffffff] underline max-md:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff9500]" href={suiteRoomUrl(SUITE_HOME, scene.roomKey ?? scene.id)}>Open Suite room record</a>
           <h2 className="truncate text-[0.875rem] font-semibold leading-tight md:text-[0.9375rem]" data-testid="tour-title">{unit?.unit ?? scene.title}{unit?.drawingType ? <span className="font-normal text-[#f5f5f7]/70"> · {unit.drawingType.toLowerCase()}</span> : null}</h2>
-          <button type="button" className="-ml-1 inline-flex min-h-7 items-center gap-1 rounded-full px-1 text-[0.6875rem] font-medium text-[#ffffff] max-md:min-h-8" aria-expanded={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
+          <button type="button" className="-ml-1 inline-flex min-h-7 items-center gap-1 rounded-full px-1 text-[0.6875rem] font-medium text-[#ffffff] max-md:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff9500]" aria-expanded={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
             <Info className="h-3.5 w-3.5" aria-hidden="true" /> {badge}
           </button>
           {infoOpen && (
@@ -1496,7 +1496,7 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
           data-testid="tour-joystick"
         >
           <div className="h-11 w-11 rounded-full bg-[#f5f5f7]/75" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-          <span className="pointer-events-none absolute top-1.5 left-1 font-family-inherit font-mono text-[9px] uppercase tracking-[0.14em] text-[#f5f5f7]/55">Walk</span>
+          <span className="pointer-events-none absolute inset-x-0 top-1.5 text-center text-[10px] font-medium text-[#f5f5f7]/90">Walk</span>
         </div>
       )}
 
@@ -1541,12 +1541,12 @@ export function TourViewer({ initialSceneId, onClose, initialPose, initialStopId
                   onClick={() => goTo(h, 'strip')}
                   aria-current={on ? 'true' : undefined}
                   aria-label={`Stop ${i + 1} of ${strip.length}: ${shortTitle(h.title)}`}
-                  className={`relative shrink-0 snap-start overflow-hidden rounded-[12px] text-left transition-[transform,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#ff9500] ${phone ? 'h-[65px] w-[116px]' : 'h-[86px] w-[152px]'} ${on ? '-translate-y-0.5 bg-[#1d1d1f] shadow-[inset_0_0_0_2px_#ff9500]' : 'bg-[#2A3646] hover:bg-[#334052]'}`}
+                  className={`relative shrink-0 snap-start overflow-hidden rounded-[12px] text-left transition-[transform,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#ff9500] ${phone ? 'h-[65px] w-[116px]' : 'h-[86px] w-[152px]'} ${on ? '-translate-y-0.5 bg-[#1d1d1f] shadow-[inset_0_0_0_2px_#ff9500]' : 'bg-[#2c2c2e] hover:bg-[#3a3a3c]'}`}
                   style={motion(240)}
                 >
                   {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
-                  <span className={`absolute left-2 top-1.5 text-[0.6875rem] font-semibold tabular-nums ${on ? 'text-[#ffffff]' : 'text-[#f5f5f7]/55'}`}>{String(i + 1).padStart(2, '0')}</span>
-                  {size && !phone && <span className="absolute right-2 top-1.5 text-[0.625rem] tabular-nums text-[#f5f5f7]/50">{size.m[0].toFixed(1)} × {size.m[1].toFixed(1)} m</span>}
+                  <span className={`absolute left-2 top-1.5 text-[0.6875rem] font-semibold tabular-nums ${on ? 'text-[#ffffff]' : 'text-[#f5f5f7]/80'}`}>{String(i + 1).padStart(2, '0')}</span>
+                  {size && !phone && <span className="absolute right-2 top-1.5 text-[0.625rem] tabular-nums text-[#f5f5f7]/80">{size.m[0].toFixed(1)} × {size.m[1].toFixed(1)} m</span>}
                   <span className="absolute inset-x-0 bottom-0 truncate bg-[#1d1d1f]/80 px-2 py-1 text-[0.6875rem] font-semibold">{shortTitle(h.title)}</span>
                 </button>
               );

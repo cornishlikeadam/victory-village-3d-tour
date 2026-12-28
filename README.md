@@ -115,7 +115,7 @@ routes, local environment settings, registry sync, and remaining media needs.
 
 ## Directory pad (`#/pad`)
 
-"Full Directory" opens a pad that holds up to nine live panels at once: the
+"Directory" in the header opens a pad that holds up to nine live panels at once: the
 tower or any other page in a browser box, every room by floor, a room card,
 sizes drawn to scale, two rooms compared, work, rounds, a morning brief, floor
 plans, beds and notes. Wired panels share one selection. "Pop out tower" opens

@@ -53,7 +53,7 @@
 .board .react-flow .react-flow__attribution { top: 54px; padding: 2px 16px; }
 .board .react-flow__attribution a { color: var(--muted); }
 .board .react-flow__node { border-radius: 20px; }
-.board .react-flow__node:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+.board .react-flow__node.selectable:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .board[data-dragging] iframe { pointer-events: none; }
 .board .react-flow__resize-control.line { border-color: transparent; border-width: 5px; }
 .board .react-flow__resize-control.handle { width: 11px; height: 11px; border-radius: 3px; background: var(--gold); border: 2px solid var(--card); }
@@ -125,7 +125,7 @@
 [data-tone='b2'] { --tone: var(--sea); }
 [data-tone='b4'] { --tone: var(--coral); }
 [data-tone='yes'] { --tone: var(--sea); }
-[data-tone='work'] { --tone: var(--violet); }
+[data-tone='work'] { --tone: #c77dea; }
 [data-tone='no'] { --tone: #d8d8dd; }
 
 /* ---------- units ---------- */
@@ -275,10 +275,11 @@
 .web-page iframe { display: block; width: 100%; height: 100%; border: 0; }
 .web[data-loading] .web-page::before { content: ''; position: absolute; z-index: 2; top: 0; left: 0; height: 2px; width: 40%; background: var(--gold); animation: web-load 1.1s ease-in-out infinite; }
 @keyframes web-load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-.web-wait { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 8px; transform: translate(-50%, -50%); font-size: 14px; color: var(--muted); }
-.web-asleep { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; height: 100%; padding: 20px; text-align: center; }
+.web-wait { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 8px; transform: translate(-50%, -50%); font-size: 14px; color: rgb(255 255 255 / 0.78); }
+.web-asleep { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; height: 100%; padding: 20px; text-align: center; color: #fff; }
+.web-asleep:focus-visible { outline-color: #fff !important; outline-offset: -4px !important; }
 .web-asleep strong { font-size: 26px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025em ; }
-.web-asleep span { max-width: 30ch; color: var(--muted); font-size: 14px; }
+.web-asleep span { max-width: 30ch; color: rgb(255 255 255 / 0.78); font-size: 14px; }
 
 /* ---------- foot: run, add menu, dock ---------- */
 .pad-foot { position: absolute; z-index: 8; left: 50%; bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(1000px, calc(100% - 28px)); transform: translateX(-50%); pointer-events: none; }
@@ -300,7 +301,7 @@
 .dock-ask input::placeholder { color: var(--muted); }
 .dock-ask button { height: 44px; padding: 0 18px; border-radius: 10px; background: var(--gold); color: var(--gold-ink); font-weight: 600; }
 .dock-ask button:disabled { background: rgb(0 0 0 / 0.12); color: var(--muted); }
-.pad-fine { font-size: 12px; color: var(--muted); }
+.pad-fine { font-size: 12px; color: #424245; }
 .pad-say { padding: 9px 15px; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; }
 .run { width: min(560px, 100%); padding: 11px 8px 13px 16px; border: 1px solid var(--line-2); border-radius: 14px; background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: 0 16px 38px rgb(0 0 0 / 0.16); animation: rise 260ms var(--out); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
@@ -360,7 +361,7 @@
   .pb-brief { flex-direction: column; align-items: stretch; justify-content: flex-start; }
   .brief-say, .brief-list { flex: none; }
   .web-tab > button:first-child, .web-tab-x, .web-new, .web-bar input, .pop-put { min-height: 44px; }
-  .web-tab-x, .web-new { width: 44px; height: 44px; }
+  .web-tab-x, .web-new { flex: none; width: 44px; height: 44px; }
   .dock { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
   .dock-panels { overflow-x: auto; scrollbar-width: none; }
   .dock-panels button { width: 44px; }
@@ -381,3 +382,7 @@
   .wire-run { display: none; }
 }
 @media (max-width: 379px) { .pad-count { display: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  .pad, .pop { --glass: #fff; --frost: none; }
+  .run, .add, .pad-count { background: #fff; }
+}

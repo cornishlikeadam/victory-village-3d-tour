@@ -155,7 +155,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
           <FloorMap floor={floor} selectedId={selected?.id ?? null} progress={progress} modelDone={modelDone} onSelect={onSelect} markers={floorMarkers} />
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]" aria-label="Maintenance legend">
             <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#e0251b]" aria-hidden="true" /> High</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#c65d00]" aria-hidden="true" /> Medium</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#b45300]" aria-hidden="true" /> Medium</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#8944ab]" aria-hidden="true" /> Low</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#248a3d]" aria-hidden="true" /> Done</span>
           </p>
@@ -265,7 +265,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                         {group.tasks.map((t) => (
                           <button key={t.id} type="button" onClick={() => onGoToRoom?.(t.roomId)}
                             className="inline-flex items-center gap-1 rounded-full border hairline-border px-2 py-0.5 font-mono text-[0.625rem] text-[rgb(var(--c-a1a1a6))] hover:border-[rgb(var(--c-f59e0b)/0.6)]">
-                            <span className={`h-1.5 w-1.5 rounded-full ${t.priority === 'high' ? 'bg-[#e0251b]' : t.priority === 'medium' ? 'bg-[#c65d00]' : 'bg-[#8944ab]'}`} aria-hidden="true" />
+                            <span className={`h-1.5 w-1.5 rounded-full ${t.priority === 'high' ? 'bg-[#e0251b]' : t.priority === 'medium' ? 'bg-[#b45300]' : 'bg-[#8944ab]'}`} aria-hidden="true" />
                             {t.roomId}
                           </button>
                         ))}

@@ -248,7 +248,7 @@ export function RoomWalk({ url, roomLabel }: { url: string; roomLabel?: string }
       <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[14px] border hairline-border bg-[#161617]" aria-label={roomLabel ? `Walk inside ${roomLabel}` : 'Walk inside room'}>
         {!ready && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#161617]/80" role="status">
-            <p className="text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">Opening the room…</p>
+            <p className="text-[0.8125rem] text-white/75">Opening the room…</p>
           </div>
         )}
         <Canvas
@@ -274,7 +274,7 @@ export function RoomWalk({ url, roomLabel }: { url: string; roomLabel?: string }
           </Suspense>
           {box && <WalkController box={box} moveRef={moveRef} walls={walls} />}
         </Canvas>
-        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-[#161617]/75 px-2 py-0.5 text-[0.6875rem] text-[rgb(var(--c-85858b))]">
+        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-[#161617]/75 px-2 py-0.5 text-[0.6875rem] text-white/80">
           Drag to look · {coarse ? 'stick to walk' : 'WASD to walk (Shift = faster)'} · you’re inside the model
         </p>
         {coarse && (

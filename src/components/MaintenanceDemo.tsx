@@ -20,7 +20,7 @@ interface DemoTask {
 
 const PHASES: Phase[] = ['intro', 'burst', 'report', 'ask', 'plan', 'log', 'resolve', 'done'];
 const PHASE_LABEL: Record<Phase, string> = { intro: 'Start', burst: 'Alerts', report: 'Report', ask: 'Ask', plan: 'Plan', log: 'Log one', resolve: 'Clear', done: 'Done' };
-const PRIORITY_COLOR: Record<MaintenancePriority, string> = { high: 'bg-red-500', medium: 'bg-amber-500', low: 'bg-sky-500' };
+const PRIORITY_COLOR: Record<MaintenancePriority, string> = { high: 'bg-[#e0251b]', medium: 'bg-[#b45300]', low: 'bg-[#8944ab]' };
 /** The morning report's recommendation for each seeded issue. */
 const ACTIONS = [
   'Shut-off tagged and the vendor is booked for 9:00.',
@@ -192,7 +192,7 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                     <div className="flex items-center gap-2">
                       <span className={`grid h-7 w-7 place-items-center rounded-full text-white ${PRIORITY_COLOR[t.priority]}`}><CategoryIcon category={t.category} className="h-3.5 w-3.5" /></span>
                       <p className="text-[12px] font-semibold text-[#f5f5f7]">{TRADE_BY_CATEGORY[t.category]}</p>
-                      <span className="ml-auto font-mono text-[12px] text-[#f5f5f7]/65">{t.roomId}</span>
+                      <span className="ml-auto font-mono text-[12px] text-[#f5f5f7]/85">{t.roomId}</span>
                     </div>
                     <p className="mt-1.5 text-[13px] leading-snug text-[#f5f5f7]/85">{t.note}</p>
                   </article>

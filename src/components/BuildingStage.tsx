@@ -41,6 +41,8 @@ export function BuildingStage({
     drive.current.ride = view === 'building' ? 0 : floorIndex + 1;
     drive.current.stop = stop;
   }, [floorIndex, stop, view]);
+  // Another floor, or the hall, starts from its own best angle, not from wherever the last one was dragged to.
+  useLayoutEffect(() => { drive.current.turn = 0; }, [floorIndex, view]);
 
   return (
     <div className="tower-building">

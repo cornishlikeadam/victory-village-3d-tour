@@ -1,6 +1,6 @@
 # Directory pad
 
-`#/pad`, opened by "Full Directory". It follows the Suite's Pad (`src/canvas`,
+`#/pad`, opened by "Directory" in the header. It follows the Suite's Pad (`src/canvas`,
 `VillagePad.tsx` there) and uses the same board library, `@xyflow/react`.
 
 - **Nine panels at most** (`MAX_PANELS` in `src/pad/state.ts`).

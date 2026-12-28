@@ -157,7 +157,7 @@ export function GlbViewer({ url, posterUrl, roomLabel }: { url: string; posterUr
       <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[14px] border hairline-border bg-[#161617]" aria-label="3D model viewer">
         {!ready && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#161617]/80" role="status">
-            <p className="text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">Loading 3D apartment model…</p>
+            <p className="text-[0.8125rem] text-white/75">Loading 3D apartment model…</p>
           </div>
         )}
         <Canvas
@@ -176,7 +176,7 @@ export function GlbViewer({ url, posterUrl, roomLabel }: { url: string; posterUr
           </Suspense>
           <VControls target={[0, 0, 0]} />
         </Canvas>
-        <p className="pointer-events-none absolute bottom-2 left-3 text-[0.6875rem] text-[rgb(var(--c-85858b))]">
+        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-[#161617]/75 px-2 py-0.5 text-[0.6875rem] text-white/80">
           Drag to orbit · scroll or pinch to zoom
         </p>
       </div>

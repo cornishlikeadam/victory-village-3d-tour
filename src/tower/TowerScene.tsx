@@ -171,7 +171,8 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
   const placeTags = (index: number, show: boolean) => {
     const layer = tags.current;
     if (!layer) return;
-    layer.style.visibility = show ? 'visible' : 'hidden';
+    // Not visibility: each tag sets its own, which would show it through a hidden layer.
+    layer.style.display = show ? '' : 'none';
     if (!show) return;
     const taken: [number, number][] = [];
     for (const child of layer.children) {
