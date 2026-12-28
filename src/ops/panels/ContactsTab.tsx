@@ -1,13 +1,18 @@
 // Contacts: maintenance, vendors, Community Director, SCADhome mentors, RAs & OAs.
 // Supports drag-to-assign onto projects, one-tap assignment, and vCard 3.0 (.vcf) import/export.
-import { useMemo, useRef, useState } from 'react';
-import { Download, Mail, Phone, Plus, Star, Upload, UserPlus } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Download, Mail, MessageSquare, Phone, Plus, Star, Upload, UserPlus } from 'lucide-react';
 import { contactsToVcf, vcfToContacts } from '../formula';
 import { addContact, assignContactToProject, opsStore } from '../store';
-import type { ContactRole, OpsState } from '../types';
+import type { ContactRecord, ContactRole, OpsState } from '../types';
+import { BUILDING_NAMES, type JourneyBuilding } from '../../lib/journey';
+import { filterResidents } from '../../lib/residents';
+import { residentStore, useResidentOutreach } from '../../lib/residentStore';
+import { DIR } from '../../pad/data';
 
 const ROLE_GROUPS = [
-  { id: 'all', label: 'All' },
+  { id: 'all', label: 'Staff & vendors' },
+  { id: 'residents', label: 'Residents (295 rooms)' },
   { id: 'maint', label: 'Maintenance & vendors' },
   { id: 'leadership', label: 'Community Director' },
   { id: 'mentors', label: 'SCADhome mentors' },
@@ -16,7 +21,20 @@ const ROLE_GROUPS = [
 ] as const;
 
 export function ContactsTab({ ops, query }: { ops: OpsState; query: string }) {
-  const [group, setGroup] = useState<(typeof ROLE_GROUPS)[number]['id']>('all');
+  const [group, setGroup] = useState<(typeof ROLE_GROUPS)[number]['id']>(() =>
+    typeof window !== 'undefined' && window.location.hash.includes('residents=1') ? 'residents' : 'all');
+  const [resBuilding, setResBuilding] = useState<'all' | JourneyBuilding>('all');
+  const [resFloor, setResFloor] = useState<'all' | number>('all');
+  const [resLimit, setResLimit] = useState(60);
+  const { roster, selectedSet, selectedResidents } = useResidentOutreach();
+
+  useEffect(() => {
+    const sync = () => {
+      if (window.location.hash.includes('residents=1')) setGroup('residents');
+    };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
   const [selectedId, setSelectedId] = useState(ops.contacts[0]?.id ?? '');
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -61,16 +79,38 @@ export function ContactsTab({ ops, query }: { ops: OpsState; query: string }) {
   };
 
   const exportVcf = () => {
-    const blob = new Blob([contactsToVcf(ops.contacts)], { type: 'text/vcard;charset=utf-8' });
+    const list: ContactRecord[] = group === 'residents'
+      ? (selectedResidents.length ? selectedResidents : filteredResidents).map((r) => ({
+          id: r.id,
+          name: r.name,
+          role: 'Resident Assistant',
+          building: r.building,
+          phone: r.phone,
+          email: r.email,
+          onCall: false,
+          favorite: false,
+          tags: [r.roomNumber, r.bedLabel],
+          notes: `Hypothetical resident · ${BUILDING_NAMES[r.building]} ${r.roomNumber} (${r.bedLabel})`,
+        }))
+      : ops.contacts;
+    const blob = new Blob([contactsToVcf(list)], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'victory-village-contacts.vcf';
+    a.download = group === 'residents' ? 'victory-village-residents-sample.vcf' : 'victory-village-contacts.vcf';
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
+
+  const filteredResidents = useMemo(
+    () => filterResidents(roster, { building: resBuilding, floor: resFloor, query }),
+    [roster, resBuilding, resFloor, query],
+  );
+  const floorOptions = resBuilding === 'all' ? [1, 2, 3, 4, 5] : DIR.floors[resBuilding];
+  const shownResidentIds = useMemo(() => filteredResidents.map((r) => r.id), [filteredResidents]);
+  const allShownSelected = shownResidentIds.length > 0 && shownResidentIds.every((id) => selectedSet.has(id));
 
   const importVcf = async (file: File) => {
     const incoming = vcfToContacts(await file.text());
@@ -173,6 +213,116 @@ export function ContactsTab({ ops, query }: { ops: OpsState; query: string }) {
           </form>
         )}
 
+        {group === 'residents' ? (
+          <div className="space-y-3" data-testid="ops-residents-directory">
+            <div className="rounded-2xl border border-black/10 bg-white/80 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[13px] text-[#3a3a3c]">
+                  <strong>Hypothetical resident roster</strong> · {filteredResidents.length} of {roster.length} beds shown. Tap names or select a floor/building to send a mass email or mass text group.
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    className="ops-btn is-sm"
+                    aria-pressed={allShownSelected}
+                    onClick={() => residentStore.toggleGroup(shownResidentIds)}
+                    data-testid="ops-select-shown-residents"
+                  >
+                    <Check size={13} strokeWidth={2} aria-hidden="true" />
+                    {allShownSelected ? `Unselect shown (${shownResidentIds.length})` : `Select shown (${shownResidentIds.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    className="ops-btn is-sm is-primary"
+                    onClick={() => residentStore.openComposer('email', {
+                      seedIds: selectedResidents.length ? undefined : shownResidentIds,
+                      building: resBuilding === 'all' ? undefined : resBuilding,
+                      floor: resFloor === 'all' ? undefined : resFloor,
+                    })}
+                    data-testid="ops-mass-email-btn"
+                  >
+                    <Mail size={13} strokeWidth={1.6} aria-hidden="true" />
+                    Mass Email ({selectedResidents.length || shownResidentIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="ops-btn is-sm"
+                    onClick={() => residentStore.openComposer('sms', {
+                      seedIds: selectedResidents.length ? undefined : shownResidentIds,
+                      building: resBuilding === 'all' ? undefined : resBuilding,
+                      floor: resFloor === 'all' ? undefined : resFloor,
+                    })}
+                    data-testid="ops-mass-sms-btn"
+                  >
+                    <MessageSquare size={13} strokeWidth={1.6} aria-hidden="true" />
+                    Mass Text ({selectedResidents.length || shownResidentIds.length})
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter residents by building">
+                {(['all', 'sand', 'sail', 'surf'] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    className="ops-chip"
+                    aria-pressed={resBuilding === b}
+                    onClick={() => { setResBuilding(b); setResFloor('all'); setResLimit(60); }}
+                  >
+                    {b === 'all' ? 'All 3 buildings' : BUILDING_NAMES[b]}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter residents by floor">
+                <button type="button" className="ops-chip" aria-pressed={resFloor === 'all'} onClick={() => { setResFloor('all'); setResLimit(60); }}>
+                  All floors
+                </button>
+                {floorOptions.map((f) => (
+                  <button key={f} type="button" className="ops-chip" aria-pressed={resFloor === f} onClick={() => { setResFloor(f); setResLimit(60); }}>
+                    Floor {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredResidents.slice(0, resLimit).map((r) => {
+                const isSel = selectedSet.has(r.id);
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="ops-contact-card"
+                    aria-pressed={isSel}
+                    onClick={() => residentStore.toggleResident(r.id)}
+                  >
+                    <div className="min-w-0 text-left">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[13.5px]">{r.name}</span>
+                        <span className="ops-badge">{BUILDING_NAMES[r.building]} {r.roomNumber} · {r.bedLabel}</span>
+                      </div>
+                      <div className="text-[12px] text-[#6e6e73]">{r.major} · {r.year}</div>
+                      <div className="text-[11.5px] text-[#3a3a3c] truncate">{r.email} · {r.phone}</div>
+                    </div>
+                    <span
+                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${isSel ? 'border-[#1d1d1f] bg-[#1d1d1f] text-white' : 'border-black/25 bg-white text-transparent'}`}
+                      aria-hidden="true"
+                    >
+                      <Check size={12} strokeWidth={2.4} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {filteredResidents.length > resLimit && (
+              <div className="flex justify-center pt-1">
+                <button type="button" className="ops-btn is-sm" onClick={() => setResLimit((n) => n + 90)}>
+                  Show more residents ({filteredResidents.length - resLimit} remaining)
+                </button>
+              </div>
+            )}
+            {!filteredResidents.length && <p className="py-6 text-center text-[13px] text-[#6e6e73]">No matching residents.</p>}
+          </div>
+        ) : (
         <div className="ops-grid-2">
           <div className="flex flex-col gap-2">
             {filtered.map((c) => (
@@ -258,6 +408,7 @@ export function ContactsTab({ ops, query }: { ops: OpsState; query: string }) {
             )}
           </aside>
         </div>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-12-28T18:33:39.975Z",
-  "targetUrl": "http://127.0.0.1:57831/victory-village-3d-tour/",
+  "testedAt": "2026-12-28T21:10:17.900Z",
+  "targetUrl": "http://127.0.0.1:63813/victory-village-3d-tour/",
   "lusor": {
     "repo": "https://github.com/lusor-ai/lusor",
     "wdaUrlConfigured": false,
@@ -36,12 +36,12 @@
     {
       "label": "iphone-modern:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=14"
+      "detail": "count=15"
     },
     {
       "label": "phone-small:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=14"
+      "detail": "count=15"
     },
     {
       "label": "phone-landscape:tower-overflow",
@@ -51,7 +51,7 @@
     {
       "label": "phone-landscape:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=14"
+      "detail": "count=15"
     },
     {
       "label": "phone-small:ops-overview-overflow",

@@ -1,7 +1,7 @@
 // What each kind of panel shows. Every number here is worked out from the hall
 // records or from work logged on this device.
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, Footprints, Pin, Plus, Ruler } from 'lucide-react';
+import { ArrowRight, Check, Copy, Footprints, Mail, MessageSquare, Pin, Plus, Ruler } from 'lucide-react';
 import { ASSET_BASE } from '../config';
 import { FloorMap } from '../components/FloorMap';
 import { TOUR_FLOORS } from '../data/tour3dPlan';
@@ -23,6 +23,8 @@ import { cameraFor, type Camera } from '../cameras/cameras';
 import { engine } from '../cameras/engine';
 import { Feed, usePlaying } from '../cameras/Feed';
 import { cameraStore, useCameras } from '../cameras/store';
+import { filterResidents } from '../lib/residents';
+import { residentStore, useResidentOutreach } from '../lib/residentStore';
 
 export interface PanelApi {
   select: (id: string, focus: Focus) => void;
@@ -149,8 +151,11 @@ function Picture({ unit }: { unit: Unit }) {
 function Room({ panel, api }: BodyProps) {
   const u = unitOf(panel);
   const work = useWork();
+  const { roster, selectedSet } = useResidentOutreach();
   if (!u) return <Empty>Pick a room in any wired panel and its card fills in here.</Empty>;
   const open = work.filter((t) => t.status !== 'done' && unitForTask(t)?.id === u.id).length;
+  const roomResidents = filterResidents(roster, { roomId: u.id });
+  const roomIds = roomResidents.map((r) => r.id);
   return (
     <div className="pb pb-room">
       <Picture unit={u} />
@@ -162,6 +167,37 @@ function Room({ panel, api }: BodyProps) {
         <div><dt>3D</dt><dd>{u.estimate ? 'Estimate' : u.hasModel ? 'On file' : 'Not yet'}</dd></div>
         <div><dt>Open work</dt><dd>{open || 'None'}</dd></div>
       </dl>
+      {roomResidents.length > 0 && (
+        <div className="rounded-xl border border-black/10 bg-white/75 p-2.5 text-[12px] space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <strong>Residents (Hypothetical)</strong>
+            <span className="text-[11px] text-[#6e6e73]">{roomResidents.length} bed{roomResidents.length === 1 ? '' : 's'}</span>
+          </div>
+          {roomResidents.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={selectedSet.has(r.id)}
+              onClick={() => residentStore.toggleResident(r.id)}
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-black/10 bg-white px-2 py-1.5 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block font-semibold text-[#1d1d1f]">{r.name} · {r.bedLabel}</span>
+                <span className="block truncate text-[11px] text-[#515154]">{r.email} · {r.phone}</span>
+              </span>
+              {selectedSet.has(r.id) && <Check size={13} aria-hidden="true" />}
+            </button>
+          ))}
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" className="ops-btn is-sm is-primary" onClick={() => residentStore.openComposer('email', { seedIds: roomIds, building: u.building, floor: u.floor, roomId: u.id })}>
+              <Mail size={12} aria-hidden="true" /> Email room
+            </button>
+            <button type="button" className="ops-btn is-sm" onClick={() => residentStore.openComposer('sms', { seedIds: roomIds, building: u.building, floor: u.floor, roomId: u.id })}>
+              <MessageSquare size={12} aria-hidden="true" /> Text room
+            </button>
+          </div>
+        </div>
+      )}
       {u.estimate && <p className="pb-warn">This layout is estimated from the plan and needs a check on site.</p>}
       {u.fieldCheck && <p className="pb-warn">Floor 5 layouts still need a check on site.</p>}
       <div className="pb-actions">

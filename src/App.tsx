@@ -34,6 +34,7 @@ import { popStore, usePop } from './pad/pop';
 import { useGlide } from './lib/glide';
 import { Foil } from './components/Foil';
 import { startFoil, startLight } from './lib/light';
+import { ResidentOutreachPortal } from './components/ResidentOutreach';
 import './pad/embed.css';
 
 /** The seven places, each with its own colour. */
@@ -1105,6 +1106,7 @@ export function App() {
       </main>
       </div>
       )}
+      {!EMBED && !tourScene && <ResidentOutreachPortal />}
       {!EMBED && !tourScene && pop.open && <Suspense fallback={null}><PopBox onPad={() => chooseView('pad')} /></Suspense>}
       {tourScene && (
         <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-black text-white" role="status">Opening tour…</div>}>

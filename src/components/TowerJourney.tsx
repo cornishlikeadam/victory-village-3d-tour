@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, Cctv, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, Hand, IdCard, Link2, Loader2, MessageCircleQuestion, MessageSquare, Move, RotateCcw, Sofa, Trees, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, Cctv, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, Hand, IdCard, Link2, Loader2, Mail, MessageCircleQuestion, MessageSquare, Move, RotateCcw, Sofa, Trees, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
@@ -30,6 +30,7 @@ import { hashWithLayout, layoutFromHash } from '../room-tools/arrange/layout';
 import { arrangeStore } from '../room-tools/arrange/store';
 import { ArrangeBar } from '../room-tools/arrange/ArrangeBar';
 import { closeHand, handStore, openHand, useHand } from '../room-tools/hand/store';
+import { BuildingFloorOutreachCard, RoomResidentsCard } from './ResidentOutreach';
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
@@ -423,6 +424,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
         </div>
       )}
       {!scene && <p className="tower-availability">A captured walkthrough is not available for this room yet.</p>}
+      <RoomResidentsCard roomId={selected.id} roomNumber={selected.roomNumber} building={route.building} floor={route.floor} />
       {onOpenMaintenance && route.building !== 'sand' && (
         <button className="tower-maintenance-link" type="button" onClick={() => onOpenMaintenance(selected.roomNumber)}>
           <Wrench size={14} aria-hidden="true" /> Log maintenance for {selected.roomNumber}
@@ -468,6 +470,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
           <a href="#/tower/surf/4/surf-3407?tool=arrange"><Move size={17} strokeWidth={1.5} aria-hidden="true" />Move furniture</a>
           <a href="#/tower/surf/4/surf-3407?tool=hand"><Hand size={17} strokeWidth={1.5} aria-hidden="true" />Move with your hand</a>
           <a href="#/ops/wiki?ask="><MessageCircleQuestion size={17} strokeWidth={1.5} aria-hidden="true" />Ask the wiki</a>
+          <a href="#/ops/contacts?residents=1"><Mail size={17} strokeWidth={1.5} aria-hidden="true" />Message residents</a>
           <a href="#/renders"><Camera size={17} aria-hidden="true" />Studio renders</a>
           <a href="#/ops"><Building2 size={17} strokeWidth={1.5} aria-hidden="true" />Operations hub</a>
           <a href="#/ops/comms"><MessageSquare size={17} strokeWidth={1.5} aria-hidden="true" />Teamchat</a>
@@ -640,7 +643,10 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             {!layout.fromPlan && <p className="tower-notice">Sand’s U shape comes from the map and aerial photo. Room positions follow the door numbers, site photos and scanned room sizes, not an architect sheet.</p>}
           </div>
           {rooms.some((r) => r.requiresFieldCheck) && <p className="tower-notice">Floor 5 layouts require field confirmation. Models are reference layouts.</p>}
-          {showRoom ? <>{roomDetail}{roomGrid}</> : onFoot ? placeList : <>{roomGrid}{placeList}{roomDetail}</>}
+          {!selected && !onFoot && (
+            <BuildingFloorOutreachCard building={route.building} floor={route.floor} isBuildingView={route.view === 'building'} />
+          )}
+          {showRoom ? <>{roomDetail}{roomGrid}</> : onFoot ? placeList : selected ? <>{roomGrid}{roomDetail}{placeList}</> : <>{roomGrid}{placeList}{roomDetail}</>}
         </div>
       </div>
     </section>

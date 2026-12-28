@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import data from '../data/neighborhood.osm.json';
 import { TURN } from '../room-tools/sun/bearing';
-import { boundsOf, holds, RING, RING_GAP } from './commons';
+import { boundsOf, holds } from './commons';
 import { makeParts, makePieces } from './commonScenery';
 import type { BuildingLayout, Point } from './layout';
 import { piece, type Part } from './pieces';
@@ -49,11 +49,30 @@ export function makeNeighborhood(layout: BuildingLayout) {
   };
 
   const nearHall = boundsOf(base.outline);
-  const site = (p: Point) => holds(nearHall, ...p, RING + RING_GAP);
+  const hallPad = boundsOf([
+    ...base.outline,
+    ...base.commons.flatMap((c) => c.rects.flatMap((r): Point[] => [[r.x0, r.z0], [r.x1, r.z1]])),
+  ]);
+  const overlaps = (a: ReturnType<typeof boundsOf>, b: ReturnType<typeof boundsOf>, pad = 0) =>
+    a.x1 > b.x0 - pad && a.x0 < b.x1 + pad && a.z1 > b.z0 - pad && a.z0 < b.z1 + pad;
+  // Negative `by` in holds() expands the rectangle outward so nothing intrudes on the active hall or its walkways.
+  const site = (p: Point, margin = 2) => holds(hallPad, p[0], p[1], -margin);
   // Outside cameras watch along these rectangles, so no added tree may plant in or near them.
   const outdoorRects = base.commons.filter((c) => c.outdoor).flatMap((c) => c.rects);
   const nearOutdoor = (p: Point) => outdoorRects.some((r) => holds(r, p[0], p[1], -5));
-  const onCampus = [...Object.values(anchors), ...buildings.filter((b) => b[2] === 'Victory 1 Garage').map((b) => b[3])].map((p) => p.map(local));
+  const anchorBoxes = Object.values(anchors).map((pts) => ({ pts, box: boundsOf(pts) }));
+  // Shift Victory 1 Garage & Boathouse together just east of Sand's east walkway when viewing Sand.
+  const eastFacilityNames = new Set(['Victory 1 Garage', 'Boathouse']);
+  const eastFacilitiesLocal = buildings.filter((b) => eastFacilityNames.has(b[2])).map((b) => b[3].map(local));
+  const eastMinX = eastFacilitiesLocal.length ? Math.min(...eastFacilitiesLocal.flatMap((pts) => pts.map((p) => p[0]))) : Infinity;
+  const eastShift = layout.building === 'sand' && eastMinX < hallPad.x1 + 2.4 ? (hallPad.x1 + 2.4) - eastMinX : 0;
+  const shiftEast = (pts: Point[], name: string): Point[] =>
+    eastShift > 0 && eastFacilityNames.has(name) ? pts.map(([x, z]): Point => [x + eastShift, z]) : pts;
+
+  const onCampus = [
+    ...Object.values(anchors).map((p) => p.map(local)),
+    ...buildings.filter((b) => eastFacilityNames.has(b[2])).map((b) => shiftEast(b[3].map(local), b[2])),
+  ];
   const roadPaths = roads.map(([name, width, points]) => ({ name, width, points: points.map(local) }));
   const railPaths = rail.map((p) => p.map(local));
   const polygon = development.map(local);
@@ -61,7 +80,7 @@ export function makeNeighborhood(layout: BuildingLayout) {
     new THREE.PlaneGeometry(2200, 2200).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#77765d', roughness: 1 }),
   );
-  ground.position.y = -0.46;
+  ground.position.y = -0.48;
   group.add(ground);
 
   const parts: Part[] = [];
@@ -84,12 +103,17 @@ export function makeNeighborhood(layout: BuildingLayout) {
     polygons.push(geo);
   };
 
-  for (const lawn of lawns) fill(lawn.map(local), -0.45, 0.035, '#637449');
+  for (const lawn of lawns) {
+    const lpts = lawn.map(local);
+    if (overlaps(boundsOf(lpts), hallPad, 1.5)) continue;
+    fill(lpts, -0.47, 0.024, '#637449');
+  }
   for (const { name, width, points } of roadPaths) {
     const artery = /Victory Drive|Montgomery Street|Bull Street/.test(name);
     for (const [a, b] of edges(points)) {
       const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
       if (length < 0.05) continue;
+      if (holds(nearHall, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.4)) continue;
       strip(a, b, width + 3.2, -0.28, 0.21, '#aaa293', 0.45);
       strip(a, b, width, -0.18, 0.14, artery ? '#4e4e51' : '#595858', 0.55);
       if (artery) for (let m = 3; m < length - 2; m += 6.5) {
@@ -100,7 +124,7 @@ export function makeNeighborhood(layout: BuildingLayout) {
   }
   for (const line of railPaths) for (const [a, b] of edges(line)) {
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
-    if (!length) continue;
+    if (!length || holds(nearHall, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -1)) continue;
     strip(a, b, 4.2, -0.23, 0.20, '#655a50', 0.4);
     for (let d = 0.33; d < length; d += 0.68) {
       box(a[0] + dx * d / length, -0.092, a[1] + dz * d / length, 2.45, 0.08, 0.20, '#413732', Math.atan2(dx, dz));
@@ -131,14 +155,17 @@ export function makeNeighborhood(layout: BuildingLayout) {
   const facades = ['#ad9d86', '#b6aaa0', '#a18574', '#ccbea1', '#9d9e8c', '#b5b0a3'];
   const roofs = ['#605851', '#777269', '#655e5c', '#726665', '#686970'];
   const mappedBuildings: Point[][] = [];
-  const drawBuilding = (pts: Point[], h: number, name: string, style: string, i: number) => {
+  const drawBuilding = (pts: Point[], h: number, name: string, style: string, i: number, campusHall = false) => {
     const [cx, cz] = midpoint(pts);
     if (Math.hypot(cx, cz) > 350 || inside([cx, cz], polygon)) return;
+    // Never allow any neighborhood building to overlap the active hall, its courtyard, or its perimeter walkways.
+    if (overlaps(boundsOf(pts), hallPad, 2) || pts.some((p) => site(p, 2))) return;
     mappedBuildings.push(pts);
     const bottom = -0.43, top = bottom + h;
-    const wall = pick(facades, i), cap = pick(roofs, i + 9);
+    const wall = campusHall ? '#c8bca8' : pick(facades, i);
+    const cap = campusHall ? '#6f685f' : pick(roofs, i + 9);
     fill(pts, bottom, h, wall, cap);
-    if (Math.hypot(cx, cz) > 165) return;
+    if (Math.hypot(cx, cz) > 190 && !campusHall) return;
     const front = outlineEdges(pts).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 4);
     const biggest = [...front].sort(([a, b], [c, d]) => Math.hypot(d[0] - c[0], d[1] - c[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]))[0];
     for (const [a, b] of front) {
@@ -147,24 +174,37 @@ export function makeNeighborhood(layout: BuildingLayout) {
       const side = inside([(a[0] + b[0]) / 2 + nx * 0.2, (a[1] + b[1]) / 2 + nz * 0.2], pts) ? -1 : 1;
       const facade = (u: number, y: number, w: number, height: number, d: number, color: string, offset = 0.035) =>
         box(a[0] + dx * u + nx * side * offset, y, a[1] + dz * u + nz * side * offset, w, height, d, color, yaw);
-      facade(0.5, top - 0.07, length, 0.18, 0.18, '#b4a896');
+      facade(0.5, top - 0.07, length, 0.18, 0.18, campusHall ? '#dfd3bf' : '#b4a896');
       const cols = Math.min(22, Math.ceil(length / 3.1));
       const store = style === 'store';
       for (let row = 1.62; row < h - 0.7; row += 3.05) for (let j = 0; j < cols; j++) {
         const u = (j + 0.5) / cols;
-        const pane = seed(i + j + row) > 0.79 ? '#95826a' : '#465257';
-        facade(u, bottom + row, store ? 1.65 : 1.03, store ? 1.51 : 1.19, 0.08, '#c1b4a2');
-        facade(u, bottom + row, store ? 1.46 : 0.85, store ? 1.34 : 1.01, 0.09, pane, 0.09);
+        const lit = seed(i + j + row) > (campusHall ? 0.62 : 0.79);
+        const pane = lit ? (campusHall ? '#dfaf72' : '#95826a') : '#465257';
+        facade(u, bottom + row, store ? 1.65 : campusHall ? 1.45 : 1.03, store ? 1.51 : 1.19, 0.08, campusHall ? '#3a322b' : '#c1b4a2');
+        facade(u, bottom + row, store ? 1.46 : campusHall ? 1.28 : 0.85, store ? 1.34 : 1.01, 0.09, pane, 0.09);
       }
-      if (store && name && biggest?.[0] === a && length > 4.5) {
-        sign(name, a, b, bottom + 2.85, Math.min(length * 0.8, 7.6), side);
-        facade(0.5, bottom + 2.46, length * 0.94, 0.19, 0.93, pick(['#667968', '#a36252', '#c3a471'], i), 0.48);
+      if ((store || campusHall) && name && biggest?.[0] === a && length > 4.5) {
+        sign(name, a, b, campusHall ? top - 1.1 : bottom + 2.85, Math.min(length * 0.8, 7.6), side);
+        if (store) facade(0.5, bottom + 2.46, length * 0.94, 0.19, 0.93, pick(['#667968', '#a36252', '#c3a471'], i), 0.48);
       }
     }
   };
-  buildings.forEach(([style, h, name, pts], i) => drawBuilding(pts.map(local), h, name, style, i));
+  buildings.forEach(([style, h, name, pts], i) => {
+    // Skip duplicate or sub-footprint OSM polygons inside any Victory Village hall (e.g. Sail's inner deck block or Sand's ground-floor Forage).
+    if (!eastFacilityNames.has(name)) {
+      const b = boundsOf(pts);
+      const insideAnyHall = anchorBoxes.some(({ pts: hallPts, box: hallBox }) =>
+        overlaps(b, hallBox, -1) && (pts.some((p) => inside(p, hallPts)) || hallPts.some((p) => inside(p, pts)) || inside(midpoint(pts), hallPts) || overlaps(b, hallBox, -4)));
+      if (insideAnyHall) return;
+    }
+    drawBuilding(shiftEast(pts.map(local), name), h, name, style, i);
+  });
+  const hallLabels: Record<BuildingLayout['building'], string> = { sand: 'Sand Hall', sail: 'Sail Hall', surf: 'Surf Hall' };
   Object.entries(anchors).forEach(([id, pts], i) => {
-    if (id !== layout.building) drawBuilding(pts.map(local), id === 'sand' ? 13.2 : 16.5, '', 'block', i + 70);
+    if (id !== layout.building) {
+      drawBuilding(pts.map(local), id === 'sand' ? 13.2 : 16.5, hallLabels[id as BuildingLayout['building']], 'block', i + 70, true);
+    }
   });
 
   // The documented 45th & Bull project site, represented at an illustrative podium stage.

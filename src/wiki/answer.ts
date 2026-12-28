@@ -3,6 +3,7 @@
 import { evalCell } from '../ops/formula.ts';
 import { estimateCompletion, STATUS_LABEL, type MaintenanceTask } from '../lib/maintenance.ts';
 import { BUILDING_NAMES, towerHash, type JourneyBuilding } from '../lib/journey.ts';
+import type { ResidentRecord } from '../lib/residents.ts';
 import type { ContactRecord, OpsState } from '../ops/types.ts';
 import { feet, plural, type Directory, type Unit } from '../pad/directory.ts';
 import { addUp, KINDS, SOURCE_LABEL, type CountRoom } from '../furniture/counts.ts';
@@ -47,6 +48,7 @@ export interface Facts {
   ops: OpsState;
   pages: { title: string; hint: string; hash: string; words: string }[];
   cameras?: CameraFact[];
+  residents?: ResidentRecord[];
 }
 
 const SHOWN = 12;
@@ -329,6 +331,27 @@ const cost: Answerer = (f, { place, text }, q) => {
 
 const residents: Answerer = (f, { place }) => {
   const units = unitsIn(place, f.dir), beds = units.reduce((n, u) => n + u.beds, 0), where = placeWords(place, f.dir);
+  if (f.residents?.length) {
+    const unitIds = new Set(units.map((u) => u.id));
+    const here = f.residents.filter((r) => unitIds.has(r.roomId));
+    if (here.length) {
+      return {
+        title: `Who stays in ${where}`,
+        text: `${plural(here.length, 'hypothetical resident')} across ${plural(units.length, 'room')} (${plural(beds, 'bed')}). These are sample names, @scad-demo.edu emails and 912-555 numbers for outreach testing — no real student records are stored.`,
+        columns: ['Name', 'Room & bed', 'Email', 'Phone'],
+        rows: here.slice(0, SHOWN).map((r) => {
+          const u = f.dir.byId.get(r.roomId);
+          return {
+            cells: [r.name, `${BUILDING_NAMES[r.building]} ${r.roomNumber} · ${r.bedLabel}`, r.email, r.phone],
+            href: u ? roomHref(u) : '#/ops/contacts?residents=1',
+          };
+        }),
+        total: here.length,
+        note: 'Open any room or Operations → Contacts → Residents to tap-select names, a room, a whole floor or a whole building for mass email or mass text.',
+        sources: [{ origin: 'sample', label: 'Hypothetical resident roster', href: '#/ops/contacts?residents=1' }, RECORD.directory],
+      };
+    }
+  }
   return { title: `Who stays in ${where}`, text: `That is not on this site, on purpose. This page is public, so it holds no resident names, room assignments or contact details. ${where} has ${plural(beds, 'bed')}${units.length > 1 ? ` in ${plural(units.length, 'room')}` : ''}. The housing office has the assignments.`, sources: [{ origin: 'none', label: 'Room assignments' }, RECORD.directory] };
 };
 

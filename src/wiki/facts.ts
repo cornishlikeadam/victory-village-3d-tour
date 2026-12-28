@@ -12,6 +12,7 @@ import { cameraStore, layoutOf } from '../cameras/store';
 import type { OpsState } from '../ops/types';
 import { DIR, PAGES } from '../pad/data';
 import { roomLights } from '../progress/progress';
+import { getResidentRoster } from '../lib/residentStore';
 import type { CameraFact, Facts } from './answer';
 import { passesPerHour } from './passes';
 
@@ -45,6 +46,7 @@ export function useFacts(ops: OpsState): (withCameras?: boolean) => Facts {
     const lights = roomLights(DIR.units, PACKS, checked);
     return (withCameras = false) => ({
       today: today(), dir: DIR, addresses: ADDRESSES, lights, furniture: COUNT_ROOMS, files: FILES, repairs: readTasks(), marks, arranged: arranged(), walkthroughs: WALKTHROUGHS, ops, pages: PAGES,
+      ...(ops.isSample ? { residents: getResidentRoster() } : {}),
       ...(withCameras ? { cameras: cameras() } : {}),
     });
   }, [ops, marks, checked]);
