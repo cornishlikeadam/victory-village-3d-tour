@@ -1,0 +1,1 @@
+import{r as s}from"./index-U2CujLg5.js";import{_ as i,L as c}from"./TowerJourney-BaViM26r.js";const n={w:.48,d:.52,h:.85},t=c({}),m=()=>s.useSyncExternalStore(t.subscribe,t.get);function p(o,e){t.set({room:o,grid:e,piece:e?{...i(e),...n,yaw:0}:void 0})}function f(o){const{piece:e}=t.get();e&&t.set({piece:{...e,...o}})}export{f as m,p as s,m as u};
