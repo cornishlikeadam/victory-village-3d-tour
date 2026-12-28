@@ -22,9 +22,9 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
 ];
 
 const PRIORITY_CLASS: Record<MaintenancePriority, string> = {
-  high: 'bg-red-500/20 text-red-300',
-  medium: 'bg-amber-500/20 text-amber-300',
-  low: 'bg-sky-500/20 text-sky-300',
+  high: 'bg-[#ff3b30]/12 text-[#c80014]',
+  medium: 'bg-[#ff9500]/15 text-[#a84a00]',
+  low: 'bg-[#af52de]/12 text-[#8944ab]',
 };
 
 export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDone, onGoToRoom }: {
@@ -154,14 +154,14 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
         <div className="min-w-0">
           <FloorMap floor={floor} selectedId={selected?.id ?? null} progress={progress} modelDone={modelDone} onSelect={onSelect} markers={floorMarkers} />
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]" aria-label="Maintenance legend">
-            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" /> High</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden="true" /> Medium</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-blue-600" aria-hidden="true" /> Low</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-green-600" aria-hidden="true" /> Done</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#e0251b]" aria-hidden="true" /> High</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#c65d00]" aria-hidden="true" /> Medium</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#8944ab]" aria-hidden="true" /> Low</span>
+            <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#248a3d]" aria-hidden="true" /> Done</span>
           </p>
         </div>
 
-        <aside className="min-w-0 rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))] p-4">
+        <aside className="min-w-0 vv-card rounded-[22px] border hairline-border bg-[rgb(var(--c-19191b))] p-4">
           {selected ? (
             <>
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -204,7 +204,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-1.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
-                    <input type="checkbox" checked={longLead} onChange={(e) => setLongLead(e.target.checked)} className="h-4 w-4 accent-[#f59e0b]" />
+                    <input type="checkbox" checked={longLead} onChange={(e) => setLongLead(e.target.checked)} className="h-4 w-4 accent-[#248a3d]" />
                     Part or vendor needed
                   </label>
                   <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.8125rem] font-medium">
@@ -215,7 +215,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
 
               <ul className="mt-3 space-y-2">
                 {shownTasks.map((t) => (
-                  <li key={t.id} className="rounded-[10px] border hairline-border bg-[rgb(var(--c-232325))] p-3">
+                  <li key={t.id} className="rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))] p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${PRIORITY_CLASS[t.priority]}`}>{PRIORITY_LABEL[t.priority]}</span>
                       <span className="rounded-full border hairline-border px-2 py-0.5 text-[0.6875rem] text-[rgb(var(--c-a1a1a6))]">{t.category}</span>
@@ -236,7 +236,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                   </li>
                 ))}
                 {shownTasks.length === 0 && (
-                  <li className="rounded-[10px] border border-dashed hairline-border-strong p-4 text-center text-[0.8125rem] text-[rgb(var(--c-85858b))]">
+                  <li className="rounded-[14px] border border-dashed hairline-border-strong p-4 text-center text-[0.8125rem] text-[rgb(var(--c-85858b))]">
                     No tasks {filter === 'all' ? 'for this room yet' : `matching “${FILTERS.find((f) => f.id === filter)?.label}”`}.
                   </li>
                 )}
@@ -258,14 +258,14 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                 <div className="mt-2 space-y-2">
                   {dispatch.groups.map((group) => (
                     <div key={group.trade} className="rounded-[8px] border hairline-border p-2">
-                      <p className="flex items-baseline justify-between text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[rgb(var(--c-f59e0b))]">
+                      <p className="flex items-baseline justify-between text-[0.6875rem] font-semibold text-[rgb(var(--c-f59e0b))]">
                         {group.trade}<span className="font-mono text-[0.625rem] text-[rgb(var(--c-85858b))]">{group.tasks.length}</span>
                       </p>
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {group.tasks.map((t) => (
                           <button key={t.id} type="button" onClick={() => onGoToRoom?.(t.roomId)}
                             className="inline-flex items-center gap-1 rounded-full border hairline-border px-2 py-0.5 font-mono text-[0.625rem] text-[rgb(var(--c-a1a1a6))] hover:border-[rgb(var(--c-f59e0b)/0.6)]">
-                            <span className={`h-1.5 w-1.5 rounded-full ${t.priority === 'high' ? 'bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-sky-500'}`} aria-hidden="true" />
+                            <span className={`h-1.5 w-1.5 rounded-full ${t.priority === 'high' ? 'bg-[#e0251b]' : t.priority === 'medium' ? 'bg-[#c65d00]' : 'bg-[#8944ab]'}`} aria-hidden="true" />
                             {t.roomId}
                           </button>
                         ))}

@@ -315,7 +315,8 @@ export function TowerStage({ building, floors, floor, progress, reduce, onSelect
       dpr={glbUrl ? [1, phone ? 1.5 : 2] : [1, phone ? 1.25 : 1.6]}
       frameloop={glbUrl ? 'demand' : 'always'}
       // Pointer maths uses offsets inside the canvas, so page scrolling need not re-measure it (or redraw).
-      resize={{ scroll: false }}
+      // Layout size, not the size on screen: the stage is still growing in when this is measured.
+      resize={{ scroll: false, offsetSize: true }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       camera={{ fov: 40, near: 0.05, far: 220, position: [10.6, 1.8, 12.8] }}
       style={{ width: '100%', height: '100%', display: 'block' }}

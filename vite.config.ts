@@ -81,7 +81,9 @@ const readOnlyLiveApi: Record<string, ProxyOptions> = {
 };
 
 // Project Pages lives at /victory-village-3d-tour/. Local builds stay at /.
-const base = process.env.GITHUB_PAGES === 'true' ? '/victory-village-3d-tour/' : '/';
+// This glass edition is published beside the original, at /victory-village-3d-tour/glass/, and
+// reads the room files the original already serves (VITE_ASSET_BASE, set by npm run build:pages).
+const base = process.env.GITHUB_PAGES === 'true' ? '/victory-village-3d-tour/glass/' : '/';
 
 export default defineConfig({
   base,

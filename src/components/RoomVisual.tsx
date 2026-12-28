@@ -33,8 +33,8 @@ class ViewerBoundary extends Component<{ children: React.ReactNode; fallback: Re
 
 function ViewerFallback() {
   return (
-    <div className="flex h-[320px] items-center justify-center rounded-[10px] border hairline-border bg-[rgb(var(--c-232325))]" role="status">
-      <p className="animate-pulse text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Opening 3D view…</p>
+    <div className="flex h-[320px] items-center justify-center rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))]" role="status">
+      <p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Opening 3D view…</p>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
   if (item.kind !== 'unit') {
     return (
       <div className="space-y-3">
-        <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-5 text-center">
+        <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-5 text-center">
           <Box className="h-6 w-6 text-[rgb(var(--c-85858b))]" aria-hidden="true" />
           <p className="max-w-[34rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]">{KIND_HINT[item.kind]}</p>
         </div>
@@ -88,7 +88,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
   const roomLabel = `Room ${roomNumber}`;
   const boundaryFallback = (
     <div className="space-y-2">
-      <div className="flex h-[220px] items-center justify-center rounded-[10px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
+      <div className="flex h-[220px] items-center justify-center rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
         <p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Photoreal view isn’t available on this device.</p>
       </div>
       {posterUrl && (
@@ -96,7 +96,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
           src={posterUrl}
           alt={`3D cutaway of ${roomLabel}`}
           loading="lazy"
-          className="w-full rounded-[10px] border hairline-border object-contain"
+          className="w-full rounded-[14px] border hairline-border object-contain"
         />
       )}
     </div>
@@ -105,7 +105,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
   return (
     <div className="space-y-3">
       {isEstimate(roomNumber) && (
-        <p className={`rounded-[8px] border px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))] ${checkedRooms.has(roomNumber) ? 'hairline-border' : 'border-[#e5533d]/50 bg-[#e5533d]/10'}`} data-testid="estimate-note">
+        <p className={`rounded-[8px] border px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))] ${checkedRooms.has(roomNumber) ? 'hairline-border' : 'border-[#ff3b30]/50 bg-[#ff3b30]/10'}`} data-testid="estimate-note">
           Estimated from the floor plan. {checkedRooms.has(roomNumber) ? 'Matched in Room Check.' : 'Awaiting a field match.'}{' '}
           <a className="underline" href={roomCheckUrl(roomNumber)}>Open {roomNumber} in Room Check</a>
         </p>
@@ -134,11 +134,11 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
             src={posterUrl}
             alt={`3D cutaway render of ${roomLabel}`}
             loading="lazy"
-            className="w-full rounded-[10px] border hairline-border object-contain"
+            className="w-full rounded-[14px] border hairline-border object-contain"
           />
         </div>
       ) : (
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-6 text-center" data-testid="model-coming">
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-6 text-center" data-testid="model-coming">
           <Box className="h-6 w-6 text-[rgb(var(--c-e9b44c))]" aria-hidden="true" />
           <p className="text-[0.9375rem] font-semibold text-[rgb(var(--c-ededed))]">Model coming</p>
           <p className="max-w-[30rem] text-[0.8125rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]">
@@ -228,7 +228,7 @@ function FilmSlot({ item, floor }: { item: TourItem; floor: TourFloor }) {
           controls
           playsInline
           preload="metadata"
-          className="w-full rounded-[10px] border hairline-border bg-black"
+          className="w-full rounded-[14px] border hairline-border bg-black"
           onError={() => setFilmMissing(true)}
           aria-label={`Walkthrough film — ${label}`}
         />
@@ -239,7 +239,7 @@ function FilmSlot({ item, floor }: { item: TourItem; floor: TourFloor }) {
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-[10px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-3.5">
+    <div className="flex items-center gap-3 rounded-[14px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-3.5">
       <Clapperboard className="h-5 w-5 shrink-0 text-[rgb(var(--c-85858b))]" aria-hidden="true" />
       <p className="text-[0.8125rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]">
         <span className="font-medium text-[rgb(var(--c-ededed))]">Video walkthrough — {label}, {floor.building === 'sail' ? 'Sail' : 'Surf'} Floor {floor.level}.</span>{' '}

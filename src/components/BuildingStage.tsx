@@ -47,7 +47,7 @@ export function BuildingStage({
       <Canvas
         dpr={[1, 1.5]}
         frameloop="demand"
-        resize={{ scroll: false }}
+        resize={{ scroll: false, offsetSize: true }}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
         camera={{ fov: 36, near: 0.08, far: 900, position: [70, 28, 90] }}
         style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none' }}

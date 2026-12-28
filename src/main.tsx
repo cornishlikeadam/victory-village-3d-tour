@@ -30,7 +30,13 @@ function boot(): void {
           </React.StrictMode>,
         );
       });
-      if (gate) gate.hidden = true;
+      if (gate && !gate.hidden) {
+        // The glass opens over the tour, then the gate is gone.
+        gate.classList.add('is-open');
+        gate.inert = true;
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.setTimeout(() => { gate.hidden = true; }, still ? 0 : 660);
+      }
     })
     .catch((error: unknown) => {
       booted = false;

@@ -162,8 +162,8 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
     <div className="demo-overlay" role="dialog" aria-modal="true" aria-labelledby="demo-title">
       <header className="demo-bar">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="text-[var(--finish-accent,#f3b562)]" aria-hidden="true" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f2ece2]">Streamline demo</span>
+          <Sparkles size={16} className="text-[var(--finish-accent,#ffffff)]" aria-hidden="true" />
+          <span className="font-mono text-[12px] text-[#f5f5f7]">Streamline demo</span>
         </div>
         <ol className="demo-steps" aria-label="Demo steps">
           {PHASES.slice(1).map((p, i) => <li key={p} aria-current={phase === p ? 'step' : undefined} data-on={step >= i + 1}>{PHASE_LABEL[p]}</li>)}
@@ -191,10 +191,10 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                   <article key={t.id} className={`demo-note demo-note--${i} ${i < revealed ? 'is-in' : ''}`} style={{ animationDelay: `${i * 90}ms` }}>
                     <div className="flex items-center gap-2">
                       <span className={`grid h-7 w-7 place-items-center rounded-full text-white ${PRIORITY_COLOR[t.priority]}`}><CategoryIcon category={t.category} className="h-3.5 w-3.5" /></span>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#f2ece2]">{TRADE_BY_CATEGORY[t.category]}</p>
-                      <span className="ml-auto font-mono text-[10px] text-[#f2ece2]/55">{t.roomId}</span>
+                      <p className="text-[12px] font-semibold text-[#f5f5f7]">{TRADE_BY_CATEGORY[t.category]}</p>
+                      <span className="ml-auto font-mono text-[12px] text-[#f5f5f7]/65">{t.roomId}</span>
                     </div>
-                    <p className="mt-1.5 text-[13px] leading-snug text-[#f2ece2]/85">{t.note}</p>
+                    <p className="mt-1.5 text-[13px] leading-snug text-[#f5f5f7]/85">{t.note}</p>
                   </article>
                 ))}
               </div>
@@ -231,10 +231,10 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                         <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${PRIORITY_COLOR[t.priority]}`}><CategoryIcon category={t.category} className="h-3 w-3" /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[12px] font-semibold">{t.roomId} · {TRADE_BY_CATEGORY[t.category]}</span>
-                          <span className="block truncate text-[11px] text-[#f2ece2]/60">{t.note}</span>
-                          <span className="block text-[11px] text-[#f2ece2]/80">{ACTIONS[i] ?? 'Reviewed.'}</span>
+                          <span className="block truncate text-[12px] text-[#f5f5f7]/60">{t.note}</span>
+                          <span className="block text-[12px] text-[#f5f5f7]/80">{ACTIONS[i] ?? 'Reviewed.'}</span>
                         </span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${t.status === 'done' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{t.status === 'done' ? 'Handled' : 'Needs you'}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] ${t.status === 'done' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>{t.status === 'done' ? 'Handled' : 'Needs you'}</span>
                       </li>
                     ))}
                   </ul>
@@ -248,7 +248,7 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                   <div className="w-full">
                     <div className="flex items-center gap-2">
                       <p className="demo-kicker">A few questions · {answered.length}/{QUESTIONS.length}</p>
-                      <span className="ml-auto flex gap-1" aria-hidden="true">{QUESTIONS.map((q) => <i key={q.id} className={`h-1.5 w-6 rounded-full ${answers[q.id] ? 'bg-[#f3b562]' : 'bg-[#f2ece2]/15'}`} />)}</span>
+                      <span className="ml-auto flex gap-1" aria-hidden="true">{QUESTIONS.map((q) => <i key={q.id} className={`h-1.5 w-6 rounded-full ${answers[q.id] ? 'bg-[#ffffff]' : 'bg-[#f5f5f7]/15'}`} />)}</span>
                     </div>
                     {current ? (
                       <>
@@ -262,7 +262,7 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                     ) : (
                       <>
                         <p id="demo-title" className="mt-1 text-[1.05rem] font-semibold">{staff} staff · {hours} hours · {FIRST_LABEL[first]} first</p>
-                        <p className="mt-1 max-w-[60ch] text-[12px] leading-relaxed text-[#f2ece2]/65">
+                        <p className="mt-1 max-w-[60ch] text-[12px] leading-relaxed text-[#f5f5f7]/65">
                           With {staff === 1 ? 'just you' : `${staff} staff`} and {hours} hour{hours === 1 ? '' : 's'}, the board clears in about {estimate.label}.{' '}
                           {first === 'water' ? 'Water goes first, so the burst pipe leads.' : first === 'ac' ? 'AC goes first, so the no-heat room leads.' : 'Residents first, so the occupied rooms lead.'}
                           {hours < 3 ? ' You will need a second pass tomorrow for the rest.' : ''}
@@ -281,10 +281,10 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                       <p className="demo-kicker">Estimated time to clear</p>
                       <p id="demo-title" className="demo-estimate">{estimate.label}{estimate.longLead ? ' + long-lead' : ''}</p>
                     </div>
-                    <p className="max-w-[34ch] text-[11px] leading-relaxed text-[#f2ece2]/55">A part or vendor item adds about a month however hard you push, like the Surf corner glass.</p>
+                    <p className="max-w-[34ch] text-[12px] leading-relaxed text-[#f5f5f7]/65">A part or vendor item adds about a month however hard you push, like the Surf corner glass.</p>
                   </div>
-                  <label className="mt-3 block text-[11px] text-[#f2ece2]/70" htmlFor="demo-adherence">How closely will you stick to the plan? <strong className="text-[#f2ece2]">{adherence}%</strong></label>
-                  <input id="demo-adherence" type="range" min={0} max={100} value={adherence} onChange={(e) => setAdherence(Number(e.target.value))} className="w-full accent-[#f3b562]" />
+                  <label className="mt-3 block text-[12px] text-[#f5f5f7]/70" htmlFor="demo-adherence">How closely will you stick to the plan? <strong className="text-[#f5f5f7]">{adherence}%</strong></label>
+                  <input id="demo-adherence" type="range" min={0} max={100} value={adherence} onChange={(e) => setAdherence(Number(e.target.value))} className="w-full accent-[#ffffff]" />
                   <div className="mt-3 flex justify-end">
                     <button type="button" onClick={() => setPhase('log')} className="demo-primary">Follow the plan <ArrowRight size={15} aria-hidden="true" /></button>
                   </div>
@@ -297,26 +297,26 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                   <div className="flex flex-wrap gap-1.5">
                     {QUICK.map((q) => (
                       <button key={q.label} type="button" onClick={() => { setProblem(q.note); setCategory(q.category); setPriority(q.priority); setLongLead(Boolean(q.longLead)); }}
-                        className="min-h-8 rounded-full border border-[#f2ece2]/25 px-3 text-[11px] text-[#f2ece2]/80 hover:border-[#f3b562]">{q.label}</button>
+                        className="min-h-8 rounded-full border border-[#f5f5f7]/25 px-3 text-[12px] text-[#f5f5f7]/80 hover:border-[#ffffff]">{q.label}</button>
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input value={problem} onChange={(e) => setProblem(e.target.value)} placeholder="Type a problem…" aria-label="Describe the problem" className="min-h-11 min-w-[220px] flex-1 rounded-[8px] border border-[#f2ece2]/20 bg-[#1c1814] px-3 text-[13px] text-[#f2ece2] placeholder:text-[#f2ece2]/40" />
-                    <select value={targetRoom} onChange={(e) => setTargetRoom(e.target.value)} aria-label="Room" className="min-h-11 rounded-[8px] border border-[#f2ece2]/20 bg-[#1c1814] px-2 text-[12px] text-[#f2ece2]">
+                    <input value={problem} onChange={(e) => setProblem(e.target.value)} placeholder="Type a problem…" aria-label="Describe the problem" className="min-h-11 min-w-[220px] flex-1 rounded-[8px] border border-[#f5f5f7]/20 bg-[#2c2c2e] px-3 text-[13px] text-[#f5f5f7] placeholder:text-[#f5f5f7]/40" />
+                    <select value={targetRoom} onChange={(e) => setTargetRoom(e.target.value)} aria-label="Room" className="min-h-11 rounded-[8px] border border-[#f5f5f7]/20 bg-[#2c2c2e] px-2 text-[12px] text-[#f5f5f7]">
                       {units.map((u) => <option key={u.id} value={u.id}>{itemTitle(u)}</option>)}
                     </select>
-                    <select value={category} onChange={(e) => setCategory(e.target.value as MaintenanceCategory)} aria-label="Category" className="min-h-11 rounded-[8px] border border-[#f2ece2]/20 bg-[#1c1814] px-2 text-[12px] text-[#f2ece2]">
+                    <select value={category} onChange={(e) => setCategory(e.target.value as MaintenanceCategory)} aria-label="Category" className="min-h-11 rounded-[8px] border border-[#f5f5f7]/20 bg-[#2c2c2e] px-2 text-[12px] text-[#f5f5f7]">
                       {(Object.keys(TRADE_BY_CATEGORY) as MaintenanceCategory[]).map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <div className="flex gap-1 rounded-full border border-[#f2ece2]/20 p-1" role="group" aria-label="Priority">
+                    <div className="flex gap-1 rounded-full border border-[#f5f5f7]/20 p-1" role="group" aria-label="Priority">
                       {(['low', 'medium', 'high'] as const).map((p) => (
-                        <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)} className={`min-h-7 rounded-full px-2.5 text-[10px] font-semibold uppercase ${priority === p ? `${PRIORITY_COLOR[p]} text-white` : 'text-[#f2ece2]/55'}`}>{p}</button>
+                        <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)} className={`min-h-7 rounded-full px-2.5 text-[12px] font-semibold ${priority === p ? `${PRIORITY_COLOR[p]} text-white` : 'text-[#f5f5f7]/65'}`}>{p}</button>
                       ))}
                     </div>
-                    <label className="flex items-center gap-1.5 text-[11px] text-[#f2ece2]/65">
-                      <input type="checkbox" checked={longLead} onChange={(e) => setLongLead(e.target.checked)} className="h-4 w-4 accent-[#f3b562]" /> Part or vendor needed
+                    <label className="flex items-center gap-1.5 text-[12px] text-[#f5f5f7]/65">
+                      <input type="checkbox" checked={longLead} onChange={(e) => setLongLead(e.target.checked)} className="h-4 w-4 accent-[#ffffff]" /> Part or vendor needed
                     </label>
                     <button type="button" onClick={logProblem} disabled={!problem.trim() || !targetRoom} className="demo-primary ml-auto">Log it <Check size={15} aria-hidden="true" /></button>
                     <button type="button" onClick={() => setPhase('resolve')} className="demo-ghost">Clear the board <ArrowRight size={14} aria-hidden="true" /></button>
@@ -333,10 +333,10 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                     </div>
                     <button type="button" onClick={resolveNext} disabled={!open.length} className="demo-primary">Resolve next <Check size={15} aria-hidden="true" /></button>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#f2ece2]/10">
-                    <div className="h-full rounded-full bg-[#f3b562] transition-[width] duration-500" style={{ width: `${demoTasks.length ? (solved / demoTasks.length) * 100 : 0}%` }} />
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#f5f5f7]/10">
+                    <div className="h-full rounded-full bg-[#ffffff] transition-[width] duration-500" style={{ width: `${demoTasks.length ? (solved / demoTasks.length) * 100 : 0}%` }} />
                   </div>
-                  <p className="mt-2 text-[11px] text-[#f2ece2]/55">{solved} of {demoTasks.length} cleared · blips drop off as you go.</p>
+                  <p className="mt-2 text-[12px] text-[#f5f5f7]/65">{solved} of {demoTasks.length} cleared · blips drop off as you go.</p>
                 </div>
               )}
 
@@ -344,11 +344,11 @@ export function MaintenanceDemo({ floor, selectedRoomId, onSelectRoom, progress,
                 <div className="w-full">
                   <p className="demo-kicker">Board clear</p>
                   <p id="demo-title" className="demo-estimate">{solved} tasks cleared</p>
-                  <label className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[#f2ece2]/75">
-                    <input type="checkbox" checked={remind} onChange={(e) => { setRemind(e.target.checked); onReminder(e.target.checked ? remindAt : null); }} className="h-4 w-4 accent-[#f3b562]" />
+                  <label className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[#f5f5f7]/75">
+                    <input type="checkbox" checked={remind} onChange={(e) => { setRemind(e.target.checked); onReminder(e.target.checked ? remindAt : null); }} className="h-4 w-4 accent-[#ffffff]" />
                     <Clock size={14} aria-hidden="true" /> Remind me each morning at
-                    <input type="time" value={remindAt} onChange={(e) => { setRemindAt(e.target.value); if (remind) onReminder(e.target.value); }} aria-label="Reminder time" className="rounded-[6px] border border-[#f2ece2]/20 bg-[#1c1814] px-1.5 py-1 text-[12px] text-[#f2ece2]" />
-                    <span className="text-[10px] text-[#f2ece2]/45">(shows when you open the app)</span>
+                    <input type="time" value={remindAt} onChange={(e) => { setRemindAt(e.target.value); if (remind) onReminder(e.target.value); }} aria-label="Reminder time" className="rounded-[6px] border border-[#f5f5f7]/20 bg-[#2c2c2e] px-1.5 py-1 text-[12px] text-[#f5f5f7]" />
+                    <span className="text-[12px] text-[#f5f5f7]/65">(shows when you open the app)</span>
                   </label>
                   <div className="mt-3 flex justify-end">
                     <button type="button" onClick={onClose} className="demo-primary">Finish demo <Check size={15} aria-hidden="true" /></button>

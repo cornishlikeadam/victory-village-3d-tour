@@ -1,138 +1,166 @@
-/* Tower explorer: a warm, cinematic stage over the Victory Village dark theme.
-   Scoped to .tower-journey so the rest of the site keeps its own type scale. */
+/* Tower explorer: the building is a black stage on a white page, and every control
+   over it is glass. Scoped to .tower-journey. */
 .tower-journey {
-  --tower-ink: #f2ece2;
-  --tower-muted: rgba(242, 236, 226, 0.58);
-  --tower-faint: rgba(242, 236, 226, 0.34);
-  --tower-line: rgba(242, 236, 226, 0.13);
-  --tower-line-strong: rgba(242, 236, 226, 0.22);
-  --tower-bg: #131110;
-  --tower-panel: #191614;
-  --tower-accent: #f3b562;
-  --tower-accent-ink: #1f1a13;
-  --tower-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --tower-cond: 'Oswald', 'Arial Narrow', sans-serif;
-  --tower-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
-  --tower-stage-h: min(520px, calc(100dvh - 220px));
+  --tower-ink: #1d1d1f;
+  --tower-muted: #515154;
+  --tower-line: rgb(0 0 0 / 0.1);
+  --tower-line-strong: rgb(0 0 0 / 0.16);
+  --tower-panel-w: 392px;
+  --tower-gap: 14px;
+  --tower-stage-h: clamp(520px, calc(100dvh - 272px), 860px);
   color: var(--tower-ink);
 }
 
 /* ---------- hero ---------- */
-.tower-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 6px 0 26px; }
-.tower-kicker { font: 500 10.5px/1.4 var(--tower-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--tower-accent); }
-.tower-hero h2 { margin: 12px 0 8px; max-width: 680px; font: 400 clamp(30px, 3.8vw, 48px)/1.04 var(--tower-serif); letter-spacing: -0.02em; }
-.tower-hero h2 em { font-style: italic; color: var(--tower-accent); }
-.tower-sub { max-width: 46ch; color: var(--tower-muted); font-size: 14px; line-height: 1.6; }
-.tower-buildings { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--tower-line); border-radius: 999px; background: rgba(242, 236, 226, 0.02); }
-.tower-buildings button { min-height: 44px; padding: 0 24px; border-radius: 999px; font: 500 12px/1 var(--tower-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tower-muted); transition: background-color 180ms, color 180ms; }
-.tower-buildings button:hover { color: var(--tower-ink); }
-.tower-buildings button[aria-pressed='true'] { background: var(--tower-ink); color: #171310; }
+.tower-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 0 4px 24px; }
+.tower-kicker { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--tower-muted); }
+.tower-hero h2 { font-size: clamp(38px, 4.9vw, 68px); font-weight: 600; line-height: 1.04; letter-spacing: -0.035em; }
+.tower-hero h2 em { font-style: normal; color: #86868b; }
+.tower-sub { margin-top: 12px; max-width: 60ch; color: var(--tower-muted); font-size: 17px; line-height: 1.45; letter-spacing: -0.01em; }
+.tower-buildings { display: flex; flex: none; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 0.055); }
+.tower-buildings::before { --glide: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.16)); }
+.tower-buildings button { min-height: 44px; padding: 0 28px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--tower-muted); }
+.tower-buildings button:hover, .tower-buildings button[aria-pressed='true'] { color: var(--tower-ink); }
 
-/* ---------- layout ---------- */
-.tower-experience { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(360px, 0.92fr); gap: 14px; align-items: start; }
-.tower-stage-shell { position: relative; height: var(--tower-stage-h); border: 1px solid var(--tower-line); border-radius: 18px; overflow: hidden; background: #0d0b09; }
-.tower-canvas-sticky { position: absolute; inset: 0; }
-.tower-canvas-layer { position: absolute; inset: 0; }
-.tower-canvas-layer.is-hidden { visibility: hidden; }
+/* ---------- stage ---------- */
+.tower-experience { position: relative; }
+.tower-stage-shell { position: relative; height: var(--tower-stage-h); border-radius: 32px; overflow: hidden; background: #0b0a0c; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.35); isolation: isolate; animation: stage-in 1100ms var(--ease) backwards; }
+@keyframes stage-in { from { opacity: 0; transform: translateY(36px) scale(0.965); } }
+/* The picture runs under the glass panel, and is widened to the left so the building stays in the clear part. */
+.tower-canvas-sticky { position: absolute; inset: 0 0 0 calc(-1 * var(--tower-panel-w)); }
+.tower-canvas-layer { position: absolute; inset: 0; animation: vv-fade 700ms ease backwards; }
 .tower-building { position: absolute; inset: 0; }
 .tower-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.tower-tags span { position: absolute; left: 0; top: 0; padding: 3px 6px; border-radius: 999px; background: rgba(19, 17, 16, 0.62); font: 500 10px/1 var(--tower-mono); letter-spacing: 0.04em; color: var(--tower-ink); }
+.tower-tags span { position: absolute; left: 0; top: 0; padding: 4px 7px; border-radius: 999px; background: rgb(0 0 0 / 0.66); font-size: 11px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; }
 
-/* ---------- stage overlay ---------- */
-/* A pale room can fill the stage, so its labels sit on their own soft shade. */
-.tower-experience.is-room .tower-stage-ui::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(13, 11, 9, 0.62), transparent 96px, transparent calc(100% - 84px), rgba(13, 11, 9, 0.62)); }
+/* ---------- controls on the stage ---------- */
+/* Rooms and halls can be pale, so the labels sit on their own soft shade. */
+.tower-stage-ui::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0.42), transparent 120px, transparent calc(100% - 130px), rgb(0 0 0 / 0.5)); }
 .tower-experience.is-room .tower-floor-display span, .tower-experience.is-room .tower-floor-display strong { display: none; }
-.tower-stage-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; pointer-events: none; }
+.tower-stage-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 24px calc(var(--tower-panel-w) + 32px) 24px 28px; pointer-events: none; color: #fff; }
 .tower-stage-ui button { pointer-events: auto; }
 .tower-stage-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.tower-stage-name span { display: block; font: 500 9.5px/1.4 var(--tower-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tower-muted); }
-.tower-stage-name strong { display: block; margin-top: 3px; font: 500 20px/1.1 var(--tower-cond); letter-spacing: 0.06em; text-transform: uppercase; }
-.tower-stage-chip { font: 500 9.5px/1 var(--tower-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tower-ink); border: 1px solid var(--tower-line-strong); border-radius: 999px; padding: 8px 12px; background: rgba(19, 17, 16, 0.5); backdrop-filter: blur(8px); }
+.tower-stage-name { min-width: 0; white-space: nowrap; }
+.tower-stage-name span { display: block; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 0.82); }
+.tower-stage-name strong { display: block; font-size: 22px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
 .tower-journey[data-view='building'] .tower-floor-display strong { display: none; }
-.tower-journey[data-view='hall'] .tower-floor-display strong { font-size: clamp(28px, 4vw, 42px); text-shadow: none; }
+.tower-journey[data-view='hall'] .tower-floor-display strong { font-size: clamp(40px, 5vw, 64px); }
 .tower-stage-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.tower-floor-display span { display: block; font: 500 9.5px/1.4 var(--tower-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tower-muted); }
-.tower-floor-display strong { display: block; font: 500 clamp(64px, 7.6vw, 104px)/0.82 var(--tower-cond); letter-spacing: -0.01em; color: var(--tower-ink); font-variant-numeric: tabular-nums; text-shadow: 0 0 34px rgba(245, 178, 94, 0.28); }
-.tower-floor-display small { display: block; margin-top: 7px; font: 400 10px/1.4 var(--tower-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tower-muted); }
-.tower-hint { display: flex; align-items: center; gap: 6px; font: 400 9.5px/1.6 var(--tower-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tower-muted); text-align: right; }
+.tower-floor-display span { display: block; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 0.82); }
+.tower-floor-display strong { display: block; font-size: clamp(72px, 9vw, 136px); font-weight: 600; line-height: 0.92; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; animation: floor-in 720ms var(--ease) backwards; }
+@keyframes floor-in { from { opacity: 0; transform: translateY(0.3em); filter: blur(10px); } }
+.tower-floor-display small { display: block; margin-top: 8px; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 0.82); }
 .tower-stage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.tower-enter, .tower-exit { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font: 500 10px/1 var(--tower-mono); letter-spacing: 0.1em; text-transform: uppercase; }
-.tower-enter { border: 0; background: var(--tower-accent); color: var(--tower-accent-ink); }
-.tower-enter:hover { filter: brightness(1.06); }
-.tower-exit { border: 1px solid var(--tower-line-strong); background: rgba(19, 17, 16, 0.55); backdrop-filter: blur(8px); color: var(--tower-ink); }
-.tower-exit:hover { border-color: var(--tower-accent); color: var(--tower-accent); }
-.tower-model-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--tower-line); border-radius: 999px; background: rgba(19, 17, 16, 0.72); backdrop-filter: blur(10px); font: 400 10px/1 var(--tower-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tower-muted); }
+.tower-enter, .tower-exit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 200ms ease, transform 180ms var(--ease); }
+.tower-enter { background: #fff; color: #1d1d1f; }
+.tower-enter:hover { background: #e8e8ed; }
+.tower-exit, .tower-model-status {
+  background: rgb(30 28 32 / 0.46); color: #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.tower-exit::after { background: radial-gradient(5rem circle at var(--mx, 50%) var(--my, 0), rgb(255 255 255 / 0.36), transparent 70%); }
+.tower-exit:hover { background: rgb(30 28 32 / 0.6); }
+.tower-model-status { position: absolute; left: calc((100% - var(--tower-panel-w)) / 2); top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; font-size: 14px; animation: vv-fade 300ms 250ms ease backwards; }
 .tower-spin { animation: tower-spin 1s linear infinite; }
 @keyframes tower-spin { to { transform: rotate(360deg); } }
 
-.tower-floor-rail { position: absolute; top: 50%; right: 14px; z-index: 3; transform: translateY(-50%); display: flex; flex-direction: column-reverse; gap: 5px; }
-.tower-floor-rail button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid transparent; color: var(--tower-muted); background: rgba(19, 17, 16, 0.55); backdrop-filter: blur(8px); font: 400 11px/1 var(--tower-mono); transition: color 160ms, border-color 160ms, background-color 160ms; }
-.tower-floor-rail button:hover { color: var(--tower-ink); border-color: var(--tower-line-strong); }
-.tower-floor-rail button[aria-current] { border-color: var(--tower-accent); color: var(--tower-accent); box-shadow: inset 0 0 0 1px rgba(243, 181, 98, 0.18), 0 0 18px rgba(243, 181, 98, 0.16); }
-.tower-floor-rail button:disabled { opacity: 0.28; }
+.tower-floor-rail {
+  position: absolute; bottom: 24px; right: calc(var(--tower-panel-w) + 32px); z-index: 3; display: flex; flex-direction: column-reverse; padding: 4px; border-radius: 999px;
+  background: rgb(30 28 32 / 0.46); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.tower-floor-rail::before { --glide: #fff; }
+.tower-floor-rail button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; transition: color 260ms ease, transform 160ms var(--ease); }
+.tower-floor-rail button:not([aria-current]):not(:disabled):hover { transform: scale(1.12); }
+.tower-floor-rail button[aria-current] { color: #1d1d1f; }
+.tower-floor-rail button:disabled { opacity: 0.35; }
 
-.tower-stage-fallback { display: grid; place-content: center; justify-items: center; gap: 14px; height: 100%; padding: 32px; text-align: center; color: var(--tower-muted); background: radial-gradient(ellipse at 50% 40%, rgba(245, 178, 94, 0.1), transparent 60%), #14110e; }
-.tower-stage-fallback img { max-width: min(100%, 420px); max-height: 62%; object-fit: contain; border-radius: 10px; background: #f7f3ea; }
-.tower-stage-fallback p { max-width: 34ch; font-size: 12px; line-height: 1.6; }
+.tower-stage-fallback { display: grid; place-content: center; justify-items: center; gap: 14px; height: 100%; padding: 32px 32px 32px calc(32px + var(--tower-panel-w)); text-align: center; color: rgb(255 255 255 / 0.82); }
+.tower-stage-fallback img { max-width: min(100%, 420px); max-height: 62%; object-fit: contain; border-radius: 16px; background: #fff; }
+.tower-stage-fallback p { max-width: 34ch; font-size: 14px; line-height: 1.5; }
 
-/* ---------- side panel ---------- */
-.tower-panel { max-height: var(--tower-stage-h); overflow-y: auto; padding: 24px; border: 1px solid var(--tower-line); border-radius: 18px; background: linear-gradient(180deg, #1b1714, #151210); scrollbar-width: thin; scrollbar-color: rgba(242, 236, 226, 0.2) transparent; }
-.tower-floor-heading h3 { margin: 8px 0 6px; font: 400 30px/1.08 var(--tower-serif); letter-spacing: -0.015em; }
-.tower-floor-heading > p:last-child { color: var(--tower-muted); font-size: 13px; line-height: 1.55; }
-.tower-notice { margin-top: 14px; padding-left: 12px; border-left: 2px solid var(--tower-accent); font-size: 11.5px; line-height: 1.5; color: var(--tower-muted); }
-.tower-rooms { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0; }
-.tower-rooms button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 58px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--tower-line); border-radius: 8px; background: rgba(242, 236, 226, 0.02); font: 400 11.5px/1 var(--tower-mono); color: var(--tower-ink); transition: background-color 160ms, border-color 160ms, color 160ms; }
-.tower-rooms button:hover { border-color: var(--tower-line-strong); background: rgba(242, 236, 226, 0.06); }
-.tower-rooms button[aria-pressed='true'] { border-color: var(--tower-accent); background: rgba(243, 181, 98, 0.16); color: var(--tower-accent); }
-.tower-room-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 18px 0 10px; border-top: 1px solid var(--tower-line); }
-.tower-room-title h4 { font: 400 24px/1.1 var(--tower-serif); }
-.tower-room-title > span { font: 400 9.5px/1.4 var(--tower-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tower-muted); }
+/* ---------- glass panel ---------- */
+.tower-panel { position: absolute; top: 16px; right: 16px; z-index: 4; width: var(--tower-panel-w); max-height: calc(var(--tower-stage-h) - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border-radius: 24px; background: rgb(255 255 255 / 0.76); scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; animation: panel-in 900ms 260ms var(--ease) backwards; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(28px); } }
+.tower-floor-heading h3 { margin: 2px 0 6px; font-size: 26px; font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
+.tower-floor-heading > p:last-child { color: var(--tower-muted); font-size: 14px; line-height: 1.5; }
+.tower-notice { margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: rgb(255 204 0 / 0.2); font-size: 13px; line-height: 1.45; color: #3a3a3c; }
+.tower-notice a { text-decoration: underline; }
+.tower-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 18px 0; }
+.tower-rooms button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 6px; border-radius: 12px; background: rgb(0 0 0 / 0.055); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tower-ink); transition: background-color 200ms ease, color 200ms ease, transform 220ms var(--ease); animation: tile-in 480ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 16ms + 120ms); }
+.tower-rooms button:hover { background: rgb(0 0 0 / 0.1); transform: translateY(-2px); }
+.tower-rooms button:active { transform: scale(0.96); }
+.tower-rooms button[aria-pressed='true'] { background: #1d1d1f; color: #fff; }
+.tower-rooms button svg { color: #8944ab; }
+.tower-rooms button[aria-pressed='true'] svg { color: #dfb0f5; }
+.tower-room-detail { animation: vv-view 520ms var(--ease) backwards; }
+.tower-room-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 18px 0 10px; border-top: 1px solid var(--tower-line); }
+.tower-room-title h4 { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.tower-room-title > span { font-size: 13px; line-height: 1.4; color: var(--tower-muted); }
 .tower-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.tower-badges span { padding: 5px 8px; border: 1px solid var(--tower-line); border-radius: 999px; font: 400 9px/1 var(--tower-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tower-muted); }
-.tower-badges span.is-warn { border-color: rgba(243, 181, 98, 0.5); color: var(--tower-accent); }
-.tower-room-poster { width: 100%; height: 210px; object-fit: contain; border-radius: 10px; background: #f7f3ea; }
+.tower-badges span { padding: 6px 10px; border-radius: 999px; background: rgb(0 0 0 / 0.06); font-size: 12px; font-weight: 500; line-height: 1; color: #3a3a3c; }
+.tower-badges span.is-warn { background: rgb(255 204 0 / 0.36); color: #4a3500; }
+.tower-badges span.is-scan { background: rgb(175 82 222 / 0.18); color: #6b2f8a; }
+.tower-badges span.is-done { background: rgb(52 199 89 / 0.22); color: #0f5223; }
+.tower-room-poster { width: 100%; height: 210px; object-fit: contain; border-radius: 16px; background: #fff; }
 .tower-entry-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.tower-entry-modes button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 8px 14px; border: 1px solid var(--tower-line-strong); border-radius: 999px; font: 500 10px/1 var(--tower-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tower-ink); transition: border-color 160ms, background-color 160ms; }
-.tower-entry-modes button:hover { border-color: var(--tower-accent); }
-.tower-entry-modes button:first-child { border-color: var(--tower-accent); background: var(--tower-accent); color: var(--tower-accent-ink); }
-.tower-record-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; margin-top: 10px; font: 400 11px/1.4 var(--tower-mono); letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 3px; color: var(--tower-ink); }
-.tower-maintenance-link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 10px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--tower-line-strong); border-radius: 999px; font: 500 10px/1 var(--tower-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tower-ink); }
-.tower-maintenance-link:hover { border-color: var(--tower-accent); color: var(--tower-accent); }
-.tower-availability { margin-top: 12px; font-size: 11.5px; color: var(--tower-muted); }
-.tower-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; padding: 24px; text-align: center; color: var(--tower-muted); font-size: 13px; }
+.tower-entry-modes button, .tower-maintenance-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(0 0 0 / 0.06); font-size: 14px; font-weight: 500; color: var(--tower-ink); }
+.tower-entry-modes button:hover, .tower-maintenance-link:hover { background: rgb(0 0 0 / 0.11); }
+.tower-entry-modes button svg { transition: transform 260ms var(--ease); }
+.tower-entry-modes button:hover svg { transform: translate(2px, -2px); }
+.tower-entry-modes button:first-child { background: #1d1d1f; color: #fff; }
+.tower-entry-modes button:first-child:hover { background: #3a3a3c; }
+.tower-maintenance-link { margin-top: 10px; margin-right: 12px; }
+.tower-record-link { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 44px; margin-top: 6px; font-size: 14px; text-decoration: underline; text-decoration-color: rgb(0 0 0 / 0.3); text-underline-offset: 3px; color: var(--tower-ink); }
+.tower-availability { margin-top: 12px; font-size: 13px; color: var(--tower-muted); }
+.tower-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 120px; padding: 16px; text-align: center; color: var(--tower-muted); font-size: 14px; }
+
+/* Surf estimates that nobody has checked on site stay red. */
+.tower-rooms button[data-unchecked] { background: rgb(255 59 48 / 0.15); color: #8f0010; }
+.tower-rooms button[data-unchecked]:hover { background: rgb(255 59 48 / 0.26); }
+.tower-rooms button[data-unchecked][aria-pressed='true'] { background: #c80014; color: #fff; }
+.tower-badges .is-unchecked { background: rgb(255 59 48 / 0.16); color: #8f0010; }
 
 /* ---------- focus ---------- */
-.tower-journey button:focus-visible, .tower-journey a:focus-visible, .tower-ride:focus-visible { outline: 2px solid var(--tower-accent); outline-offset: 2px; }
+.tower-journey button:focus-visible, .tower-journey a:focus-visible { outline: 2px solid #1d1d1f; outline-offset: 2px; }
+.tower-stage-shell button:focus-visible { outline-color: #fff; }
 
 /* ---------- responsive ---------- */
+@media (max-width: 1240px) { .tower-journey { --tower-panel-w: 340px; } .tower-stage-actions .tower-exit { padding: 0 13px; } }
+@media (max-width: 1239px) and (min-width: 1024px) { .tower-stage-actions .tower-exit[aria-label] span, .tower-stage-actions .tower-exit[aria-live] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 1023px) {
-  .tower-experience { grid-template-columns: 1fr; }
-  .tower-panel { max-height: none; }
+  .tower-journey { --tower-panel-w: 0px; }
+  .tower-stage-ui { padding: 20px; }
+  .tower-floor-rail { right: 20px; bottom: 20px; }
+  .tower-panel { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: 12px; background: rgb(255 255 255 / 0.8); }
 }
 @media (max-width: 767px) {
-  .tower-journey { --tower-stage-h: 430px; }
-  .tower-hero { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .tower-buildings { width: 100%; }
+  .tower-journey { --tower-stage-h: 460px; }
+  .tower-hero { flex-direction: column; align-items: stretch; gap: 18px; padding-bottom: 16px; }
+  .tower-sub { font-size: 15px; margin-top: 8px; }
   .tower-buildings button { flex: 1; padding: 0 12px; }
+  .tower-stage-shell { border-radius: 24px; }
   .tower-stage-ui { padding: 14px; }
-  .tower-stage-chip { display: none; }
-  .tower-floor-display strong { font-size: 64px; }
-  .tower-hint { display: none; }
-  .tower-floor-rail { right: 10px; }
-  .tower-floor-rail button { width: 34px; height: 34px; }
+  .tower-stage-actions { flex-wrap: nowrap; gap: 6px; }
+  .tower-enter { padding: 0 14px; }
+  .tower-stage-actions .tower-exit { width: 44px; padding: 0; }
+  .tower-stage-actions .tower-exit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tower-floor-display strong { font-size: 84px; }
+  .tower-floor-rail { right: 14px; bottom: 14px; }
   .tower-panel { padding: 18px; }
   /* In a room the stage stays on screen, so a finish can be seen while it is being picked. */
   .tower-experience.is-room { --tower-stage-h: min(340px, 38dvh); }
-  .tower-experience.is-room .tower-stage-shell { position: sticky; top: var(--tower-header, 0px); z-index: 5; }
+  .tower-experience.is-room .tower-stage-shell { position: sticky; top: calc(var(--tower-header, 0px) + 8px); z-index: 5; }
   /* Tabbing to a control must not leave it hidden behind the header and the room. */
-  .tower-experience.is-room .tower-panel :is(button, a, input) { scroll-margin-top: calc(var(--tower-header, 0px) + var(--tower-stage-h) + 12px); }
+  .tower-experience.is-room .tower-panel :is(button, a, input) { scroll-margin-top: calc(var(--tower-header, 0px) + var(--tower-stage-h) + 20px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tower-journey *, .tower-journey *::before, .tower-journey *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  .tower-journey *, .tower-journey *::before, .tower-journey *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
   .tower-spin { animation: none; }
 }
-
-/* Surf estimates that nobody has checked on site. */
-.tower-rooms button[data-unchecked] { border-color: rgba(229, 83, 61, 0.75); box-shadow: inset 0 -3px 0 #e5533d; }
-.tower-badges .is-unchecked { border-color: rgba(229, 83, 61, 0.75); color: #f7a394; }
+@media (prefers-reduced-transparency: reduce) {
+  .tower-panel { background: #fff; }
+  .tower-exit, .tower-model-status, .tower-floor-rail { background: #1d1d1f; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

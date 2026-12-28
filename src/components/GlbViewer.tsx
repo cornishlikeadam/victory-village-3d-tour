@@ -141,11 +141,11 @@ export function GlbViewer({ url, posterUrl, roomLabel }: { url: string; posterUr
       <img
         src={posterUrl}
         alt={roomLabel ? `3D cutaway of ${roomLabel}` : '3D floor-plan cutaway'}
-        className="w-full rounded-[10px] border hairline-border object-contain"
+        className="w-full rounded-[14px] border hairline-border object-contain"
       />
     </div>
   ) : (
-    <div className="flex h-[320px] items-center justify-center rounded-[10px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
+    <div className="flex h-[320px] items-center justify-center rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
       <p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">Interactive 3D view isn’t available on this device.</p>
     </div>
   );
@@ -154,9 +154,9 @@ export function GlbViewer({ url, posterUrl, roomLabel }: { url: string; posterUr
 
   return (
     <GlbErrorBoundary fallback={fallbackView}>
-      <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[10px] border hairline-border bg-[#141415]" aria-label="3D model viewer">
+      <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[14px] border hairline-border bg-[#161617]" aria-label="3D model viewer">
         {!ready && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#141415]/80" role="status">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#161617]/80" role="status">
             <p className="text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">Loading 3D apartment model…</p>
           </div>
         )}
@@ -166,7 +166,7 @@ export function GlbViewer({ url, posterUrl, roomLabel }: { url: string; posterUr
           gl={{ antialias: true, alpha: false }}
           camera={{ fov: 42, near: 0.05, far: 500, position: [7, 8, 7] }}
           style={{ width: '100%', height: '100%', display: 'block' }}
-          onCreated={({ gl }) => gl.setClearColor('#141415')}
+          onCreated={({ gl }) => gl.setClearColor('#161617')}
         >
           <ambientLight intensity={0.95} />
           <directionalLight position={[8, 12, 6]} intensity={1.15} />

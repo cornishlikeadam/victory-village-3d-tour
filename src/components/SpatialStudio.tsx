@@ -257,7 +257,7 @@ function ModelDialog({ target, onClose }: { target: Extract<View3dTarget, { kind
   }, [onClose]);
   return (
     <>
-      <div className="fixed inset-0 z-[99] hidden bg-[rgb(31_42_55/0.55)] lg:block" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 z-[99] hidden bg-[rgb(0_0_0/0.4)] lg:block" onClick={onClose} aria-hidden="true" />
       <div
         ref={boxRef}
         role="dialog"

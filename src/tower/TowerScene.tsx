@@ -89,9 +89,16 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     invalidate();
   }, [drive, floorIndex, invalidate, view, entering, selectedRoom, size]);
 
+  // The glass panel covers one side of the picture and the canvas is widened by as much on the other,
+  // so the building is framed for the part in the middle that stays clear.
+  const clear = useMemo(() => {
+    const panel = parseFloat(getComputedStyle(gl.domElement).getPropertyValue('--tower-panel-w')) || 0;
+    return Math.max(size.width - 2 * panel, size.width * 0.3);
+  }, [gl, size]);
+
   const pose = (): CameraPose => {
     const now = live.current;
-    const aspect = size.width / Math.max(size.height, 1);
+    const aspect = clear / Math.max(size.height, 1);
     const w = world!;
     const focus = Math.min(1, now.ride);
     const outside = w.towerPose(Math.max(0, now.ride - 1), focus, now.turn, aspect);

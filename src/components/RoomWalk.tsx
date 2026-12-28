@@ -238,16 +238,16 @@ export function RoomWalk({ url, roomLabel }: { url: string; roomLabel?: string }
   };
 
   const fallback = (
-    <div className="flex h-[320px] items-center justify-center rounded-[10px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
+    <div className="flex h-[320px] items-center justify-center rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))] p-4 text-center">
       <p className="text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">The walk-inside view isn’t available on this device. The 3D model and cutaway above still work.</p>
     </div>
   );
 
   return (
     <WalkBoundary fallback={fallback}>
-      <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[10px] border hairline-border bg-[#141415]" aria-label={roomLabel ? `Walk inside ${roomLabel}` : 'Walk inside room'}>
+      <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-[14px] border hairline-border bg-[#161617]" aria-label={roomLabel ? `Walk inside ${roomLabel}` : 'Walk inside room'}>
         {!ready && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#141415]/80" role="status">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#161617]/80" role="status">
             <p className="text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">Opening the room…</p>
           </div>
         )}
@@ -257,7 +257,7 @@ export function RoomWalk({ url, roomLabel }: { url: string; roomLabel?: string }
           gl={{ antialias: true, alpha: false }}
           camera={{ fov: 62, near: 0.03, far: 500 }}
           style={{ width: '100%', height: '100%', display: 'block' }}
-          onCreated={({ gl }) => gl.setClearColor('#141415')}
+          onCreated={({ gl }) => gl.setClearColor('#161617')}
         >
           <ambientLight intensity={1.0} />
           <directionalLight position={[5, 8, 4]} intensity={1.1} />
@@ -274,7 +274,7 @@ export function RoomWalk({ url, roomLabel }: { url: string; roomLabel?: string }
           </Suspense>
           {box && <WalkController box={box} moveRef={moveRef} walls={walls} />}
         </Canvas>
-        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-[#141415]/75 px-2 py-0.5 text-[0.6875rem] text-[rgb(var(--c-85858b))]">
+        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-[#161617]/75 px-2 py-0.5 text-[0.6875rem] text-[rgb(var(--c-85858b))]">
           Drag to look · {coarse ? 'stick to walk' : 'WASD to walk (Shift = faster)'} · you’re inside the model
         </p>
         {coarse && (

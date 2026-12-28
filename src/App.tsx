@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Check, KeyRound, LayoutGrid, Maximize2, PictureInPicture2, Search, X } from 'lucide-react';
+import { Building2, Check, KeyRound, Maximize2, PictureInPicture2, Search, X } from 'lucide-react';
 import { LOCAL_ONLY, STATE_API, TOUR_API, TOUR_READ_API } from './config';
 import { TOUR_FLOORS, type TourFloor, type TourItem, type TourItemKind } from './data/tour3dPlan';
 import { TOUR, TOUR_STOPS, sceneById, sceneForRoom } from './data/tourRegistry';
@@ -25,12 +25,23 @@ import { MaintenanceBoard } from './components/MaintenanceBoard';
 import { PLANS } from './data/floorplanRegistry';
 import { parseStudioHash, studioHash, type StudioRoute } from './lib/studioRoute';
 import { RoomVisual } from './components/RoomVisual';
+import { Swap } from './components/Swap';
 import { sceneBadge } from './lib/spatialData';
 import { readTowerRoute, towerHash, type ExploreMode, type JourneyRoom } from './lib/journey';
 import journeyRoster from './data/journeyRooms.json';
 import { EMBED } from './pad/embed';
 import { popStore, usePop } from './pad/pop';
+import { useGlide } from './lib/glide';
+import { startLight } from './lib/light';
 import './pad/embed.css';
+
+/** The four places, each with its own colour. */
+const PLACES = [
+  { id: 'tower', label: 'Tower', full: 'Tower explorer', tint: '#ff9500' },
+  { id: 'pad', label: 'Directory', full: 'Directory pad', tint: '#af52de' },
+  { id: 'checklist', label: 'Rooms', full: 'Floor map and rooms', tint: '#34c759' },
+  { id: 'walk', label: 'Maintenance', full: 'Maintenance map', tint: '#ffcc00' },
+] as const;
 
 const TourViewer = lazy(() => import('./components/TourViewer').then((m) => ({ default: m.TourViewer })));
 const SpatialStudio = lazy(() => import('./components/SpatialStudio').then((m) => ({ default: m.SpatialStudio })));
@@ -236,6 +247,8 @@ export function App() {
   }, []);
   studioRef.current = studio;
   const view: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
+  const navRef = useGlide<HTMLElement>();
+  useEffect(startLight, []);
   const chooseView = (v: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio') => {
     if (v === 'studio') {
       if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
@@ -475,27 +488,39 @@ export function App() {
   }
 
   return (
-    <div className={`${view === 'pad' ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-dvh'} bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]`}>
-      {!EMBED && <header className="sticky top-0 z-30 border-b hairline-border bg-[rgb(var(--c-141415)/0.92)] backdrop-blur">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.01em]">Victory Village · 3D Tour</h1>
-          <span className={`${view === 'pad' ? 'hidden sm:inline ' : ''}rounded-full border hairline-border-strong px-2.5 py-0.5 text-[0.75rem] text-[rgb(var(--c-a1a1a6))]`}>
-            {view === 'tower' || view === 'pad' ? 'Sand · Sail · Surf' : 'Sail & Surf'}
-          </span>
-          {showEditControls && (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] ${
-                bridge === 'linked'
-                  ? 'border-[rgb(var(--c-4cc38a)/0.5)] text-[rgb(var(--c-6ee7b7))]'
-                  : 'hairline-border-strong text-[rgb(var(--c-a1a1a6))]'
-              }`}
-              role="status"
-            >
-              <span className={`h-2 w-2 rounded-full ${bridge === 'linked' ? 'bg-[rgb(var(--c-4cc38a))]' : 'bg-[rgb(var(--c-f7931a))]'}`} aria-hidden="true" />
-              {bridge === 'linked' ? 'Sync active' : bridge === 'connecting' ? 'Connecting…' : 'Offline mode'}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-2">
+    <div data-view={view} className={`vv-app ${view === 'pad' ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-dvh'} bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]`}>
+      {!EMBED && <header className="vv-header">
+        <div className="vv-bar glass">
+          <h1 className="vv-brand">Victory Village <span>3D Tour</span></h1>
+          <nav ref={navRef} className="vv-nav glide" aria-label="Tour views">
+            {PLACES.map((place) => (
+              <button
+                key={place.id}
+                type="button"
+                aria-label={place.full}
+                aria-pressed={view === place.id}
+                onClick={() => chooseView(place.id)}
+                data-testid={`view-${place.id}`}
+                style={{ '--dot-tint': place.tint } as React.CSSProperties}
+              >
+                {place.label}
+              </button>
+            ))}
+          </nav>
+          <span className="vv-tools">
+            {showEditControls && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] ${
+                  bridge === 'linked'
+                    ? 'border-[rgb(var(--c-4cc38a)/0.5)] text-[rgb(var(--c-6ee7b7))]'
+                    : 'hairline-border-strong text-[rgb(var(--c-a1a1a6))]'
+                }`}
+                role="status"
+              >
+                <span className={`h-2 w-2 rounded-full ${bridge === 'linked' ? 'bg-[rgb(var(--c-4cc38a))]' : 'bg-[rgb(var(--c-f7931a))]'}`} aria-hidden="true" />
+                {bridge === 'linked' ? 'Sync active' : bridge === 'connecting' ? 'Connecting…' : 'Offline mode'}
+              </span>
+            )}
             {showEditControls && (
               <button
                 type="button"
@@ -517,35 +542,22 @@ export function App() {
                 {hasKey ? 'Edit key set' : 'Add edit key'}
               </button>
             )}
-            {view === 'pad' && (
-              <button
-                type="button"
-                onClick={() => chooseView('tower')}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]"
-              >
-                Tower <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {!tourScene && view !== 'pad' && !pop.open && (
+              <button type="button" data-pop-open data-testid="pop-open" className="vv-icon" aria-label="Pop out tower" title="Pop out tower" onClick={() => popStore.set({ open: true })}>
+                <PictureInPicture2 className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             )}
-            {TOUR.scenes.length > 0 && view !== 'pad' && (
+            {TOUR.scenes.length > 0 && (
               <button
                 type="button"
                 onClick={() => openTour(TOUR_STOPS[0]?.sceneId ?? TOUR.scenes[0].id)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.16)] px-3.5 text-[0.8125rem] font-semibold hover:bg-[rgb(var(--c-f59e0b)/0.26)]"
+                className="vv-cta"
                 data-testid="open-tour-header"
               >
                 <Maximize2 className="h-4 w-4" aria-hidden="true" />
                 Tour
               </button>
             )}
-            <a
-              href="#/pad"
-              onClick={(e) => { e.preventDefault(); chooseView('pad'); }}
-              aria-current={view === 'pad' ? 'page' : undefined}
-              data-testid="open-pad"
-              className={`${view === 'pad' ? 'hidden sm:inline-flex border-[rgb(var(--c-f59e0b)/0.6)]' : 'inline-flex'}  min-h-11 items-center gap-1.5 rounded-full border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.8125rem] font-medium hover:bg-[rgb(var(--c-2e2e32))]`}
-            >
-              Full Directory <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
           </span>
         </div>
       </header>}
@@ -553,40 +565,14 @@ export function App() {
       {view === 'pad' ? (
         <Suspense fallback={<p className="p-6 text-[0.875rem]" role="status">Opening the directory pad…</p>}><PadPage /></Suspense>
       ) : (
-      <div data-theme={view === 'studio' ? 'studio' : undefined} className={view === 'studio' ? 'min-h-[calc(100dvh-4rem)]' : undefined}>
-      <main className="mx-auto max-w-[1360px] space-y-5 px-4 py-5 sm:px-6">
-        {!EMBED && <p className={view === 'studio' ? 'hidden max-w-[52rem] text-[13px] leading-[1.55] text-[var(--st-text-2)] lg:block' : 'max-w-[52rem] text-[0.875rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]'}>
-          {view === 'tower' ? 'Explore Victory Village by building, floor, and room. Open a recorded walkthrough or an available 3D layout model.' : 'Explore Sail and Surf residences at SCAD Victory Village. Select any apartment or common space on the floor map or directory to view its 3D model, floor-plan cutaway, or interactive walkthrough.'}
-        </p>}
-
-        {!EMBED && <nav className="flex flex-wrap gap-2" aria-label="Tour views">
-          {(['tower', 'pad', 'checklist', 'walk'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={view === m}
-              onClick={() => chooseView(m)}
-              data-testid={`view-${m}`}
-              className={view === 'studio' ? 'st-pill' : `min-h-11 rounded-full border px-4 text-[0.875rem] font-medium ${
-                view === m
-                  ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]'
-                  : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
-              }`}
-            >
-              {m === 'tower' ? 'Tower explorer' : m === 'pad' ? 'Directory pad' : m === 'checklist' ? 'Floor map & rooms' : 'Maintenance map'}
-            </button>
-          ))}
-          {view === 'walk' && (
-            <span className="self-center text-[0.75rem] text-[rgb(var(--c-85858b))]">
-              Maintenance board — pick a room on the map to log and track work.
-            </span>
-          )}
-          {view === 'checklist' && (
-            <span className="self-center text-[0.75rem] text-[rgb(var(--c-85858b))]">
-              Check every room: Next room, or swipe the picture left and right.
-            </span>
-          )}
-        </nav>}
+      <div key={view} data-theme={view === 'studio' ? 'studio' : undefined}>
+      <main className="vv-main vv-view mx-auto max-w-[1480px] space-y-6 px-4 pb-6 pt-8 sm:px-6">
+        {!EMBED && (view === 'checklist' || view === 'walk') && (
+          <div className="vv-title">
+            <h2><Swap text={view === 'walk' ? 'Maintenance.' : 'Every room.'} /> <em><Swap text={view === 'walk' ? 'Log\u00a0it. Track\u00a0it. Done.' : 'Check them off.'} from={1} /></em></h2>
+            <p>{view === 'walk' ? 'Pick a room on the map to log and track work.' : 'Use Next room, or swipe the picture left and right.'}</p>
+          </div>
+        )}
 
         {view === 'tower' && <Suspense fallback={<p role="status">Opening building explorer…</p>}><TowerJourney onOpenTour={openTour} onOpenMaintenance={openMaintenance} /></Suspense>}
 
@@ -616,14 +602,14 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Floor">
+              <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:gap-1.5" role="group" aria-label="Floor">
                 {buildingFloors.map((f) => (
                   <button
                     key={f.level}
                     type="button"
                     aria-pressed={effLevel === f.level}
                     onClick={() => setLevel(f.level)}
-                    className={`min-h-11 min-w-11 rounded-full border px-3 text-[0.875rem] font-medium ${
+                    className={`min-h-11 min-w-11 rounded-full border px-3 max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-1 max-sm:text-[0.8125rem] text-[0.875rem] font-medium ${
                       effLevel === f.level ? 'border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)]' : 'hairline-border-strong bg-[rgb(var(--c-232325))] text-[rgb(var(--c-a1a1a6))]'
                     }`}
                   >
@@ -668,7 +654,7 @@ export function App() {
                     {b.label}
                   </button>
                 ))}
-                <span className="mx-1 h-6 w-px bg-[rgb(var(--c-ededed)/0.12)]" aria-hidden="true" />
+                <span className="mx-1 h-6 w-px bg-[rgb(var(--c-ededed)/0.12)] max-sm:mx-0 max-sm:h-0 max-sm:w-auto max-sm:basis-full" aria-hidden="true" />
                 {buildingFloors.map((f) => (
                   <button
                     key={f.level}
@@ -686,7 +672,7 @@ export function App() {
                 ))}
               </div>
 
-              <div className="rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5">
+              <div className="vv-card rounded-[22px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-mono text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
                     {building === 'sail' ? 'Sail' : 'Surf'} · Floor {floor.level} · {floorDone}/{items.length} this floor
@@ -701,7 +687,7 @@ export function App() {
                   aria-valuenow={floorDone}
                   className="mt-2 h-1.5 overflow-hidden rounded-full bg-[rgb(var(--c-ededed)/0.08)]"
                 >
-                  <div className="h-full rounded-full bg-[rgb(var(--c-f59e0b))] transition-[width] duration-300" style={{ width: `${items.length ? (floorDone / items.length) * 100 : 0}%` }} />
+                  <div className="vv-fill h-full rounded-full bg-[#34c759]" style={{ transform: `scaleX(${items.length ? floorDone / items.length : 0})` }} />
                 </div>
 
                 {selected ? (
@@ -717,7 +703,7 @@ export function App() {
                       </div>
                       {selected.kind === 'unit' && (
                         <span className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] ${modelDone(selected) ? 'border-[rgb(var(--c-4cc38a)/0.5)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border text-[rgb(var(--c-85858b))]'}`}>
-                          {modelDone(selected) ? '3D READY' : 'NO MODEL'}
+                          {modelDone(selected) ? '3D ready' : 'No model'}
                         </span>
                       )}
                     </div>
@@ -726,10 +712,10 @@ export function App() {
                       {checksFor(selected.kind, floor.level).map((c) => {
                         const on = progress.items[selected.id]?.checks[c.key] === true;
                         return (
-                          <label key={c.key} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-[0.9375rem] ${on ? 'border-[rgb(var(--c-4cc38a)/0.45)] bg-[rgb(var(--c-4cc38a)/0.1)]' : 'hairline-border bg-[rgb(var(--c-232325))]'}`}>
+                          <label key={c.key} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border px-3 text-[0.9375rem] ${on ? 'border-[rgb(var(--c-4cc38a)/0.45)] bg-[rgb(var(--c-4cc38a)/0.1)]' : 'hairline-border bg-[rgb(var(--c-232325))]'}`}>
                             <input
                               type="checkbox"
-                              className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                              className="h-5 w-5 shrink-0 accent-[#248a3d]"
                               checked={on}
                               onChange={(e) => void save({ itemId: selected.id, checks: { [c.key]: e.target.checked } })}
                             />
@@ -738,10 +724,10 @@ export function App() {
                         );
                       })}
                       {canSkip(selected.id) && (
-                        <label className="flex min-h-12 items-center gap-3 rounded-[10px] border hairline-border px-3 text-[0.9375rem] text-[rgb(var(--c-a1a1a6))]">
+                        <label className="flex min-h-12 items-center gap-3 rounded-[14px] border hairline-border px-3 text-[0.9375rem] text-[rgb(var(--c-a1a1a6))]">
                           <input
                             type="checkbox"
-                            className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                            className="h-5 w-5 shrink-0 accent-[#248a3d]"
                             checked={progress.items[selected.id]?.skip === true}
                             onChange={(e) => void save({ itemId: selected.id, skip: e.target.checked })}
                           />
@@ -751,9 +737,9 @@ export function App() {
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                      <button type="button" onClick={() => stepRoom(-1)} className="min-h-12 rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">↑ Previous</button>
-                      <button type="button" onClick={() => stepRoom(1)} className="min-h-12 rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">Next room ↓</button>
-                      <button type="button" onClick={nextUnchecked} className="col-span-2 min-h-12 rounded-[10px] border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.875rem] font-medium sm:col-span-1">Next unchecked</button>
+                      <button type="button" onClick={() => stepRoom(-1)} className="min-h-12 rounded-[14px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">Previous</button>
+                      <button type="button" onClick={() => stepRoom(1)} className="min-h-12 rounded-[14px] border hairline-border-strong bg-[rgb(var(--c-232325))] px-3 text-[0.875rem] font-medium">Next room</button>
+                      <button type="button" onClick={nextUnchecked} className="col-span-2 min-h-12 rounded-[14px] border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.875rem] font-medium sm:col-span-1">Next unchecked</button>
                     </div>
                   </div>
                 ) : (
@@ -887,7 +873,7 @@ export function App() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Find a room or space…"
                   aria-label="Find a room or space"
-                  className="min-h-11 w-full rounded-[10px] border hairline-border-strong bg-[rgb(var(--c-19191b))] pl-9 pr-3 text-[0.875rem] text-[rgb(var(--c-ededed))] placeholder:text-[rgb(var(--c-85858b))]"
+                  className="min-h-11 w-full rounded-[14px] border hairline-border-strong bg-[rgb(var(--c-19191b))] pl-9 pr-3 text-[0.875rem] text-[rgb(var(--c-ededed))] placeholder:text-[rgb(var(--c-85858b))]"
                 />
               </div>
               {saveMsg && (
@@ -902,7 +888,7 @@ export function App() {
                     <h3 className="mb-1.5 text-[0.8125rem] font-medium text-[rgb(var(--c-a1a1a6))]">
                       {KIND_LABEL[g.kind]} <span className="font-mono text-[0.75rem] text-[rgb(var(--c-85858b))]">{doneCount}/{g.list.length}</span>
                     </h3>
-                    <ul className="divide-y divide-[rgb(var(--c-ededed)/0.07)] rounded-[10px] border hairline-border bg-[rgb(var(--c-19191b))]">
+                    <ul className="divide-y divide-[rgb(var(--c-ededed)/0.07)] rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))]">
                       {g.list.map((item) => {
                         const p = progress.items[item.id];
                         const complete = itemComplete(item, floor.level, p, modelDone(item));
@@ -919,7 +905,8 @@ export function App() {
                               className={`flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.875rem] ${isSel ? 'bg-[rgb(var(--c-f59e0b)/0.14)] ring-1 ring-inset ring-[rgb(var(--c-f59e0b)/0.5)]' : 'hover:bg-[rgb(var(--c-232325))]'}`}
                             >
                               <span
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${complete || p?.skip ? 'border-[rgb(var(--c-4cc38a))] bg-[rgb(var(--c-4cc38a)/0.18)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border-strong text-transparent'}`}
+                                data-on={complete || p?.skip ? '' : undefined}
+                                className={`vv-tick flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${complete || p?.skip ? 'border-[rgb(var(--c-4cc38a))] bg-[rgb(var(--c-4cc38a)/0.18)] text-[rgb(var(--c-6ee7b7))]' : 'hairline-border-strong text-transparent'}`}
                                 aria-hidden="true"
                               >
                                 <Check className="h-3.5 w-3.5" />
@@ -931,14 +918,14 @@ export function App() {
                               </span>
                               {hasGlb ? (
                                 isEstimate(item.id) && !checkedRooms.has(item.id)
-                                  ? <span title="Estimated from the plan, not checked on site" className="shrink-0 font-mono text-[0.6875rem] text-[#f0806c]">ESTIMATE</span>
+                                  ? <span title="Estimated from the plan, not checked on site" className="shrink-0 font-mono text-[0.6875rem] text-[#c80014]">Estimate</span>
                                   : <span title="Blender 3D model" className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-6ee7b7))]">3D</span>
                               ) : badge ? (
                                 <span title={splatScene?.kind === 'demo' ? 'Demo splat — not a capture of this room' : 'Real scan of this room'} className="shrink-0 rounded-full border border-[rgb(var(--c-f59e0b)/0.45)] px-2 py-0.5 font-mono text-[0.6875rem] text-[rgb(var(--c-e9b44c))]">
                                   {badge}
                                 </span>
                               ) : item.kind === 'unit' ? (
-                                <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-85858b))]">COMING</span>
+                                <span className="shrink-0 font-mono text-[0.6875rem] text-[rgb(var(--c-85858b))]">Coming</span>
                               ) : null}
                             </button>
                           </li>
@@ -952,12 +939,12 @@ export function App() {
             </section>
           </div>
 
-          <aside className="min-w-0 max-w-full lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+          <aside className="min-w-0 max-w-full lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
             {selected ? (
               <section
                 ref={detailRef}
                 aria-labelledby="detail-title"
-                className="scroll-mt-24 rounded-[14px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5"
+                className="scroll-mt-24 vv-card rounded-[22px] border hairline-border bg-[rgb(var(--c-19191b))] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start gap-2">
                   <div className="min-w-0 flex-1">
@@ -1025,7 +1012,7 @@ export function App() {
                         <label key={c.key} className="flex min-h-11 items-center gap-2.5 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">
                           <input
                             type="checkbox"
-                            className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                            className="h-5 w-5 shrink-0 accent-[#248a3d]"
                             checked={on}
                             onChange={(e) => void save({ itemId: selected.id, checks: { [c.key]: e.target.checked } })}
                           />
@@ -1037,7 +1024,7 @@ export function App() {
                       <label className="flex min-h-11 items-center gap-2.5 text-[0.875rem] text-[rgb(var(--c-a1a1a6))]">
                         <input
                           type="checkbox"
-                          className="h-5 w-5 shrink-0 accent-[#f59e0b]"
+                          className="h-5 w-5 shrink-0 accent-[#248a3d]"
                           checked={progress.items[selected.id]?.skip === true}
                           onChange={(e) => void save({ itemId: selected.id, skip: e.target.checked })}
                         />
@@ -1052,7 +1039,7 @@ export function App() {
                           <label key={c.key} className="flex min-h-11 items-center gap-2.5 text-[0.8125rem] text-[rgb(var(--c-a1a1a6))]">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 shrink-0 accent-[#f59e0b]"
+                              className="h-4 w-4 shrink-0 accent-[#248a3d]"
                               checked={on}
                               onChange={(e) => void save({ itemId: floorId(floor), checks: { [c.key]: e.target.checked } })}
                             />
@@ -1067,7 +1054,7 @@ export function App() {
             ) : (
               <div
                 ref={detailRef}
-                className="rounded-[14px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-6 text-center"
+                className="rounded-[22px] border border-dashed hairline-border-strong bg-[rgb(var(--c-19191b))] p-6 text-center"
               >
                 <p className="text-[0.9375rem] font-medium text-[rgb(var(--c-ededed))]">Select a room or space</p>
                 <p className="mt-1 text-[0.8125rem] leading-relaxed text-[rgb(var(--c-a1a1a6))]">
@@ -1089,14 +1076,9 @@ export function App() {
       </main>
       </div>
       )}
-      {!EMBED && !tourScene && view !== 'pad' && !pop.open && (
-        <button type="button" data-pop-open data-testid="pop-open" className="pop-button" onClick={() => popStore.set({ open: true })}>
-          <PictureInPicture2 className="h-4 w-4" aria-hidden="true" /> Pop out tower
-        </button>
-      )}
       {!EMBED && !tourScene && pop.open && <Suspense fallback={null}><PopBox onPad={() => chooseView('pad')} /></Suspense>}
       {tourScene && (
-        <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-[#1f2a37] text-white" role="status">Opening tour…</div>}>
+        <Suspense fallback={<div className="fixed inset-0 z-[100] grid place-items-center bg-black text-white" role="status">Opening tour…</div>}>
           <TourViewer key={tourScene === null ? 'x' : 'tour'} initialSceneId={tourScene} initialStopId={window.location.hash.split('/')[3]} onClose={closeTour} closeLabel={studio ? "Back to Spatial Studio" : "Back to tower explorer"} />
         </Suspense>
       )}

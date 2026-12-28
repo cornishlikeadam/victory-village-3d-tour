@@ -40,6 +40,19 @@ Room posters and GLBs on `gh-pages` come from the canonical Suite with
 `node scripts/collect-assets.mjs <suite-root> <out-folder>`. Without the Suite
 API, progress on the published site is kept in the device's localStorage.
 
+### Glass edition
+
+[…/victory-village-3d-tour/glass/](https://cornishlikeadam.github.io/victory-village-3d-tour/glass/)
+is a white and black version of the same tour: same features, data and building, new interface and motion.
+It lives on the `feat/glass-edition` branch and reads the room files the original already serves.
+
+```sh
+npm run build:pages
+# then copy dist/ without renders/ to glass/ in a gh-pages checkout and push; leave every other file alone
+```
+
+Both versions share one origin, so answers saved on a device show in either one.
+
 ### Surf estimates
 
 All 115 Surf rooms use layouts estimated from the architect plans, shared by plan type

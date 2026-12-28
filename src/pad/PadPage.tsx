@@ -256,7 +256,7 @@ function Board({ pad, cursor, fitTick, nearTick, focusTick }: { pad: PadState; c
         aria-label="Directory pad"
         ariaLabelConfig={{ 'node.a11yDescription.default': 'Press Enter to pick this panel up, then use the arrow keys to move it. Escape puts it down.', 'node.a11yDescription.keyboardDisabled': 'Press Enter to pick this panel up, then use the arrow keys to move it. Escape puts it down.' }}
       >
-        <Background gap={28} size={1.2} color="rgba(242,236,226,.13)" />
+        <Background gap={28} size={1.2} color="rgba(0,0,0,.14)" />
         {cursor && (
           <ViewportPortal>
             <div className="agent" style={{ transform: `translate(${cursor.x}px, ${cursor.y}px)` }} aria-hidden="true"><MousePointer2 size={26} /><span>{cursor.label}</span></div>

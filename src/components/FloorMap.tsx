@@ -106,27 +106,27 @@ export function FloorMap({
         role="group"
         aria-label={`${floor.building === 'sail' ? 'Sail' : 'Surf'} floor ${floor.level} plan`}
       >
-        <rect x={10} y={10} width={W - 20} height={H - 20} rx={14} fill="#f3eee1" stroke="#57534e" strokeWidth={2.5} />
+        <rect x={10} y={10} width={W - 20} height={H - 20} rx={14} fill="#ffffff" stroke="#d2d2d7" strokeWidth={2.5} />
         {Array.from({ length: Math.floor(W / 50) - 1 }, (_, i) => (
-          <line key={`v${i}`} x1={50 + i * 50} y1={12} x2={50 + i * 50} y2={H - 12} stroke="#e9e2cf" strokeWidth={1} />
+          <line key={`v${i}`} x1={50 + i * 50} y1={12} x2={50 + i * 50} y2={H - 12} stroke="#f0f0f2" strokeWidth={1} />
         ))}
         {Array.from({ length: Math.floor(H / 50) - 1 }, (_, i) => (
-          <line key={`h${i}`} x1={12} y1={50 + i * 50} x2={W - 12} y2={50 + i * 50} stroke="#e9e2cf" strokeWidth={1} />
+          <line key={`h${i}`} x1={12} y1={50 + i * 50} x2={W - 12} y2={50 + i * 50} stroke="#f0f0f2" strokeWidth={1} />
         ))}
         {drawOrder.map((p) => {
           const { item } = p;
           const txt = label(p);
-          const fill = item.kind === 'hallway' ? '#ddd5bd' : p.complete && !p.selected ? '#dcfce7' : '#fffdf8';
+          const fill = item.kind === 'hallway' ? '#e8e8ed' : p.complete && !p.selected ? '#e3f7e8' : '#ffffff';
           return (
             <g key={item.id} data-map-item={item.id} data-selected={p.selected ? 'true' : 'false'}>
               <title>{itemTitle(item)}</title>
-              {p.selected && <rect x={p.x - 6} y={p.y - 6} width={p.w + 12} height={p.h + 12} rx={8} fill="none" stroke="#d97706" strokeWidth={3} strokeDasharray="8 5" />}
-              <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={5} fill={fill} stroke={p.selected ? '#d97706' : '#44403c'} strokeWidth={p.selected ? 3.5 : 1.8} />
-              {p.complete && <circle cx={p.x + p.w - 9} cy={p.y + 9} r={5.5} fill="#16a34a" stroke="#f3eee1" strokeWidth={1.5} />}
+              {p.selected && <rect x={p.x - 6} y={p.y - 6} width={p.w + 12} height={p.h + 12} rx={8} fill="none" stroke="#ff9500" strokeWidth={3} strokeDasharray="8 5" />}
+              <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={5} fill={fill} stroke={p.selected ? '#ff9500' : '#8e8e93'} strokeWidth={p.selected ? 3.5 : 1.8} />
+              {p.complete && <circle cx={p.x + p.w - 9} cy={p.y + 9} r={5.5} fill="#248a3d" stroke="#ffffff" strokeWidth={1.5} />}
               {txt.main && p.w >= 44 && (
                 <>
-                  <text x={p.x + p.w / 2} y={p.y + p.h / 2 + (txt.sub ? 0 : 5)} textAnchor="middle" fontSize={item.kind === 'unit' ? 16 : 12.5} fontWeight={600} fill="#1c1917">{txt.main}</text>
-                  {txt.sub && p.h >= 34 && <text x={p.x + p.w / 2} y={p.y + p.h / 2 + 17} textAnchor="middle" fontSize={10} letterSpacing={1} fill="#78716c">{txt.sub}</text>}
+                  <text x={p.x + p.w / 2} y={p.y + p.h / 2 + (txt.sub ? 0 : 5)} textAnchor="middle" fontSize={item.kind === 'unit' ? 16 : 12.5} fontWeight={600} fill="#1d1d1f">{txt.main}</text>
+                  {txt.sub && p.h >= 34 && <text x={p.x + p.w / 2} y={p.y + p.h / 2 + 17} textAnchor="middle" fontSize={10} letterSpacing={1} fill="#68686d">{txt.sub}</text>}
                 </>
               )}
             </g>
@@ -137,11 +137,11 @@ export function FloorMap({
           if (!marker) return null;
           const cx = p.x + p.w - 10;
           const cy = p.y + 10;
-          const fill = marker.tone === 'high' ? '#dc2626' : marker.tone === 'medium' ? '#d97706' : marker.tone === 'low' ? '#2563eb' : '#16a34a';
+          const fill = marker.tone === 'high' ? '#e0251b' : marker.tone === 'medium' ? '#c65d00' : marker.tone === 'low' ? '#8944ab' : '#248a3d';
           return (
             <g key={`marker-${p.item.id}`} pointerEvents="none" aria-hidden="true" className={marker.tone === 'high' ? 'maint-blip maint-blip--high' : 'maint-blip'}>
               {marker.tone === 'high' && <circle className="maint-ring" cx={cx} cy={cy} r={11} fill="none" stroke={fill} strokeWidth={2} />}
-              <circle cx={cx} cy={cy} r={11} fill={fill} stroke="#fffdf8" strokeWidth={2.5} />
+              <circle cx={cx} cy={cy} r={11} fill={fill} stroke="#ffffff" strokeWidth={2.5} />
               {marker.count > 0
                 ? <text x={cx} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">{marker.count}</text>
                 : <path d={`M ${cx - 4} ${cy} l 3 3 l 5 -6`} stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />}

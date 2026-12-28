@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 const GLYPHS = '··::+x*%#▪◆';
-const TONES = [[127, 184, 164], [243, 181, 98], [217, 116, 79], [233, 201, 143], [58, 104, 94]];
+const TONES = [[52, 199, 89], [255, 149, 0], [255, 59, 48], [175, 82, 222], [214, 170, 0]];
 const CW = 10;
 const CH = 14;
 const FILL = 520;
@@ -36,7 +36,7 @@ export function Reveal({ image, seed, onDone }: { image?: string | null; seed: n
       };
       img.src = image;
     }
-    g.font = `500 12px "DM Mono", ui-monospace, monospace`;
+    g.font = `500 12px ui-monospace, SFMono-Regular, monospace`;
     g.textBaseline = 'top';
     let raf = 0;
     const t0 = performance.now();
@@ -50,7 +50,7 @@ export function Reveal({ image, seed, onDone }: { image?: string | null; seed: n
         // Each line of characters gives way at its own moment.
         const rag = k > 0 ? Math.sin(y * 12.9 + tick * 1.3 + seed) * 26 : -w;
         const from = k > 0 ? edge + rag : 0;
-        g.fillStyle = '#12110f';
+        g.fillStyle = '#ffffff';
         if (from < w) g.fillRect(Math.max(0, from), y * CH, w, CH);
         for (let x = Math.max(0, Math.floor(from / CW)); x < cols; x += 1) {
           const n = wave(x, y);
@@ -70,7 +70,7 @@ export function Reveal({ image, seed, onDone }: { image?: string | null; seed: n
         }
         g.globalAlpha = 1;
         if (k > 0 && k < 1 && (y * 7 + tick) % 5 === 0) {
-          g.fillStyle = y % 2 ? '#f3b562' : '#7fb8a4';
+          g.fillStyle = y % 2 ? '#1d1d1f' : '#af52de';
           g.fillRect(from - 14, y * CH + 4, 12 + ((y * 31 + tick * 17) % 34), 4);
         }
       }
