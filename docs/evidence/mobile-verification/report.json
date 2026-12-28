@@ -1,0 +1,172 @@
+{
+  "testedAt": "2026-12-28T06:51:09.027Z",
+  "targetUrl": "http://127.0.0.1:51889/victory-village-3d-tour/",
+  "lusor": {
+    "repo": "https://github.com/lusor-ai/lusor",
+    "wdaUrlConfigured": false,
+    "cloudKeyConfigured": false,
+    "adbAvailable": false,
+    "iproxyAvailable": false,
+    "liveDeviceExecuted": false,
+    "note": "No live phone/WDA/adb target attached; ran Playwright mobile smoothness verification. To run on a real phone: LUSOR_WDA_URL=http://127.0.0.1:8100 npm run verify:mobile -- --run-lusor"
+  },
+  "totalChecks": 31,
+  "failures": 0,
+  "checks": [
+    {
+      "label": "entry-gate:visible-no-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "entry-gate:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "iphone-modern:tower-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=8"
+    },
+    {
+      "label": "iphone-modern:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:scroll-smoothness",
+      "ok": true,
+      "detail": "median=16.7ms max=17.1ms"
+    },
+    {
+      "label": "iphone-modern:ops-comms-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-shifts-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-projects-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-contacts-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-inventory-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-surveys-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-time-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-wiki-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-sheets-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:ops-notes-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:maintenance-inventory-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:pad-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "iphone-modern:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "iphone-modern:no-console-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-small:tower-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-small:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=8"
+    },
+    {
+      "label": "phone-small:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-small:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-small:no-console-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-landscape:tower-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-landscape:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=8"
+    },
+    {
+      "label": "phone-landscape:ops-overview-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "label": "phone-landscape:no-page-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "phone-landscape:no-console-errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "desktop-1440:ops-overflow",
+      "ok": true,
+      "detail": "overflow=0px"
+    }
+  ]
+}

@@ -7,9 +7,10 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
-  Armchair, BarChart3, BedDouble, Check, Columns2, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquareText,
-  MousePointer2, PictureInPicture2, Plus, RotateCcw, Ruler, StickyNote, Sunrise, Undo2, Unplug, Wrench, X, type LucideIcon,
+  Armchair, BarChart3, BedDouble, CalendarClock, Check, Columns2, FolderKanban, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquare, MessageSquareText,
+  MousePointer2, Package, PictureInPicture2, Plus, RotateCcw, Ruler, StickyNote, Sunrise, Undo2, Unplug, Users, Wrench, X, type LucideIcon,
 } from 'lucide-react';
+import { assignContactToProject, opsStore } from '../ops/store';
 import { BUILDING_NAMES } from '../lib/journey';
 import { PanelBody, SampleNote, imageOf, type PanelApi } from './bodies';
 import { DIR, PAGES, ROOMS } from './data';
@@ -25,9 +26,9 @@ import { padStore, takeArrived, usePad, useSample, workStore } from './store';
 import './pad.css';
 
 const ICON: Record<PanelKind, LucideIcon> = {
-  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, furniture: Armchair, note: StickyNote, ask: MessageSquareText,
+  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, furniture: Armchair, contacts: Users, projects: FolderKanban, shifts: CalendarClock, comms: MessageSquare, inventory: Package, note: StickyNote, ask: MessageSquareText,
 };
-const ADDABLE: PanelKind[] = ['web', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'furniture', 'note', 'ask'];
+const ADDABLE: PanelKind[] = ['web', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'note', 'ask'];
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => { window.setTimeout(r, calm() ? 0 : ms); });
 
@@ -163,7 +164,7 @@ function nodeFor(panel: Panel): PanelNode {
 }
 
 interface Cursor { x: number; y: number; label: string }
-function Board({ pad, cursor, fitTick, nearTick, focusTick }: { pad: PadState; cursor: Cursor | null; fitTick: number; nearTick: number; focusTick: { id: string; n: number } | null }) {
+function Board({ pad, cursor, fitTick, nearTick, focusTick, onNotice }: { pad: PadState; cursor: Cursor | null; fitTick: number; nearTick: number; focusTick: { id: string; n: number } | null; onNotice: (msg: string) => void }) {
   const flow = useReactFlow();
   const wrap = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -242,7 +243,23 @@ function Board({ pad, cursor, fitTick, nearTick, focusTick }: { pad: PadState; c
         onMoveStart={(e) => { if (e) setDragging(true); }}
         onMoveEnd={() => setDragging(false)}
         onNodeDragStart={(_, n) => { setDragging(true); setActive(n.id); }}
-        onNodeDragStop={() => setDragging(false)}
+        onNodeDragStop={(_, n) => {
+          setDragging(false);
+          const moved = padStore.get().panels.find((p) => p.id === n.id);
+          if (!moved || moved.kind !== 'contacts') return;
+          const margin = 28;
+          const target = padStore.get().panels.find((p) => p.kind === 'projects'
+            && moved.x < p.x + p.w + margin && moved.x + moved.w + margin > p.x
+            && moved.y < p.y + p.h + margin && moved.y + moved.h + margin > p.y);
+          if (!target) return;
+          const ops = opsStore.get();
+          const contact = ops.contacts.find((c) => c.id === moved.contactId) ?? ops.contacts[0];
+          const project = ops.projects[0];
+          if (contact && project) {
+            opsStore.update((s) => assignContactToProject(s, project.id, contact.id));
+            onNotice(`Assigned ${contact.name} to ${project.name}.`);
+          }
+        }}
         connectionMode={ConnectionMode.Loose}
         connectionRadius={46}
         deleteKeyCode={null}
@@ -535,7 +552,7 @@ function Pad() {
           </span>
         </div>
 
-        {mobile ? <Deck pad={pad} at={active} onAt={shared.setActive} /> : <Board pad={pad} cursor={cursor} fitTick={fitTick} nearTick={nearTick} focusTick={focusTick} />}
+        {mobile ? <Deck pad={pad} at={active} onAt={shared.setActive} /> : <Board pad={pad} cursor={cursor} fitTick={fitTick} nearTick={nearTick} focusTick={focusTick} onNotice={setSay} />}
         {!pad.panels.length && !padStore.isNew() && (
           <div className="pad-blank"><p>An empty pad.</p><span>Ask for something below, or add a panel with the plus.</span></div>
         )}

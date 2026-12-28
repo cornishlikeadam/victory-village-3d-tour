@@ -13,6 +13,9 @@ import {
 import { BUILDING_IDS, feet, fitPiece, plural, type Space, type Unit } from './directory';
 import { DIR } from './data';
 import { FurnitureBody } from '../furniture/FurnitureBody';
+import { assignContactToProject, lowStockItems, opsStore, sendCommsMessage, useOps } from '../ops/store';
+import { formatHour } from '../ops/formula';
+import '../ops/ops.css';
 import type { Focus, Panel, PanelSpec } from './state';
 import { useSample, useWork, workStore } from './store';
 import { WebBox } from './WebBox';
@@ -475,6 +478,172 @@ function Furniture({ panel, api }: BodyProps) {
   return <FurnitureBody focus={panel.focus} onFocus={(f) => api.select(panel.id, f)} />;
 }
 
+function ContactsPanelBody({ panel, api }: BodyProps) {
+  const ops = useOps();
+  const [filter, setFilter] = useState('');
+  const list = ops.contacts.filter((c) => !filter.trim() || `${c.name} ${c.role} ${c.building}`.toLowerCase().includes(filter.trim().toLowerCase()));
+  return (
+    <div className="pb">
+      <div className="pb-row">
+        <input className="ops-input flex-1 min-w-0" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter contacts" aria-label="Filter contacts" />
+      </div>
+      <p className="pb-source">Drag a contact onto a Projects panel, or drag this panel onto Projects, to assign.</p>
+      <div className="pb-ops-list">
+        {list.map((c) => (
+          <div
+            key={c.id}
+            className="pb-ops-row"
+            draggable
+            data-selected={panel.contactId === c.id ? '' : undefined}
+            onClick={() => api.patch(panel.id, { contactId: c.id })}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('application/x-vv-contact', c.id);
+              opsStore.setDraggedContact(c.id);
+              api.patch(panel.id, { contactId: c.id });
+            }}
+            onDragEnd={() => opsStore.setDraggedContact(null)}
+          >
+            <div className="min-w-0">
+              <div className="font-semibold truncate">{c.name}</div>
+              <div className="text-[12px] text-[#5c5c61]">{c.role}</div>
+            </div>
+            <select
+              className="ops-select min-h-[28px] text-[11.5px] max-w-[116px]"
+              value=""
+              aria-label={`Assign ${c.name} to project`}
+              onChange={(e) => { if (e.target.value) opsStore.update((s) => assignContactToProject(s, e.target.value, c.id)); }}
+            >
+              <option value="">Assign…</option>
+              {ops.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+        ))}
+        {!list.length && <p className="pb-source">No contacts yet. Add them in Operations → Contacts.</p>}
+      </div>
+      <a href="#/ops/contacts" target="_top" className="underline text-[13px]">Open full Contacts</a>
+    </div>
+  );
+}
+
+function ProjectsPanelBody() {
+  const ops = useOps();
+  const [overId, setOverId] = useState<string | null>(null);
+  return (
+    <div className="pb">
+      <p className="pb-source">Drop a contact card or a Contacts panel onto any project to assign them.</p>
+      <div className="pb-ops-list">
+        {ops.projects.map((p) => (
+          <div
+            key={p.id}
+            className={`pb-ops-drop${overId === p.id ? ' is-over' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setOverId(p.id); }}
+            onDragLeave={() => setOverId(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOverId(null);
+              const cid = e.dataTransfer.getData('application/x-vv-contact') || ops.draggedContactId;
+              if (cid) {
+                opsStore.update((s) => assignContactToProject(s, p.id, cid));
+                opsStore.setDraggedContact(null);
+              }
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-[13.5px]">{p.name}</strong>
+              <span className="ops-badge">{p.tasks.length} tasks</span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {p.contactIds.map((cid) => {
+                const c = ops.contacts.find((x) => x.id === cid);
+                return c ? <span key={cid} className="ops-badge is-purple">{c.name}</span> : null;
+              })}
+              {!p.contactIds.length && <span className="text-[12px] text-[#6e6e73]">No contacts assigned</span>}
+            </div>
+          </div>
+        ))}
+        {!ops.projects.length && <p className="pb-source">No projects yet. Open Operations → Projects.</p>}
+      </div>
+      <a href="#/ops/projects" target="_top" className="underline text-[13px]">Open full Projects</a>
+    </div>
+  );
+}
+
+function ShiftsPanelBody() {
+  const ops = useOps();
+  const today = ops.shifts.filter((s) => s.dayOffset === 0).sort((a, b) => a.startHour - b.startHour);
+  return (
+    <div className="pb">
+      <div className="pb-ops-list">
+        {today.map((s) => (
+          <div key={s.id} className="pb-ops-row">
+            <div className="min-w-0">
+              <div className="font-semibold truncate">{s.personName}</div>
+              <div className="text-[12px] text-[#5c5c61]">{s.role} · {formatHour(s.startHour)}–{formatHour(s.endHour)}</div>
+            </div>
+            <span className={`ops-badge ${s.status === 'active' ? 'is-green' : s.status === 'break' ? 'is-orange' : s.status === 'swapping' ? 'is-purple' : ''}`}>{s.status}</span>
+          </div>
+        ))}
+        {!today.length && <p className="pb-source">No shifts scheduled today.</p>}
+      </div>
+      <a href="#/ops/shifts" target="_top" className="underline text-[13px]">Open full Shifts schedule</a>
+    </div>
+  );
+}
+
+function CommsPanelBody() {
+  const ops = useOps();
+  const [channelId, setChannelId] = useState(ops.channels[4]?.id ?? ops.channels[0]?.id ?? 'ch-ra');
+  const [text, setText] = useState('');
+  const msgs = ops.messages.filter((m) => m.channelId === channelId).slice(-4);
+  return (
+    <div className="pb">
+      <select className="ops-select" value={channelId} onChange={(e) => setChannelId(e.target.value)} aria-label="Chat channel">
+        {ops.channels.map((ch) => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
+      </select>
+      <div className="pb-ops-list">
+        {msgs.map((m) => (
+          <div key={m.id} className="pb-ops-row" style={{ display: 'block' }}>
+            <div className="font-semibold text-[12px]">{m.author} · {m.role}</div>
+            <p className="text-[12.5px] leading-snug">{m.body}</p>
+          </div>
+        ))}
+      </div>
+      <form className="flex gap-1.5" onSubmit={(e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        opsStore.update((s) => sendCommsMessage(s, { channelId, author: 'Maya Lin', role: 'Resident Assistant', body: text.trim() }));
+        setText('');
+      }}>
+        <input className="ops-input flex-1 min-w-0" value={text} onChange={(e) => setText(e.target.value)} placeholder="Quick update…" aria-label="Message" />
+        <button type="submit" className="pb-main" disabled={!text.trim()}>Send</button>
+      </form>
+      <a href="#/ops/comms" target="_top" className="underline text-[13px]">Open full Teamchat & demo</a>
+    </div>
+  );
+}
+
+function InventoryPanelBody() {
+  const ops = useOps();
+  const low = lowStockItems(ops.inventory);
+  return (
+    <div className="pb">
+      <p className="pb-source">{ops.inventory.length} SKUs tracked · {low.length} below minimum.</p>
+      <div className="pb-ops-list">
+        {ops.inventory.slice(0, 6).map((it) => (
+          <div key={it.sku} className="pb-ops-row">
+            <div className="min-w-0">
+              <div className="font-semibold truncate">{it.name}</div>
+              <div className="text-[12px] text-[#5c5c61]">{it.location} · Bin {it.bin}</div>
+            </div>
+            <span className={`ops-badge ${it.onHand <= it.minStock ? 'is-red' : 'is-green'} tabular-nums`}>{it.onHand}</span>
+          </div>
+        ))}
+      </div>
+      <a href="#/ops/inventory" target="_top" className="underline text-[13px]">Open Inventory & reorder</a>
+    </div>
+  );
+}
+
 const TRY = ['2203', 'Compare 2203 and 1102', 'How many 4-bed rooms on Surf floor 3?', 'Plan my rounds'];
 function Ask({ panel, api }: BodyProps) {
   const [text, setText] = useState(panel.text ?? '');
@@ -505,7 +674,7 @@ function Web({ panel, api }: BodyProps) {
   );
 }
 
-const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, furniture: Furniture, note: Note, ask: Ask };
+const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, furniture: Furniture, contacts: ContactsPanelBody, projects: ProjectsPanelBody, shifts: ShiftsPanelBody, comms: CommsPanelBody, inventory: InventoryPanelBody, note: Note, ask: Ask };
 /** Dragging changes only x and y, which the body never reads, so it is not redrawn then. */
 export const PanelBody = memo(function PanelBody({ panel, api }: BodyProps) {
   const Body = BODIES[panel.kind];

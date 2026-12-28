@@ -223,7 +223,8 @@ h1, h2, h3 { text-wrap: balance; }
 /* The light of the place you are in: orange tower, purple pad, green rooms, yellow maintenance. */
 .vv-app { position: relative; isolation: isolate; --tint: #ff9500; --tint-2: #af52de; transition: --tint 900ms ease; }
 /* Progress and the two pages that hang off it. */
-.vv-app[data-view='progress'], .vv-app[data-view='furniture'], .vv-app[data-view='cards'] { --tint: #5ac8fa; --tint-2: #af52de; }
+.vv-app[data-view='progress'], .vv-app[data-view='furniture'], .vv-app[data-view='cards'], .vv-app[data-view='renders'] { --tint: #5ac8fa; --tint-2: #af52de; }
+.vv-app[data-view='ops'] { --tint: #ff3b30; --tint-2: #ff9500; }
 .vv-app[data-view='pad'] { --tint: #af52de; --tint-2: #ff9500; }
 .vv-app[data-view='checklist'], .vv-app[data-view='studio'] { --tint: #34c759; --tint-2: #ffcc00; }
 .vv-app[data-view='walk'] { --tint: #ffcc00; --tint-2: #ff3b30; }
@@ -345,14 +346,16 @@ h1, h2, h3 { text-wrap: balance; }
 @media (max-width: 639px) {
   .vv-header { padding: 8px 8px 0; }
   .vv-brand > span:last-child { display: none; }
-  .vv-nav button { font-size: 13px; letter-spacing: 0; }
+  .vv-nav { overflow-x: auto; scrollbar-width: none; }
+  .vv-nav::-webkit-scrollbar { display: none; }
+  .vv-nav button { font-size: 12.5px; letter-spacing: 0; padding: 0 7px; flex: 1 0 auto; }
   .vv-nav button::before { display: none; }
   .vv-long { display: none; }
   .vv-short { display: inline; }
 }
 @media (max-width: 379px) {
   .vv-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .vv-nav button { padding: 0 4px; font-size: 12px; }
+  .vv-nav button { padding: 0 6px; font-size: 12px; }
 }
 /* The smallest phones keep the seal and drop the name next to it. */
 @media (max-width: 343px) { .vv-brand { font-size: 0; gap: 0; } }

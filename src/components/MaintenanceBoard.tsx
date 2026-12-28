@@ -1,7 +1,11 @@
 // The maintenance board: the architect floor map plus one room's task log.
 // Tasks save to this device (localStorage); nothing here needs a backend.
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Mail, MapPin, Play, Plus, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, Bell, Mail, MapPin, Package, Play, Plus, Trash2, Wrench } from 'lucide-react';
+import { COUNT_ROOMS } from '../furniture/data';
+import { InventoryTab } from '../ops/panels/InventoryTab';
+import { adjustInventoryStock, lowStockItems, opsStore, useOps } from '../ops/store';
+import '../ops/ops.css';
 import type { TourFloor, TourItem } from '../data/tour3dPlan';
 import type { TourItemProgress } from '../lib/tour3d';
 import {
@@ -44,6 +48,11 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
   const [demo, setDemo] = useState(false);
   const [reminder, setReminder] = useState<string | null>(readReminder);
   const [sent, setSent] = useState('');
+  const [boardTab, setBoardTab] = useState<'map' | 'inventory'>('map');
+  const [partSku, setPartSku] = useState('');
+  const ops = useOps();
+  const lowCount = useMemo(() => lowStockItems(ops.inventory).length, [ops.inventory]);
+  const selectedFurniture = useMemo(() => (selected ? COUNT_ROOMS.find((r) => r.building === floor.building && r.number === selected.id) : undefined), [selected, floor.building]);
 
   const changeSaved = (change: (list: MaintenanceTask[]) => MaintenanceTask[]) => setTasks(changeTasks(tasks, change));
   useEffect(() => {
@@ -118,18 +127,39 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 rounded-full border hairline-border-strong p-1 bg-white/70" role="group" aria-label="Maintenance view">
+          <button type="button" aria-pressed={boardTab === 'map'} onClick={() => setBoardTab('map')}
+            className={`min-h-9 whitespace-nowrap rounded-full px-3 text-[0.75rem] font-medium ${boardTab === 'map' ? 'bg-[#1d1d1f] text-white' : 'text-[rgb(var(--c-a1a1a6))]'}`}>
+            Map &amp; orders
+          </button>
+          <button type="button" aria-pressed={boardTab === 'inventory'} onClick={() => setBoardTab('inventory')} data-testid="maint-inventory-tab"
+            className={`inline-flex items-center gap-1.5 min-h-9 whitespace-nowrap rounded-full px-3 text-[0.75rem] font-medium ${boardTab === 'inventory' ? 'bg-[#1d1d1f] text-white' : 'text-[rgb(var(--c-a1a1a6))]'}`}>
+            <Package size={13} strokeWidth={1.5} aria-hidden="true" />
+            Inventory{lowCount > 0 ? ` (${lowCount} low)` : ''}
+          </button>
+        </div>
         <p className="font-mono text-[0.75rem] text-[rgb(var(--c-a1a1a6))]">
           Open {totals.open} · In progress {totals.doing} · Done {totals.done} · High {totals.high} · {totals.rooms} rooms
         </p>
-        <div className="ml-auto flex gap-1 rounded-full border hairline-border-strong p-1" role="group" aria-label="Filter tasks">
-          {FILTERS.map((f) => (
-            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
-              className={`min-h-9 rounded-full px-3 text-[0.75rem] font-medium ${filter === f.id ? 'bg-[rgb(var(--c-f59e0b)/0.16)] text-[rgb(var(--c-e9b44c))]' : 'text-[rgb(var(--c-a1a1a6))]'}`}>
-              {f.label}
-            </button>
-          ))}
-        </div>
+        {boardTab === 'map' && (
+          <div className="ml-auto flex gap-1 rounded-full border hairline-border-strong p-1" role="group" aria-label="Filter tasks">
+            {FILTERS.map((f) => (
+              <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
+                className={`min-h-9 rounded-full px-3 text-[0.75rem] font-medium ${filter === f.id ? 'bg-[rgb(var(--c-f59e0b)/0.16)] text-[rgb(var(--c-e9b44c))]' : 'text-[rgb(var(--c-a1a1a6))]'}`}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {boardTab === 'inventory' && (
+        <div className="ops-page">
+          <InventoryTab ops={ops} compact buildingFilter={floor.building} selectedRoomNumber={selected?.id ?? null} />
+        </div>
+      )}
+
+      {boardTab === 'map' && <>
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setDemo(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[rgb(var(--c-f59e0b)/0.6)] bg-[rgb(var(--c-f59e0b)/0.14)] px-4 text-[0.8125rem] font-medium">
@@ -213,6 +243,41 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
                 </div>
               </form>
 
+              <div className="mt-3 rounded-[12px] border hairline-border bg-[rgb(var(--c-232325)/0.35)] p-3 space-y-2">
+                <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold">
+                  <Package size={13} strokeWidth={1.5} aria-hidden="true" /> Room inventory & parts
+                </p>
+                {selectedFurniture && (
+                  <p className="font-mono text-[0.6875rem] text-[rgb(var(--c-a1a1a6))] tabular-nums">
+                    Beds {selectedFurniture.counts.bed ?? 0} · Desks {selectedFurniture.counts.desk ?? 0} · Chairs {selectedFurniture.counts.chair ?? 0} · Storage {selectedFurniture.counts.storage ?? 0}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  <select value={partSku} onChange={(e) => setPartSku(e.target.value)} aria-label="Pull replacement part"
+                    className="flex-1 min-w-[140px] min-h-9 rounded-[8px] border hairline-border-strong bg-[rgb(var(--c-19191b))] px-2 text-[0.75rem]">
+                    <option value="">Pull part from stock…</option>
+                    {ops.inventory.map((it) => (
+                      <option key={it.sku} value={it.sku} disabled={it.onHand <= 0}>{it.name} ({it.onHand} left)</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!partSku}
+                    className="min-h-9 rounded-full border hairline-border-strong bg-[rgb(var(--c-19191b))] px-3 text-[0.75rem] font-medium"
+                    onClick={() => {
+                      const item = ops.inventory.find((it) => it.sku === partSku);
+                      if (!item) return;
+                      opsStore.update((s) => adjustInventoryStock(s, item.sku, 'pull', 1, { roomNumber: selected.id, note: `Pulled for ${selected.id} maintenance` }));
+                      logTask({ roomId: selected.id, category: item.category === 'HVAC' ? 'HVAC' : item.category === 'Plumbing' ? 'Plumbing' : item.category === 'Electrical' ? 'Electrical' : item.category === 'Furniture' ? 'Furniture' : 'Other', priority: 'medium', note: `Pulled 1 ${item.unit} of ${item.name} (${item.sku})` });
+                      setSent(`Pulled ${item.sku} for ${selected.id}.`);
+                      setPartSku('');
+                    }}
+                  >
+                    Pull & log
+                  </button>
+                </div>
+              </div>
+
               <ul className="mt-3 space-y-2">
                 {shownTasks.map((t) => (
                   <li key={t.id} className="rounded-[14px] border hairline-border bg-[rgb(var(--c-232325))] p-3">
@@ -283,6 +348,7 @@ export function MaintenanceBoard({ floor, selected, onSelect, progress, modelDon
           )}
         </aside>
       </div>
+      </>}
     </div>
   );
 }

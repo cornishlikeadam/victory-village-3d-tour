@@ -19,6 +19,11 @@ const TOPICS: Array<{ kind: PanelKind; test: RegExp }> = [
   { kind: 'plan', test: /\bfloor ?plans?\b|\bfloor ?maps?\b|\bplan\b(?! (?:my|our|out|the|a)\b)|\bmap\b/ },
   { kind: 'web', test: /\btowers?\b|\b3d\b|\boutside\b|\btour\b|\bwalk ?through\b|\binside\b|\bbuilding view\b/ },
   { kind: 'beds', test: /\bbeds by\b|\bcapacity\b|\bchart\b|\bhow many beds\b|\btotal beds\b|\bbed count\b/ },
+  { kind: 'contacts', test: /\bcontacts?\b|\bvendors?\b|\bphonebook\b/ },
+  { kind: 'projects', test: /\bprojects?\b|\bkanban\b/ },
+  { kind: 'shifts', test: /\bshifts?\b|\bschedule\b|\bwho is working\b/ },
+  { kind: 'comms', test: /\bteamchat\b|\bcomms\b|\bbroadcast\b/ },
+  { kind: 'inventory', test: /\binventory\b|\bspare parts?\b|\bsupply\b|\bstock\b/ },
   { kind: 'note', test: /\bnote\b|\bwrite down\b|\bremind\w*/ },
 ];
 const FLOOR_WORDS: Record<string, number> = { first: 1, ground: 1, second: 2, third: 3, fourth: 4, fifth: 5, top: -1 };
@@ -203,6 +208,11 @@ export function planRequest(text: string, now: Focus, dir: Directory, work: Open
       const count = scope.reduce((sum, u) => sum + u.beds, 0);
       answer ||= `${plural(count, 'bed')} ${scopeName}.${split((u) => u.beds)}`;
     }
+    if (kind === 'contacts') { add('Opening contacts directory', { kind }); answer ||= 'Drag any contact onto a Projects panel (or pick one) to assign them.'; }
+    if (kind === 'projects') { add('Opening projects', { kind }); answer ||= 'Drop a contact on a project card to assign them.'; }
+    if (kind === 'shifts') { add('Opening today’s shifts', { kind }); answer ||= 'Daily RA, OA, and Mentor shifts with break and swap status.'; }
+    if (kind === 'comms') { add('Opening teamchat', { kind }); answer ||= 'Post updates or open Operations → Teamchat for the full broadcast demo.'; }
+    if (kind === 'inventory') { add('Opening supply inventory', { kind }); answer ||= 'Current spare parts and low-stock alerts synced with Maintenance.'; }
     if (kind === 'note') { add('Adding a note', { kind, text: '' }); answer ||= 'A blank note, saved on this device as you type.'; }
   }
 

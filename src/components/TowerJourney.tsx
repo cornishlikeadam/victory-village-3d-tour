@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, RotateCcw, Sofa, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowUpRight, Building2, CalendarClock, Camera, ChartNoAxesColumnIncreasing, Check, Columns2, Footprints, IdCard, Link2, Loader2, MessageSquare, RotateCcw, Sofa, Wrench } from 'lucide-react';
 import roster from '../data/journeyRooms.json';
 import renderPacks from '../data/renderPacks.json';
 import { isEstimate, roomCheckUrl, useCheckedRooms } from '../lib/surfChecks';
@@ -290,8 +290,12 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
 
       {route.view === 'building' && (
         <nav className="tower-shortcuts" aria-label="Tour shortcuts">
+          <a href="#/renders"><Camera size={17} aria-hidden="true" />Studio renders</a>
+          <a href="#/ops"><Building2 size={17} strokeWidth={1.5} aria-hidden="true" />Operations hub</a>
+          <a href="#/ops/comms"><MessageSquare size={17} strokeWidth={1.5} aria-hidden="true" />Teamchat</a>
+          <a href="#/ops/shifts"><CalendarClock size={17} strokeWidth={1.5} aria-hidden="true" />RA & OA shifts</a>
           <a href="#/progress"><ChartNoAxesColumnIncreasing size={17} aria-hidden="true" />Progress replay</a>
-          <a href="#/furniture"><Sofa size={17} aria-hidden="true" />Furniture counts</a>
+          <a href="#/ops/inventory"><Sofa size={17} aria-hidden="true" />Inventory & stock</a>
           <a href="#/cards"><IdCard size={17} aria-hidden="true" />Door cards</a>
           <a href="#/tower/sail/2/sail-2201?tool=wipe"><Columns2 size={17} aria-hidden="true" />Before and after</a>
         </nav>

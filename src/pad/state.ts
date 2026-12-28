@@ -5,7 +5,7 @@ import { readTowerRoute, towerHash, type JourneyBuilding, type JourneyRoom } fro
 
 export const MAX_PANELS = 9;
 export const PAD_STORAGE = 'vv3d-pad-v1';
-export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'furniture', 'note', 'ask'] as const;
+export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'furniture', 'contacts', 'projects', 'shifts', 'comms', 'inventory', 'note', 'ask'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export interface Focus { building: JourneyBuilding; floor: number; roomId: string | null }
@@ -34,6 +34,8 @@ export interface Panel {
   stops?: 'open' | 'all';
   /** rounds: stops already ticked. */
   ticked?: string[];
+  /** contacts: the focal contact selected for moving/assigning to a project. */
+  contactId?: string;
 }
 export interface PadState { panels: Panel[] }
 export type PanelSpec = Partial<Omit<Panel, 'id' | 'kind'>> & { kind: PanelKind };
@@ -50,6 +52,11 @@ export const PANEL_INFO: Record<PanelKind, { title: string; hint: string; w: num
   plan: { title: 'Floor plan', hint: 'Sail and Surf floors from the architect sheets', w: 620, h: 500 },
   beds: { title: 'Beds by floor', hint: 'How the 987 beds are spread', w: 460, h: 380 },
   furniture: { title: 'Furniture', hint: 'Beds, desks, chairs and more, by floor', w: 460, h: 420 },
+  contacts: { title: 'Contacts', hint: 'Drag onto a Projects panel to assign', w: 360, h: 420 },
+  projects: { title: 'Projects', hint: 'Drop contacts here to assign them', w: 410, h: 440 },
+  shifts: { title: 'Shifts', hint: 'Today’s RA, OA and Mentor schedule', w: 380, h: 380 },
+  comms: { title: 'Teamchat', hint: 'Quick floor & team messages', w: 400, h: 400 },
+  inventory: { title: 'Inventory', hint: 'Supply stock & low-stock alerts', w: 400, h: 380 },
   note: { title: 'Note', hint: 'Your own words, kept on this device', w: 280, h: 220 },
   ask: { title: 'Ask', hint: 'Type what you want to see', w: 340, h: 210 },
 };
@@ -295,6 +302,7 @@ export function readPad(raw: unknown, rooms: JourneyRoom[]): PadState | null {
     if (typeof p.beds === 'number' && [1, 2, 4].includes(p.beds)) panel.beds = p.beds;
     if (p.shade === 'model' || p.shade === 'work') panel.shade = p.shade;
     if (p.stops === 'open' || p.stops === 'all') panel.stops = p.stops;
+    if (typeof p.contactId === 'string' && p.contactId.length <= 80) panel.contactId = p.contactId;
     if (Array.isArray(p.ticked)) panel.ticked = p.ticked.filter((id): id is string => typeof id === 'string' && known.has(id));
     panels.push(panel);
   }

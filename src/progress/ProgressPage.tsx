@@ -1,6 +1,6 @@
 // How far along the buildings are: every room is a light, and a question can pick some of them out.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ArrowRight, ArrowUpRight, Check, IdCard, Pause, Play, Search, Share2, Sofa, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Camera, Check, IdCard, Pause, Play, Search, Share2, Sofa, X } from 'lucide-react';
 import { useBuildingLayout } from '../components/BuildingStage';
 import { Swap } from '../components/Swap';
 import renderPacks from '../data/renderPacks.json';
@@ -309,6 +309,7 @@ export default function ProgressPage() {
       </div>
       <p className="progress-note">“Finished” means a 3D model is on file, not that the room was visited. Replay dates come from each room’s current file. In the picture the three buildings are lined up side by side, not placed as on the street.</p>
       <div className="progress-links">
+        <a className="glass lit" href="#/renders"><Camera size={20} strokeWidth={1.5} aria-hidden="true" /><span><b>Studio renders</b><small>Tower, courtyards, shared spaces and rooms</small></span><ArrowRight size={16} aria-hidden="true" /></a>
         <a className="glass lit" href="#/furniture"><Sofa size={20} strokeWidth={1.5} aria-hidden="true" /><span><b>Furniture count</b><small>Beds, desks and chairs by room and floor</small></span><ArrowRight size={16} aria-hidden="true" /></a>
         <a className="glass lit" href="#/cards"><IdCard size={20} strokeWidth={1.5} aria-hidden="true" /><span><b>Door cards</b><small>A pearl card and QR code for every room</small></span><ArrowRight size={16} aria-hidden="true" /></a>
       </div>

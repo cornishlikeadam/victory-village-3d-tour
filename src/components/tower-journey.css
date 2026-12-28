@@ -196,4 +196,5 @@
 @media (max-width: 600px) {
   .tower-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tower-shortcuts a { padding-inline: 9px; }
+  .tower-shortcuts a:first-child { grid-column: 1 / -1; }
 }
