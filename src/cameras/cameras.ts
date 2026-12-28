@@ -3,7 +3,7 @@
 // none looks into an apartment. Pure module: no three.js and no DOM.
 import { BUILDING_NAMES, type JourneyBuilding } from '../lib/journey.ts';
 import type { BuildingLayout, FloorLayout, Point } from '../tower/layout.ts';
-import { RING, boundsOf, holds, stepTo, type PlacedCommon, type Rect } from '../tower/commons.ts';
+import { boundsOf, holds, stepTo, type PlacedCommon, type Rect } from '../tower/commons.ts';
 import { footprint, partsOf } from '../tower/pieces.ts';
 
 export type CameraArea = 'outside' | 'lobbies' | 'halls' | 'rooms' | 'parking';
@@ -106,13 +106,25 @@ function placeCameras(layout: BuildingLayout, floor: FloorLayout, c: PlacedCommo
   const base = { building: layout.building, floor: floor.level, placeId: c.id, ...(c.source === 'guess' ? { guess: true as const } : {}) };
   const outdoors = c.outdoor && c.kind !== 'passage' && !(c.kind === 'parking');
   if (c.kind === 'walkway') {
-    // From the corner of the building, along the wall and the sidewalk.
+    // From a corner of the building, along the wall and the sidewalk. The strip's own
+    // trees stand in that line, so try both ends and each lane across the strip and
+    // keep the view that reaches furthest past them (the usual end wins a tie).
     const alongX = r.x1 - r.x0 > r.z1 - r.z0;
     const y = 5.2;
-    const edge = RING - 0.6;
-    const [x, z, tx, tz] = c.code === 'north' ? [r.x0 + 0.6, r.z1 - edge, r.x0 + 26, r.z1 - 1.2] : c.code === 'south' ? [r.x1 - 0.6, r.z0 + edge, r.x1 - 26, r.z0 + 1.2]
-      : c.code === 'east' ? [r.x0 + edge, r.z0 + 0.6, r.x0 + 1.2, r.z0 + 24] : [r.x1 - edge, r.z1 - 0.6, r.x1 - 1.2, r.z1 - 24];
-    return [round({ ...base, id: c.id, name: c.title, area: 'outside', outdoors: true, x, z, y, ...aim(x, z, y, alongX ? tx : tx, tz, 1.2) })];
+    const tall = tallIn(c);
+    const lanes = alongX ? [r.z0 + 0.6, cz, r.z1 - 0.6] : [r.x0 + 0.6, cx, r.x1 - 0.6];
+    const ends: [number, number][] = alongX ? [[r.x0 + 0.6, r.x1 - 0.6], [r.x1 - 0.6, r.x0 + 0.6]] : [[r.z0 + 0.6, r.z1 - 0.6], [r.z1 - 0.6, r.z0 + 0.6]];
+    if (c.code === 'south' || c.code === 'west') ends.reverse();
+    let top = { score: -1, x: 0, z: 0, tx: 0, tz: 0 };
+    for (const [from, to] of ends) for (const lane of lanes) {
+      const [x, z] = alongX ? [from, lane] : [lane, from];
+      if (tall.some((t) => holds(t, x, z, -0.3))) continue;
+      const [tx, tz] = alongX ? [to, cz] : [cx, to];
+      const score = view(c.rects, tall, x, z, Math.atan2(tx - x, tz - z));
+      if (score > top.score + 0.01) top = { score, x, z, tx, tz };
+    }
+    if (top.score < 0) return [];
+    return [round({ ...base, id: c.id, name: c.title, area: 'outside', outdoors: true, x: top.x, z: top.z, y, ...aim(top.x, top.z, y, top.tx, top.tz, 1.2) })];
   }
   // The drive runs under the floor above, so a camera there hangs below it.
   const y = c.kind === 'drive' ? 2.7 : outdoors ? 4.2 : 2.45;

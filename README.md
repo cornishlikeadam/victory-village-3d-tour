@@ -131,10 +131,20 @@ stick, or tap the floor. Tap a door to see that room.
 - Sand has no sheet. Its shared rooms and their furniture are guesses, and the
   panel says so.
 
+Outside, the grounds sit in the real street grid (`src/tower/neighborhood.ts`,
+data in `src/data/neighborhood.osm.json`): OpenStreetMap road centrelines,
+rail line, neighbouring houses, stores and blocks, translated onto each
+building's plan so the other halls stand in their real places. Sidewalks,
+lane paint, tree rows and lawns dress the streets, and the 45th & Bull block
+is a fenced development site at an early podium stage. The map geometry is
+real; materials, facade detail and planting are an illustration of the
+district, not a survey.
+
 `#/cameras` is a **simulated** camera wall: one, four or nine pictures drawn
 from the same 3D model, by building and area. No real camera is connected. The
-people are made up, and apartments are drawn as closed blocks, so no picture
-shows inside one. Turn, zoom, name and save angles, or hang your own camera from
+people are made up — articulated figures with a walk cycle, varied clothing,
+hair and height (`src/tower/people.ts`) — and apartments are drawn as closed
+blocks, so no picture shows inside one. Turn, zoom, name and save angles, or hang your own camera from
 the walk view. Choices stay on the device (`vv.cameras.v1`). The Directory pad
 has the same pictures as a panel.
 

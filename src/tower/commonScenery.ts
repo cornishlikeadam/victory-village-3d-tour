@@ -4,9 +4,9 @@
 // 'open' is for the see-through building: low walls and no ceilings, so you look in.
 // 'full' is for walking and cameras: real walls, glass fronts, ceilings and lights.
 import * as THREE from 'three';
-import { RING, RING_GAP, boundsOf, type FloorCommons, type PlacedCommon, type Rect } from './commons';
+import { boundsOf, type FloorCommons, type PlacedCommon, type Rect } from './commons';
 import type { BuildingLayout, FloorLayout } from './layout';
-import { partsOf, piece, type Part, type Piece } from './pieces';
+import { partsOf, type Part, type Piece } from './pieces';
 import { SHAPES, bars, canvasTexture, makeGlass } from './scenery';
 
 /** Ceiling height inside the shared rooms. */
@@ -124,29 +124,6 @@ function makePlates(commons: PlacedCommon[]): THREE.Mesh | null {
 
 /* ---------- outside ---------- */
 
-/** Streets past the sidewalk, only on the sides that face one. */
-function streets(layout: BuildingLayout): Part[] {
-  const b = boundsOf(layout.floors[0].outline);
-  const edge = RING_GAP + RING;
-  const [x0, z0, x1, z1] = [b.x0 - edge, b.z0 - edge, b.x1 + edge, b.z1 + edge];
-  const [wide, run] = [8.4, 26];
-  const list: Part[] = [];
-  const road = (r: Rect, alongX: boolean) => {
-    list.push(slab(r, -0.16, 0.24, '#3c3b3b'));
-    const [from, to] = alongX ? [r.x0, r.x1] : [r.z0, r.z1];
-    for (let s = from + 1; s < to - 2; s += 4.6) {
-      const m = alongX ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2;
-      list.push(slab(alongX ? { x0: s, x1: s + 2.2, z0: m - 0.07, z1: m + 0.07 } : { z0: s, z1: s + 2.2, x0: m - 0.07, x1: m + 0.07 }, -0.145, 0.02, '#d8c37a'));
-    }
-  };
-  const sides = { surf: 'nsw', sail: 'nse', sand: 'n' }[layout.building];
-  if (sides.includes('n')) road({ x0: x0 - run, x1: x1 + run, z0: z0 - wide - 0.1, z1: z0 - 0.1 }, true);
-  if (sides.includes('s')) road({ x0: x0 - run, x1: x1 + run, z0: z1 + 0.1, z1: z1 + wide + 0.1 }, true);
-  if (sides.includes('w')) road({ x0: x0 - wide - 0.1, x1: x0 - 0.1, z0: z0 - 0.1, z1: z1 + 0.1 }, false);
-  if (sides.includes('e')) road({ x0: x1 + 0.1, x1: x1 + wide + 0.1, z0: z0 - 0.1, z1: z1 + 0.1 }, false);
-  return list;
-}
-
 function ground(c: PlacedCommon, level: number): Part[] {
   // The upper decks are drawn with the building; only level 1 needs its floor here.
   if (level > 1) return [];
@@ -240,7 +217,6 @@ export function makeCommons(layout: BuildingLayout, floor: FloorLayout, detail: 
   }
   if (floor.level === 1) for (const r of floor.paths) parts.push(slab(r, 0.002, 0.42, '#8c867b'));
   for (const r of floor.closed) parts.push(slab(inset(r, 0.04), full ? CEILING : LOW * 0.8, full ? CEILING : LOW * 0.8, full ? '#b9b1a4' : '#5c5650'));
-  if (floor.level === 1) parts.push(...streets(layout));
   if (full) for (const h of floor.halls) {
     // A window at the end of a hall that stops at the outside wall.
     const alongX = Math.abs(h[1][0] - h[0][0]) > Math.abs(h[1][1] - h[0][1]);
@@ -294,5 +270,3 @@ export function makeBlinds(floor: FloorLayout): THREE.Group {
 }
 
 /** People for the camera demo: plain figures, never anybody real. */
-export const makePerson = (color: string) => makePieces([piece('person', 0, 0, 0, 0.4, 0.3, false, color)]);
-export type { FloorCommons };

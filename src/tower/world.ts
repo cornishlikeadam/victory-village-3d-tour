@@ -7,6 +7,7 @@ import { walkPose, type BuildingLayout, type FloorLayout, type PlacedRoom } from
 import type { BakedRoom } from './models';
 import { holds } from './commons';
 import { facadeBars, makeBlinds, makeCommons } from './commonScenery';
+import { makeNeighborhood } from './neighborhood';
 import { makeRoomMaterial, type TowerUniforms } from './roomMaterial';
 import {
   FLOOR_STEP, HALL_HEIGHT, ROOM_HEIGHT, bars, disposeTree, emptyRoomEdges, floorY, frameBars, glazingGeometry, hallFloorGeometry,
@@ -55,7 +56,7 @@ export class TowerWorld {
   /** `real` stands the floors at their true height, with walls outside; otherwise they are pulled apart to look in. */
   /** `real` puts floors at their true height. `shut` closes every apartment, for the cameras. */
   constructor(readonly layout: BuildingLayout, readonly real = false, readonly shut = false) {
-    this.root.add(makeSky(), makeGround(layout));
+    this.root.add(makeSky(), makeNeighborhood(layout), makeGround(layout));
     layout.floors.forEach((floor, index) => this.addFloor(floor, index));
     this.addLift();
     this.tunnel = makeTunnel(layout.hallWidth);

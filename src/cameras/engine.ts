@@ -3,14 +3,14 @@
 // views at once, so nine pictures must share one.
 import * as THREE from 'three';
 import type { JourneyBuilding } from '../lib/journey';
-import { makePerson } from '../tower/commonScenery';
+import { makePerson, type Person } from '../tower/people';
 import { TowerWorld } from '../tower/world';
 import { WIDE, sweep, walkerAt, walkersOf, type Angle, type Camera, type Walker } from './cameras';
 import { cameraStore, layoutOf } from './store';
 
 export interface FeedSpec { canvas: HTMLCanvasElement; camera: Camera; big: boolean; visible: boolean }
 interface Feed extends FeedSpec { next: number; dirty: boolean }
-interface Site { scene: THREE.Scene; world: TowerWorld; people: { floor: number; walker: Walker; figure: THREE.Object3D }[]; crowds: Set<number> }
+interface Site { scene: THREE.Scene; world: TowerWorld; people: { floor: number; walker: Walker; figure: Person }[]; crowds: Set<number> }
 
 /** Pictures a second: small ones and the large one. */
 const RATE = matchMedia('(pointer: coarse)').matches ? { small: 5, big: 15 } : { small: 9, big: 24 };
@@ -69,11 +69,11 @@ function site(building: JourneyBuilding): Site {
 function crowd(s: Site, index: number) {
   if (s.crowds.has(index)) return;
   s.crowds.add(index);
-  for (const walker of walkersOf(s.world.layout.floors[index])) {
-    const figure = makePerson(walker.color);
-    s.scene.add(figure);
+  walkersOf(s.world.layout.floors[index]).forEach((walker, i) => {
+    const figure = makePerson(walker.color, Math.round(walker.phase * 7) + i * 13 + s.world.layout.floors[index].level * 101);
+    s.scene.add(figure.group);
     s.people.push({ floor: index, walker, figure });
-  }
+  });
 }
 
 /** The angle in the picture right now, sweep included. */
@@ -98,11 +98,13 @@ function paint(feed: Feed) {
   s.world.standOn(index, camera.outdoors || camera.floor === 1);
   crowd(s, index);
   for (const p of s.people) {
-    p.figure.visible = p.floor === index;
-    if (!p.figure.visible) continue;
+    p.figure.group.visible = p.floor === index;
+    if (!p.figure.group.visible) continue;
     const at = walkerAt(p.walker, clock);
-    p.figure.position.set(at.x, s.world.y(index) + Math.abs(Math.sin(clock * 5 + p.walker.phase)) * 0.025, at.z);
-    p.figure.rotation.y = at.heading;
+    p.figure.group.position.set(at.x, s.world.y(index), at.z);
+    p.figure.group.rotation.y = at.heading;
+    // The same travelled distance walkerAt uses, so the stride meets the ground.
+    p.figure.pose(clock * p.walker.speed + p.walker.phase);
   }
   const angle = angleOf(camera);
   const y = s.world.y(index) + camera.y;
@@ -144,7 +146,8 @@ function wake() { if (!frame && !document.hidden && !broken) { before = performa
 function close() {
   cancelAnimationFrame(frame);
   frame = 0;
-  sites.forEach((s) => { s.people.forEach((p) => p.figure.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { m.dispose(); (m.material as THREE.Material).dispose(); } })); s.world.dispose(); });
+  // People's geometries and materials are shared by every figure (people.ts), so only the world is disposed.
+  sites.forEach((s) => s.world.dispose());
   sites = new Map();
   const old = gl;
   gl = null;

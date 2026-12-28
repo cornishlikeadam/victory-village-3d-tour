@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-12-28T17:26:26.319Z",
-  "targetUrl": "http://127.0.0.1:52549/victory-village-3d-tour/",
+  "testedAt": "2026-12-28T18:33:39.975Z",
+  "targetUrl": "http://127.0.0.1:57831/victory-village-3d-tour/",
   "lusor": {
     "repo": "https://github.com/lusor-ai/lusor",
     "wdaUrlConfigured": false,
@@ -24,24 +24,24 @@
       "detail": ""
     },
     {
-      "label": "phone-small:tower-overflow",
-      "ok": true,
-      "detail": "overflow=0px"
-    },
-    {
       "label": "iphone-modern:tower-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
     {
-      "label": "phone-small:tower-shortcuts-visible",
+      "label": "phone-small:tower-overflow",
       "ok": true,
-      "detail": "count=12"
+      "detail": "overflow=0px"
     },
     {
       "label": "iphone-modern:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=12"
+      "detail": "count=14"
+    },
+    {
+      "label": "phone-small:tower-shortcuts-visible",
+      "ok": true,
+      "detail": "count=14"
     },
     {
       "label": "phone-landscape:tower-overflow",
@@ -51,15 +51,15 @@
     {
       "label": "phone-landscape:tower-shortcuts-visible",
       "ok": true,
-      "detail": "count=12"
+      "detail": "count=14"
     },
     {
-      "label": "phone-landscape:ops-overview-overflow",
+      "label": "phone-small:ops-overview-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
     {
-      "label": "phone-small:ops-overview-overflow",
+      "label": "phone-landscape:ops-overview-overflow",
       "ok": true,
       "detail": "overflow=0px"
     },
