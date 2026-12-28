@@ -12,6 +12,7 @@ import {
 } from '../lib/maintenance';
 import { BUILDING_IDS, feet, fitPiece, plural, type Space, type Unit } from './directory';
 import { DIR } from './data';
+import { FurnitureBody } from '../furniture/FurnitureBody';
 import type { Focus, Panel, PanelSpec } from './state';
 import { useSample, useWork, workStore } from './store';
 import { WebBox } from './WebBox';
@@ -470,6 +471,10 @@ function Beds({ panel, api }: BodyProps) {
   );
 }
 
+function Furniture({ panel, api }: BodyProps) {
+  return <FurnitureBody focus={panel.focus} onFocus={(f) => api.select(panel.id, f)} />;
+}
+
 const TRY = ['2203', 'Compare 2203 and 1102', 'How many 4-bed rooms on Surf floor 3?', 'Plan my rounds'];
 function Ask({ panel, api }: BodyProps) {
   const [text, setText] = useState(panel.text ?? '');
@@ -500,7 +505,7 @@ function Web({ panel, api }: BodyProps) {
   );
 }
 
-const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, note: Note, ask: Ask };
+const BODIES = { web: Web, units: Units, room: Room, sizes: Sizes, compare: Compare, work: Work, rounds: Rounds, brief: Brief, plan: Plan, beds: Beds, furniture: Furniture, note: Note, ask: Ask };
 /** Dragging changes only x and y, which the body never reads, so it is not redrawn then. */
 export const PanelBody = memo(function PanelBody({ panel, api }: BodyProps) {
   const Body = BODIES[panel.kind];

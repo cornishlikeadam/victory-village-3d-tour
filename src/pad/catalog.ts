@@ -12,6 +12,8 @@ export function sitePages(tours: TourRef[], studioHash: string | null): SitePage
     })),
     { title: 'Floor map & room checker', hint: 'Sail and Surf, one room at a time', hash: '#/map', words: 'floor map checklist check rooms swipe directory plan sail surf' },
     { title: 'Maintenance map', hint: 'Log and track work by room', hash: '#/maintenance', words: 'maintenance work repair task fix dispatch report plumbing electrical' },
+    { title: 'Furniture counts', hint: 'Beds, desks, chairs and more, by room', hash: '#/furniture', words: 'furniture count beds desks chairs wardrobes dressers sofas inventory csv' },
+    { title: 'Door cards', hint: 'A card and QR code for every room', hash: '#/cards', words: 'door cards qr code print sign collect rooms' },
     ...tours.map((t) => ({ title: t.title, hint: 'Walk through the real room scan', hash: `#/tour/${t.id}`, words: `tour walk walkthrough scan real ${t.roomKey ?? ''}` })),
     ...(studioHash ? [{ title: 'Spatial studio', hint: 'Floor plan and 3D side by side', hash: studioHash, words: 'spatial studio floor plan points of interest' }] : []),
     { title: 'Data report', hint: 'What the site knows about each room file', hash: '#/data', words: 'data report files coverage sources' },

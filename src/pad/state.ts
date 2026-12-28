@@ -5,7 +5,7 @@ import { readTowerRoute, towerHash, type JourneyBuilding, type JourneyRoom } fro
 
 export const MAX_PANELS = 9;
 export const PAD_STORAGE = 'vv3d-pad-v1';
-export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'note', 'ask'] as const;
+export const PANEL_KINDS = ['web', 'units', 'room', 'sizes', 'compare', 'work', 'rounds', 'brief', 'plan', 'beds', 'furniture', 'note', 'ask'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export interface Focus { building: JourneyBuilding; floor: number; roomId: string | null }
@@ -49,6 +49,7 @@ export const PANEL_INFO: Record<PanelKind, { title: string; hint: string; w: num
   brief: { title: 'Morning brief', hint: 'What to do first today', w: 640, h: 300 },
   plan: { title: 'Floor plan', hint: 'Sail and Surf floors from the architect sheets', w: 620, h: 500 },
   beds: { title: 'Beds by floor', hint: 'How the 987 beds are spread', w: 460, h: 380 },
+  furniture: { title: 'Furniture', hint: 'Beds, desks, chairs and more, by floor', w: 460, h: 420 },
   note: { title: 'Note', hint: 'Your own words, kept on this device', w: 280, h: 220 },
   ask: { title: 'Ask', hint: 'Type what you want to see', w: 340, h: 210 },
 };

@@ -1,0 +1,11 @@
+.pb-furniture table { width: 100%; font-size: 14px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pb-furniture th, .pb-furniture td { padding: 4px; text-align: right; font-weight: 400; }
+.pb-furniture th:first-child { text-align: left; }
+.pb-furniture thead th { font-size: 13px; color: var(--muted); }
+.pb-furniture tbody button { min-width: 44px; min-height: 32px; margin: -4px; padding: 0 8px; border-radius: 8px; text-align: left; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(0 0 0 / 0.25); text-underline-offset: 3px; }
+.pb-furniture tbody tr[data-on] { background: rgb(0 0 0 / 0.06); }
+.pb-furniture .is-room th, .pb-furniture tfoot :is(th, td) { font-weight: 600; }
+.pb-furniture tfoot :is(th, td) { padding-top: 8px; border-top: 1px solid rgb(0 0 0 / 0.14); }
+.pb-furniture > p { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.pb-furniture > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 759px) { .pb-furniture tbody button { min-height: 44px; } }

@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
-  BarChart3, BedDouble, Check, Columns2, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquareText,
+  Armchair, BarChart3, BedDouble, Check, Columns2, Footprints, Globe, LayoutGrid, Link2, Loader2, Map as MapIcon, Maximize, MessageSquareText,
   MousePointer2, PictureInPicture2, Plus, RotateCcw, Ruler, StickyNote, Sunrise, Undo2, Unplug, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import { BUILDING_NAMES } from '../lib/journey';
@@ -25,9 +25,9 @@ import { padStore, takeArrived, usePad, useSample, workStore } from './store';
 import './pad.css';
 
 const ICON: Record<PanelKind, LucideIcon> = {
-  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, note: StickyNote, ask: MessageSquareText,
+  web: Globe, units: LayoutGrid, room: BedDouble, sizes: Ruler, compare: Columns2, work: Wrench, rounds: Footprints, brief: Sunrise, plan: MapIcon, beds: BarChart3, furniture: Armchair, note: StickyNote, ask: MessageSquareText,
 };
-const ADDABLE: PanelKind[] = ['web', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'note', 'ask'];
+const ADDABLE: PanelKind[] = ['web', 'units', 'room', 'sizes', 'compare', 'rounds', 'work', 'brief', 'plan', 'beds', 'furniture', 'note', 'ask'];
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => { window.setTimeout(r, calm() ? 0 : ms); });
 

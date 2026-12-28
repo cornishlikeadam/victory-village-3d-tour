@@ -92,6 +92,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const pack = selected ? PACKS[selected.roomNumber] : undefined;
   const poster = pack?.dollhouseFile ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined;
   const glbUrl = selected && pack?.glbFile ? `${ASSET_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
+  const planImage = selected && pack && route.building === 'sail'
+    ? `${ASSET_BASE}${pack.dir}/Sail_${selected.roomNumber}_Ortho_2D.jpg?${pack.v}` : undefined;
   const showRoom = route.view === 'room' && Boolean(glbUrl);
   const sceneView: 'building' | 'floor' | 'hall' = route.view === 'hall' || route.view === 'room' ? 'hall' : route.view;
   const studio = ready && ready.url === glbUrl ? ready.info : undefined;
@@ -106,7 +108,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const selectedUnchecked = Boolean(selected && selectedEstimate && !checkedRooms.has(selected.roomNumber));
 
   const toolContext: ToolContext | null = selected && glbUrl
-    ? { roomId: selected.id, number: selected.roomNumber, building: route.building, floor: route.floor, glbUrl, estimate: selectedEstimate, placed: placed.find((r) => r.id === selected.id), reduce }
+    ? { roomId: selected.id, number: selected.roomNumber, building: route.building, floor: route.floor, glbUrl, poster, plan: planImage, estimate: selectedEstimate, placed: placed.find((r) => r.id === selected.id), reduce }
     : null;
 
   useEffect(() => {
@@ -436,8 +438,8 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 {selected.requiresFieldCheck && <span className="is-warn">Field check</span>}
               </div>
 
-              {studio && showRoom && <ToolTabs tool={tool} onTool={setTool} />}
-              {studio && showRoom && toolContext && tool !== 'finish' && <ToolPanel key={`${tool}-${toolContext.roomId}`} tool={tool} {...toolContext} />}
+              {showRoom && <ToolTabs tool={tool} onTool={setTool} />}
+              {showRoom && toolContext && tool !== 'finish' && <ToolPanel key={`${tool}-${toolContext.roomId}`} tool={tool} {...toolContext} />}
               {studio && showRoom && tool === 'finish' && (
                 <FinishPanel
                   state={finish} info={studio} grouts={FINISH_PROFILES.grouts} roomLabel={selected.roomNumber} recorded={recorded}

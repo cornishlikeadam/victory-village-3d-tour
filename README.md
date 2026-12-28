@@ -119,6 +119,23 @@ to the exact room record.
 See [Tower journey implementation and verification](docs/TOWER-JOURNEY.md) for
 routes, local environment settings, registry sync, and remaining media needs.
 
+## Progress and room tools
+
+Open `#/progress` for a room-by-room night view, counts by building and floor,
+and a replay based on the dates of the current model files. Ask a question such
+as “4-bed rooms on floor 3 in Surf” to highlight the matches. Field checks
+made here stay on this device. Share creates a snapshot link others can open.
+
+`#/furniture` lists the furniture recorded in the models and the beds in the
+directory. The Furniture panel also works inside the Directory Pad.
+`#/cards` opens the printable room cards with QR links to the tour.
+
+Open a modeled room for daylight by date and Savannah time, furniture
+placement, photo comparison, and a tabletop AR preview on supported phones.
+Compare shows a drawing and render when both are available. Add a finished-room
+photo to compare on your device. Fit results and daylight use the model
+geometry, so room estimates still need field measurements.
+
 ## Directory pad (`#/pad`)
 
 "Directory" in the header opens a pad that holds up to nine live panels at once: the

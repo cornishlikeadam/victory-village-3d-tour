@@ -1,13 +1,14 @@
 // Which Surf estimates have been checked in person.
 //
 // Every Surf room is an estimate from the architect plan until someone stands in
-// it. Two sources can clear a room: the published list (surfChecks.json), and
-// matches saved by the Room Check page in this same browser. Room Check lives on
+// it. Three sources can clear a room: the published list (surfChecks.json), a mark
+// made on the Progress page, and matches saved by the Room Check page in this same browser. Room Check lives on
 // the same github.io origin, so its saved reviews can be read here. Nothing is
 // written or sent.
 import { useEffect, useMemo, useState } from 'react';
 import published from '../data/surfChecks.json';
 import renderPacks from '../data/renderPacks.json';
+import { useRoomMarks } from './roomChecks';
 
 const PACKS = renderPacks as Record<string, { estimate?: boolean }>;
 export const isEstimate = (roomNumber: string) => Boolean(PACKS[roomNumber]?.estimate);
@@ -40,8 +41,9 @@ async function localMatches(): Promise<string[]> {
   });
 }
 
-/** Room numbers whose estimate has been confirmed on site. */
+/** Room numbers, in any building, that someone has checked on site. */
 export function useCheckedRooms(): Set<string> {
+  const marks = useRoomMarks();
   const [mine, setMine] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
@@ -50,7 +52,7 @@ export function useCheckedRooms(): Set<string> {
     document.addEventListener('visibilitychange', read);
     return () => { live = false; document.removeEventListener('visibilitychange', read); };
   }, []);
-  return useMemo(() => new Set([...(published.checked as string[]), ...mine]), [mine]);
+  return useMemo(() => new Set([...(published.checked as string[]), ...mine, ...Object.keys(marks)]), [mine, marks]);
 }
 
 export const roomCheckUrl = (roomNumber: string) => `https://cornishlikeadam.github.io/victory-room-check-page/#room-${roomNumber}`;

@@ -15,6 +15,8 @@ export interface ToolContext {
   floor: number;
   /** The room's model file, as loaded in the stage. */
   glbUrl: string;
+  poster?: string;
+  plan?: string;
   /** Drawn from the plan; nobody has confirmed it on site. */
   estimate: boolean;
   /** Where the room stands in its building, with +x east-ish and +z south-ish. `yaw` turns the model into place. */

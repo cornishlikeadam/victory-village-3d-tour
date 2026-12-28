@@ -7,8 +7,8 @@ import './room-tools.css';
 
 const TOOLS: RoomTool[] = [
   { id: 'sun', label: 'Sun', Icon: Sun, Panel: lazy(() => import('./sun/SunPanel')), Scene: lazy(() => import('./sun/SunScene')) },
-  { id: 'fit', label: 'Will it fit', Icon: Armchair, hint: 'Drag the piece to move it', Panel: lazy(() => import('./fit/FitPanel')), Scene: lazy(() => import('./fit/FitScene')) },
-  { id: 'wipe', label: 'Wipe', Icon: Columns2, hint: 'Drag the line across', Panel: lazy(() => import('./wipe/WipePanel')), Scene: lazy(() => import('./wipe/WipeScene')) },
+  { id: 'fit', label: 'Will it fit', Icon: Armchair, hint: 'Move the piece on the plan', Panel: lazy(() => import('./fit/FitPanel')), Scene: lazy(() => import('./fit/FitScene')) },
+  { id: 'wipe', label: 'Compare', Icon: Columns2, Panel: lazy(() => import('./wipe/WipePanel')) },
   { id: 'table', label: 'On your table', Icon: Smartphone, Panel: lazy(() => import('./table/TablePanel')) },
 ];
 export const toolById = (id: ToolId) => TOOLS.find((t) => t.id === id);
