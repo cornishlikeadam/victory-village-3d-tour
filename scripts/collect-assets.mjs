@@ -15,6 +15,7 @@ if (!suiteArg || !outArg) {
 const read = (path) => JSON.parse(readFileSync(new URL(`../src/data/${path}`, import.meta.url), 'utf8'));
 const wanted = new Set();
 for (const pack of Object.values(read('renderPacks.json'))) {
+  if (pack.estimate || pack.mirrorOf) continue; // already in this repo's public folder
   if (pack.dollhouseFile) wanted.add(`${pack.dir}/${pack.dollhouseFile}`);
   if (pack.glbFile) wanted.add(pack.glbPath ?? `${pack.dir}/${pack.glbFile}`);
 }

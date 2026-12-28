@@ -3,8 +3,8 @@
 // Sail and Surf come from the 2019 architect sheets: room tag positions are in
 // src/data/tour3dPlan.ts, and the hall lines, room fronts and floor outlines
 // below were read off sheets A02-01 to A02-05 at the same scale (feet, from the
-// level 3 origin). Sand has no plan on file, so its rooms are lined up by number
-// along one straight hall, and the page says so.
+// level 3 origin). Sand has no architect sheet, so its U comes from the map outline
+// and aerial photo, and its rooms are set out around it by number (see SAND below).
 //
 // Pure module: no three.js and no DOM, so node tests can check it.
 // World axes are metres: +x is plan right, +z is plan down, y is up.
@@ -23,6 +23,8 @@ export interface TowerModelType {
   door: number[] | null;
   /** Built from the plan only, not from a scan or tape. */
   estimate?: boolean;
+  /** Drawn from another type's mesh, flipped left to right. */
+  mirrored?: boolean;
   solid: TowerModelPart;
   walls: TowerModelPart;
 }
@@ -83,7 +85,7 @@ export interface FloorLayout {
 
 export interface BuildingLayout {
   building: JourneyBuilding;
-  /** false for Sand: rooms in number order, not the building's real shape. */
+  /** false for Sand: its shape is from the map, and its room positions are worked out, not read off a sheet. */
   fromPlan: boolean;
   hallWidth: number;
   /** Lift position, when the plans show one. */
@@ -91,6 +93,8 @@ export interface BuildingLayout {
   /** The parking deck inside Sail's U, floor by floor. */
   garage?: Point[];
   floors: FloorLayout[];
+  /** Where the outside view starts, in radians, when the usual angle would hide the building's shape. */
+  outside?: { azimuth: number; elevation: number; back: number };
   /** Half the overall size, for framing. */
   halfWidth: number;
   halfDepth: number;
@@ -305,50 +309,69 @@ function planBuilding(building: 'sail' | 'surf', roster: JourneyRoom[], manifest
   };
 }
 
-/* ---------- Sand, in number order ---------- */
+/* ---------- Sand, from the map ---------- */
 
+// Metres, with +x running east along Victory Drive and +z running south.
+// The U is OpenStreetMap way 846268639, checked against the aerial photo: closed on
+// the west, open on the east, short arm on Victory Drive, long arm meeting the garage.
+// Rooms go around it by number: 01 at the tip of the north arm, down the west side,
+// then back east. Odd doors are on the street side and even doors face the courtyard.
+// The site photos' own GPS and compass agree for 01, 02, 03, 06, 09, 12, 13, 19 and 27, and the
+// scanned room widths fill each side to within about a metre. The west side is drawn 2.4 m
+// longer than the map, because each scanned room carries both of its party walls.
+// Exact doors, stairs and lifts have not been measured.
 const SAND_HALL = 2.4;
 const SAND_EMPTY: Point = [5, 8];
-const SAND_GAP = 0.35;
+const SAND_OUTLINE: Point[] = [
+  [-40.2, -37.8], [14.7, -37.8], [14.7, -18.8], [-19.9, -18.8], [-19.9, 0], [41.4, 0], [41.4, 18.6], [-40.2, 18.6],
+  [-40.2, -1.2], [-38.5, -1.2], [-38.5, -18], [-40.2, -18],
+];
+const SAND_HALLS: Hall[] = [
+  { id: 'tip', from: [3.9, -32], to: [3.9, -20] },
+  { id: 'north', from: [3.9, -28.5], to: [-29.2, -28.5] },
+  { id: 'west', from: [-29.2, -30], to: [-29.2, 11] },
+  { id: 'south', from: [-29.2, 9.3], to: [41.2, 9.3] },
+];
+/** One run of rooms along a hall: which way they face, the line their front walls stand on, and where each one starts and ends. */
+interface SandRun { hall: string; front: Side; line: number; slots: Record<string, [number, number]> }
+const SAND_RUNS: SandRun[] = [
+  { hall: 'tip', front: '-x', line: 5.1, slots: { '01': [-37.6, -25.1] } },
+  { hall: 'tip', front: '-x', line: 6.6, slots: { '02': [-25.1, -19] } },
+  { hall: 'north', front: '+z', line: -29.7, slots: { '03': [-9.9, 2.7], '05': [-22.5, -9.9], '07': [-28.4, -22.5] } },
+  { hall: 'north', front: '-z', line: -27.3, slots: { '04': [-9.9, 2.7], '06': [-22.5, -9.9] } },
+  { hall: 'west', front: '+x', line: -30.4, slots: { '09': [-37.6, -25.1], '11': [-25.1, -18], '13': [-18, -12.1], '15': [-12.1, -7.1], '17': [-7.1, -1.2], '19': [-1.2, 5.9], '21': [5.9, 18.4] } },
+  { hall: 'west', front: '-x', line: -28, slots: { '12': [-18.6, -12.7], '14': [-12.7, -7.9], '16': [-7.9, -2] } },
+  { hall: 'south', front: '-z', line: 10.5, slots: { '23': [-29.4, -24.3], '25': [-24.3, -18.4], '27': [-18.4, -5.8], '29': [-5.8, 6.8], '31': [6.8, 19.4], '33': [19.4, 32], '35': [32, 35.3], '37': [35.3, 41.2] } },
+  { hall: 'south', front: '+z', line: 8.1, slots: { '26': [-21.8, -9.2], '28': [-9.2, 3.4], '30': [3.4, 16], '32': [16, 28.6], '34': [28.6, 41.2] } },
+];
 
 function sandBuilding(roster: JourneyRoom[], manifest: TowerManifest): BuildingLayout {
   const typeOf = new Map(Object.entries(manifest.types).flatMap(([id, t]) => t.rooms.map((r) => [r, id] as const)));
-  const levels = [...new Set(roster.filter((r) => r.building === 'sand').map((r) => r.floor))].sort((a, b) => a - b);
-  const frontage = (room: JourneyRoom) => {
-    const type = typeOf.get(room.roomNumber);
-    if (!type) return SAND_EMPTY[0];
-    const t = manifest.types[type];
-    return modelFront(t).endsWith('x') ? t.max[2] - t.min[2] : t.max[0] - t.min[0];
-  };
-  // Number order down the hall; each room goes to whichever side has fallen behind, so the rows stay even.
-  const drafts = levels.map((level) => {
-    const spots: { room: JourneyRoom; side: 0 | 1; from: number }[] = [];
-    const ends = [0, 0];
-    for (const room of roster.filter((r) => r.building === 'sand' && r.floor === level).sort((a, b) => Number(a.roomNumber) - Number(b.roomNumber))) {
-      const side = ends[1] < ends[0] ? 1 : 0;
-      spots.push({ room, side, from: ends[side] });
-      ends[side] += frontage(room) + SAND_GAP;
-    }
-    return { level, spots, length: Math.max(...ends) };
-  });
-  const length = Math.max(...drafts.map((d) => d.length));
-  const deepest = Math.max(...Object.values(manifest.types).filter((t) => t.building === 'sand').map((t) => (modelFront(t).endsWith('x') ? t.max[0] - t.min[0] : t.max[2] - t.min[2])));
-  const half = length / 2;
-  const halfDepth = SAND_HALL / 2 + deepest + 0.4;
-  const hall: Hall = { id: 'hall', from: [-half, 0], to: [half, 0] };
-  const outline: Point[] = [[-half - 0.6, -halfDepth], [half + 0.6, -halfDepth], [half + 0.6, halfDepth], [-half - 0.6, halfDepth]];
+  const sand = roster.filter((r) => r.building === 'sand');
+  const xs = SAND_OUTLINE.map((p) => p[0]);
+  const zs = SAND_OUTLINE.map((p) => p[1]);
+  const middle: Point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+  const world = ([x, z]: Point): Point => [round(x - middle[0]), round(z - middle[1])];
+  const halls = SAND_HALLS.map((h) => ({ ...h, from: world(h.from), to: world(h.to) }));
+  const runOf = (number: string) => SAND_RUNS.find((run) => suffix(number) in run.slots);
   return {
-    building: 'sand', fromPlan: false, hallWidth: SAND_HALL, halfWidth: half + 0.6, halfDepth,
-    floors: drafts.map(({ level, spots, length: own }) => {
-      const start = -own / 2;
-      const rooms = spots.map(({ room, side, from }): PlacedRoom => {
-        const front: Side = side === 0 ? '+z' : '-z';
-        const at: Point = [start + from + frontage(room) / 2, side === 0 ? -SAND_HALL / 2 : SAND_HALL / 2];
+    building: 'sand', fromPlan: false, hallWidth: SAND_HALL,
+    // High, and round toward the open end, so the courtyard shows.
+    outside: { azimuth: 1.12, elevation: 0.66, back: 1.24 },
+    halfWidth: (Math.max(...xs) - Math.min(...xs)) / 2, halfDepth: (Math.max(...zs) - Math.min(...zs)) / 2,
+    floors: [...new Set(sand.map((r) => r.floor))].sort((a, b) => a - b).map((level) => {
+      const rooms = sand.filter((r) => r.floor === level).sort((a, b) => Number(a.roomNumber) - Number(b.roomNumber)).flatMap((room): PlacedRoom[] => {
+        const run = runOf(room.roomNumber);
+        if (!run) return [];
+        const [from, to] = run.slots[suffix(room.roomNumber)];
+        const along = (from + to) / 2;
+        const at = world(run.front.endsWith('x') ? [run.line, along] : [along, run.line]);
         const type = typeOf.get(room.roomNumber);
-        const placed = type ? placeModel(manifest.types[type], at, front) : placeEmpty(SAND_EMPTY, at, front);
-        return { id: room.id, number: room.roomNumber, source: type ? 'model' : 'empty', type, ...placed };
-      }).sort((a, b) => a.door[0] - b.door[0]);
-      return { level, rooms, outline, holes: [], halls: [[hall.from, hall.to]], ...buildWalk(rooms, () => hall) };
+        const placed = type ? placeModel(manifest.types[type], at, run.front) : placeEmpty(SAND_EMPTY, at, run.front);
+        return [{ id: room.id, number: room.roomNumber, source: type ? 'model' : 'empty', type, ...placed }];
+      });
+      const hallFor = (room: PlacedRoom) => halls.find((h) => h.id === runOf(room.number)!.hall)!;
+      return { level, rooms, outline: SAND_OUTLINE.map(world), holes: [], halls: halls.map((h): [Point, Point] => [h.from, h.to]), ...buildWalk(rooms, hallFor) };
     }),
   };
 }

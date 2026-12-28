@@ -256,7 +256,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
             {route.view === 'building'
               ? unchecked
                 ? 'Choose a floor, then a door. Rooms in red are estimated from the architect sheets and still need a check on site.'
-                : 'Choose a floor, then a door. The shell follows the architect sheets; rooms inside are the models already on file.'
+                : `Choose a floor, then a door. The shell follows ${layout.fromPlan ? 'the architect sheets' : 'the map outline'}; rooms inside are the models already on file.`
               : route.view === 'hall'
                 ? 'Pick a door, then step inside when that room has its own model. Reference models come from drawings - confirm dimensions in person.'
                 : showRoom
@@ -382,9 +382,11 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                   ? 'You are in the hall. Choose a room, then step inside when that room has its own model.'
                   : estimated.length
                     ? `${estimated.length} floor-plan models. ${matched} matched in Room Check. ${unchecked} awaiting a field match.`
-                    : `${modelled} of ${placed.length} rooms on this building use a measured model. The rest are empty outlines.`}
+                    : modelled === placed.length
+                      ? `All ${placed.length} rooms in this building have a 3D layout model.`
+                      : `${modelled} of ${placed.length} rooms in this building have a 3D layout model. The rest are empty outlines.`}
             </p>
-            {!layout.fromPlan && <p className="tower-notice">Sand has no architect sheet in this view, so its rooms stand in number order along one hall.</p>}
+            {!layout.fromPlan && <p className="tower-notice">Sand’s U shape comes from the map and aerial photo. Room positions follow the door numbers, site photos and scanned room sizes, not an architect sheet.</p>}
           </div>
           {rooms.some((r) => r.requiresFieldCheck) && <p className="tower-notice">Floor 5 layouts require field confirmation. Models are reference layouts.</p>}
           <div className="tower-rooms" role="group" aria-label="Rooms on this floor">
