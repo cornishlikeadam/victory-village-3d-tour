@@ -1,3 +1,4 @@
+import { IncidentPad } from './IncidentPad';
 // The Full Directory pad: up to nine live panels on one board, wired together.
 // Wide screens get the free board; phones get the same panels one at a time.
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -326,7 +327,20 @@ function Deck({ pad, at, onAt }: { pad: PadState; at: string | null; onAt: (id: 
 
 /* ---------- the page ---------- */
 export function PadPage() {
-  return <ReactFlowProvider><Pad /></ReactFlowProvider>;
+  const read = () => new URLSearchParams(window.location.hash.split('?')[1]).get('tab') === 'incident';
+  const [incident, setIncident] = useState(read);
+  useEffect(() => {
+    const sync = () => setIncident(read());
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  return <>
+    <nav className="pad-views" aria-label="Directory views">
+      <a href="#/pad" aria-current={!incident ? 'page' : undefined}>Directory pad</a>
+      <a href="#/pad?tab=incident" aria-current={incident ? 'page' : undefined}>Incident wire</a>
+    </nav>
+    {incident ? <IncidentPad /> : <ReactFlowProvider><Pad /></ReactFlowProvider>}
+  </>;
 }
 
 function Pad() {

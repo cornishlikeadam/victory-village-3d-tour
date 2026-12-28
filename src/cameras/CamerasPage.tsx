@@ -1,3 +1,4 @@
+import { Following } from './Follow';
 // The camera wall: several simulated pictures at once, around and inside the three buildings.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Check, ChevronLeft, ChevronRight, Footprints, LayoutGrid, Minus, Move3d, Pause, Play, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
@@ -71,9 +72,10 @@ export default function CamerasPage() {
     <section className="cam-page" aria-labelledby="cam-heading">
       <div className="vv-title cam-title">
         <h2 id="cam-heading"><Swap text="Cameras." /> <em><Swap text="See it from anywhere." from={1} /></em></h2>
-        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Camera spots are suggestions. In Sand, which has no floor plan, the shared rooms are guesses too.</p>
+        <p>This is a simulation drawn from the 3D model. No real camera is connected, the people are made up, and no view looks into an apartment. Double-tap a character tag to follow it across camera views. Camera spots are suggestions. In Sand, which has no floor plan, the shared rooms are guesses too.</p>
       </div>
 
+      <Following />
       {openId && !open && <p className="tower-notice" role="status">That camera is not on this device, so here is the wall.</p>}
 
       {open ? <OneCamera key={open.id} camera={open} list={list.some((c) => c.id === open.id) ? list : cameraStore.all().filter((c) => c.building === open.building && c.floor === open.floor)} /> : (
@@ -99,7 +101,7 @@ export default function CamerasPage() {
           {shown.length ? (
             <div className="cam-wall" data-size={size}>
               {shown.map((c) => (
-                <button key={c.id} type="button" className="cam-tile" data-camera={c.id} aria-label={`Open ${c.name}, ${whereIs(c)}`} onClick={() => go(c.id)}><Feed camera={c} big={size === 1} /></button>
+                <div key={c.id} className="cam-tile cam-tagged-tile"><Feed camera={c} big={size === 1} /><button type="button" className="cam-tile-open" data-camera={c.id} aria-label={`Open ${c.name}, ${whereIs(c)}`} onClick={() => go(c.id)} /></div>
               ))}
             </div>
           ) : (

@@ -17,6 +17,7 @@ export const ORIGIN_WORDS: Record<Origin, string> = { record: 'Site record', dev
 export interface Source { origin: Origin; label: string; href?: string }
 export interface Row { cells: string[]; href?: string }
 export interface Section {
+  outreachRooms?: string[];
   topic: TopicId;
   title: string;
   /** The answer in a sentence or two. */
@@ -280,7 +281,7 @@ const upkeep = (f: Facts) => happenings(f).filter((e) => e.kind === 'Repair' || 
 const repairs: Answerer = (f, { place, text }, q) => {
   const trade = tradeOf(text), open = recent(upkeep(f).filter((e) => e.open && inside(place, e, f.dir) && (!trade || e.trade === trade)), q), where = placeWords(place, f.dir);
   if (!open.length) return nothing(`Repairs to do, ${where}`, `No open repair is on file for ${where}${during(q)}.`, [DEVICE, opsSource(f, 'Operations', '')]);
-  return { title: `Repairs to do, ${where}`, text: `${plural(open.length, 'thing')} still to do in ${plural(new Set(open.map((e) => e.room).filter(Boolean)).size, 'room')}.`, bars: bars(tallyBy(open, (e) => e.trade)), columns: EVENT_COLUMNS, rows: eventRows(open, f.dir), total: open.length, note: 'One repair can appear more than once when an inspection, a project and the maintenance map all mention it.', sources: sourcesOf(open) };
+  return { outreachRooms: [...new Set(open.flatMap((e) => e.room ? [f.dir.byNumber.get(e.room)?.id].filter((id): id is string => Boolean(id)) : []))], title: `Repairs to do, ${where}`, text: `${plural(open.length, 'thing')} still to do in ${plural(new Set(open.map((e) => e.room).filter(Boolean)).size, 'room')}.`, bars: bars(tallyBy(open, (e) => e.trade)), columns: EVENT_COLUMNS, rows: eventRows(open, f.dir), total: open.length, note: 'One repair can appear more than once when an inspection, a project and the maintenance map all mention it.', sources: sourcesOf(open) };
 };
 function commonest(kinds: { label: string; value: number }[]): string {
   const top = kinds.filter((k) => k.value === kinds[0].value), names = cap(list(top.map((k) => (k.label === 'HVAC' ? k.label : k.label.toLowerCase()))));

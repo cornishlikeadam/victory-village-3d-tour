@@ -1,3 +1,4 @@
+import { layoutOf } from '../cameras/store';
 // Hypothetical room residents + tap-to-select single-person, single-room,
 // whole-floor, and whole-building mass email & mass text (SMS group) outreach.
 import { useEffect, useMemo, useState } from 'react';
@@ -134,6 +135,23 @@ export function RoomResidentsCard({
   const buildingIds = useMemo(() => filterResidents(roster, { building }).map((r) => r.id), [roster, building]);
   const roomIds = useMemo(() => roomResidents.map((r) => r.id), [roomResidents]);
 
+  const stack = useMemo(() => {
+    const floors = layoutOf(building).floors;
+    const anchor = floors.find((level) => level.level === floor)?.rooms.find((r) => r.id === roomId);
+    if (!anchor) return [];
+    const overlap = (r: typeof anchor) => {
+      const span = (a: number, aw: number, b: number, bw: number) =>
+        Math.max(0, Math.min(a + aw / 2, b + bw / 2) - Math.max(a - aw / 2, b - bw / 2));
+      return span(r.x, r.width, anchor.x, anchor.width) * span(r.z, r.depth, anchor.z, anchor.depth) / (anchor.width * anchor.depth);
+    };
+    return floors.flatMap((level) => {
+      if (level.level === floor) return [roomId];
+      const [match] = level.rooms.map((r) => ({ id: r.id, score: overlap(r) })).sort((a, b) => b.score - a.score);
+      return match?.score >= 0.6 ? [match.id] : [];
+    });
+  }, [building, floor, roomId]);
+  const stackIds = roster.filter((r) => stack.includes(r.roomId)).map((r) => r.id);
+
   const activeCount = selectedResidents.length;
   const targetIds = activeCount > 0 ? undefined : roomIds;
   const targetLabel = activeCount > 0 ? `${activeCount} selected` : `Room ${roomNumber} (${roomIds.length})`;
@@ -164,6 +182,7 @@ export function RoomResidentsCard({
         <ScopeButton label={`Room ${roomNumber} (${roomIds.length})`} ids={roomIds} selectedSet={selectedSet} testId="select-scope-room" />
         <ScopeButton label={`Floor ${floor} (${floorIds.length})`} ids={floorIds} selectedSet={selectedSet} testId="select-scope-floor" />
         <ScopeButton label={`All ${BUILDING_NAMES[building]} (${buildingIds.length})`} ids={buildingIds} selectedSet={selectedSet} testId="select-scope-building" />
+        {stack.length > 1 && <ScopeButton label={`Stack · ${stack.length} rooms`} ids={stackIds} selectedSet={selectedSet} testId="select-scope-stack" />}
         {activeCount > 0 && (
           <button type="button" className="res-scope-btn" onClick={() => residentStore.clearSelection()}>
             Clear ({activeCount})
@@ -283,13 +302,16 @@ export function ResidentOutreachPortal() {
     if (!composer.open) return;
     setSentBanner('');
     setCopiedNotice('');
-    if (!body.trim()) {
+    if (composer.draft) {
+      setSubject(composer.draft.subject);
+      setBody(composer.draft.body);
+    } else if (!body.trim()) {
       const tpl = OUTREACH_TEMPLATES[0];
       setSubject(tpl.subject(scope.label));
       setBody(tpl.body(scope.label));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [composer.open]);
+  }, [composer.open, composer.draft]);
 
   useEffect(() => {
     if (!composer.open) return;

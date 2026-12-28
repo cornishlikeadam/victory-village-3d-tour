@@ -386,3 +386,15 @@
   .pad, .pop { --glass: #fff; --frost: none; }
   .run, .add, .pad-count { background: #fff; }
 }
+
+.pad-views { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #8884; }
+.pad-views a { padding: 8px 12px; border-radius: 6px; }
+.pad-views a[aria-current] { background: #8883; }
+.incident-pad { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: grid; align-content: start; gap: 16px; }
+.incident-section { padding: 16px; border: 1px solid #8884; border-radius: 12px; display: grid; gap: 12px; min-width: 0; }
+.incident-section label { display: grid; gap: 4px; max-width: 520px; }
+.incident-section select { min-width: 0; width: 100%; padding: 8px; border: 1px solid #8886; border-radius: 6px; background: rgb(var(--c-141415)); }
+.incident-section p { overflow-wrap: anywhere; }
+.incident-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.incident-section a { text-decoration: underline; }
+.incident-section > button { justify-self: start; }

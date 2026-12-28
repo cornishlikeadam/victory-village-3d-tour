@@ -18,6 +18,7 @@ const LOG_KEY = 'vv3d-resident-outreach-log-v1';
 
 interface OutreachComposerContext {
   open: boolean;
+  draft?: { subject: string; body: string };
   channel: OutreachChannel;
   building?: JourneyBuilding;
   floor?: number;
@@ -125,7 +126,7 @@ export const residentStore = {
 
   openComposer(
     channel: OutreachChannel,
-    opts?: { seedIds?: string[]; replace?: boolean; building?: JourneyBuilding; floor?: number; roomId?: string },
+    opts?: { draft?: OutreachComposerContext['draft']; seedIds?: string[]; replace?: boolean; building?: JourneyBuilding; floor?: number; roomId?: string },
   ) {
     let selectedIds = state.selectedIds;
     if (opts?.seedIds?.length) {
@@ -139,6 +140,7 @@ export const residentStore = {
       composer: {
         open: true,
         channel,
+        draft: opts?.draft,
         building: opts?.building,
         floor: opts?.floor,
         roomId: opts?.roomId,

@@ -125,3 +125,20 @@
 @media (max-width: 380px) { .cam-turn { flex-wrap: wrap; justify-content: center; } .cam-side { flex: 1 1 100%; } }
 @media (max-height: 500px) and (orientation: landscape) { .cam-stage { height: calc(100dvh - 84px); min-height: 220px; } }
 @media (prefers-reduced-motion: reduce) { .cam-page * { transition-duration: 0.01ms !important; } }
+
+.cam-tagged-tile { position: relative; }
+.cam-tile-open { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.cam-tile-open:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.cam-walker-tag {
+  position: absolute; z-index: 3; transform: translate(-50%, -100%);
+  padding: 2px 5px; min-height: 24px; border-radius: 4px;
+  background: #171b20eb; color: #fff; font: 600 10px system-ui;
+  white-space: nowrap; touch-action: manipulation;
+}
+.cam-walker-tag:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.cam-follow { display: grid; gap: 8px; margin-block: 12px; min-width: 0; }
+.cam-follow header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.cam-follow header span, .cam-follow p { font-size: 0.875rem; opacity: 0.85; }
+.cam-follow > .cam-feed { max-width: 720px; width: 100%; }
+.cam-follow > button, .cam-follow > a { justify-self: start; }
+.cam-follow > .cam-feed { height: auto; aspect-ratio: 16 / 9; }

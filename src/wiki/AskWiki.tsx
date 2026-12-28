@@ -1,3 +1,4 @@
+import { residentStore, useResidentOutreach } from '../lib/residentStore';
 // Ask the wiki: type a question, or pick topics and a place, and read answers from every record on the site.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, Link2, Plus, Search, X } from 'lucide-react';
@@ -30,8 +31,10 @@ function hashOf({ ask, topics, building, floor, room }: Asked): string {
 }
 const placeOf = ({ building, floor, room }: Asked): Place => (room ? { rooms: [room], buildings: [], floors: [] } : { rooms: [], buildings: building ? [building] : [], floors: floor ? [floor] : [] });
 
-function Answer({ section }: { section: Section }) {
+function Answer({ section, channel }: { section: Section; channel: 'sms' | 'email' }) {
   const { title, text, columns, rows, total, bars, note, sources } = section;
+  const { roster } = useResidentOutreach();
+  const recipients = section.outreachRooms?.length ? roster.filter((r) => section.outreachRooms!.includes(r.roomId)) : [];
   const most = Math.max(1, ...(bars ?? []).map((b) => b.value)), linked = rows?.some((r) => r.href);
   return (
     <article className="wiki-answer">
@@ -56,6 +59,10 @@ function Answer({ section }: { section: Section }) {
         </table>
       )}
       {rows && total !== undefined && total > rows.length && <p className="wiki-note">Showing {rows.length} of {total}.</p>}
+      {recipients.length > 0 && <div className="wiki-chips"><button type="button" onClick={() => residentStore.openComposer(channel, {
+        seedIds: recipients.map((r) => r.id), replace: true,
+        draft: { subject: 'Maintenance update', body: 'Hi, a repair is on file for your room. We’ll follow up with the next steps.' },
+      })}>Draft {channel === 'email' ? 'email' : 'text'} to {recipients.length} residents</button></div>}
       {note && <p className="wiki-note">{note}</p>}
       {sources.length > 0 && (
         <ul className="wiki-sources" aria-label="Where this comes from">
@@ -100,8 +107,9 @@ export function AskWiki({ ops }: { ops: OpsState }) {
 
   const found = useMemo<Reply | null>(() => {
     if (asked.ask) {
-      const topics = readQuestion(asked.ask, { isRoom, today: '2026-01-01', last }).parts.map((p) => p.topic);
-      return reply(facts(needsCameras(topics)), asked.ask, last);
+      const question = asked.ask.replace(/[,;]?\s+and\s+(?:draft|prepare|write)\s+(?:an?\s+)?(?:text|sms|message|email)\b.*$/i, '');
+      const topics = readQuestion(question, { isRoom, today: '2026-01-01', last }).parts.map((p) => p.topic);
+      return reply(facts(needsCameras(topics)), question, last);
     }
     if (!asked.topics.length) return null;
     const question = pickedQuestion(asked.topics, placeOf(asked));
@@ -167,7 +175,7 @@ export function AskWiki({ ops }: { ops: OpsState }) {
 
       <div ref={out} className="wiki-out" aria-live="polite">
         {found?.notice && <p className="wiki-notice">{found.notice}</p>}
-        {found?.sections.map((s, i) => <Answer key={`${s.topic}-${i}`} section={s} />)}
+        {found?.sections.map((s, i) => <Answer key={`${s.topic}-${i}`} section={s} channel={/\b(?:draft|prepare|write)\s+(?:an?\s+)?email\b/i.test(asked.ask) ? 'email' : 'sms'} />)}
       </div>
       {found && (
         <div className="wiki-chips wiki-next">

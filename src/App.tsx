@@ -210,7 +210,7 @@ export function App() {
     const hash = window.location.hash;
     const page = pageOf(hash);
     if (page) return page;
-    if (hash === '#/pad') return 'pad';
+    if ((/^#\/pad(?:\?|$)/).test(hash)) return 'pad';
     if (hash === '#/map') return 'checklist';
     if (hash === '#/maintenance') return 'walk';
     if (towerHashLike(hash)) return 'tower';
@@ -221,7 +221,7 @@ export function App() {
       const hash = window.location.hash;
       const page = pageOf(hash);
       if (page) setMode(page);
-      else if (hash === '#/pad') setMode('pad');
+      else if ((/^#\/pad(?:\?|$)/).test(hash)) setMode('pad');
       else if (hash === '#/map') setMode('checklist');
       else if (hash === '#/maintenance') setMode('walk');
       // No address at all is the front page, which is the tower.

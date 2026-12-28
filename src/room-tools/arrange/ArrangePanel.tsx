@@ -1,3 +1,4 @@
+import { getResidentRoster, residentStore } from '../../lib/residentStore';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Hand, Link2, Lock, LockOpen, RotateCcw, RotateCw, TriangleAlert, Undo2 } from 'lucide-react';
 import type { ToolContext } from '../contract';
@@ -156,6 +157,14 @@ export default function ArrangePanel({ roomId, estimate }: ToolContext) {
             <button type="button" className="tool-button" disabled={!past.length} onClick={undoMove}><Undo2 size={16} strokeWidth={1.5} aria-hidden="true" />Undo</button>
             <button type="button" className="tool-button" disabled={!changed} onClick={resetRoom}>Reset room</button>
             <button type="button" className="tool-button" onClick={() => void copy()}><Link2 size={16} strokeWidth={1.5} aria-hidden="true" />{copied === 'done' ? 'Link copied' : 'Copy link'}</button>
+            <button type="button" className="tool-button" onClick={() => {
+              const roommates = getResidentRoster().filter((r) => r.roomId === roomId);
+              if (!roommates.length) return;
+              residentStore.openComposer('sms', {
+                seedIds: roommates.map((r) => r.id), replace: true, roomId,
+                draft: { subject: 'Furniture layout proposal', body: `What do you think of this furniture layout? ${shareUrl()}` },
+              });
+            }}>Text layout to roommates</button>
             <span className="sr-only" role="status">{copied === 'done' ? 'Link copied' : copied === 'manual' ? 'Copy the selected link' : ''}</span>
           </div>
           {copied === 'manual' && <input ref={manual} className="arrange-link" readOnly value={shareUrl()} aria-label="Link to this layout" />}
