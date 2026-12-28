@@ -265,11 +265,11 @@ export class TowerWorld {
 
   /** Riding the building. `turn` is the visitor's own drag, in radians. */
   towerPose(ride: number, focus: number, turn: number, aspect: number): CameraPose {
-    const { halfWidth, halfDepth } = this.layout;
+    const { halfWidth, halfDepth, outside } = this.layout;
     const fov = 36;
     const tan = Math.tan((fov * Math.PI) / 360);
-    const azimuth = 0.62 + ride * 0.16 + turn;
-    const elevation = THREE.MathUtils.lerp(0.25, 0.56, focus);
+    const azimuth = (outside?.azimuth ?? 0.62) + ride * 0.16 + turn;
+    const elevation = THREE.MathUtils.lerp(outside?.elevation ?? 0.25, Math.max(0.56, outside?.elevation ?? 0), focus);
     // How wide the building looks from this side; a phone may crop the far corners.
     const across = Math.abs(Math.cos(azimuth)) * halfWidth + Math.abs(Math.sin(azimuth)) * halfDepth;
     const toward = Math.abs(Math.sin(azimuth)) * halfWidth + Math.abs(Math.cos(azimuth)) * halfDepth;
@@ -277,7 +277,7 @@ export class TowerWorld {
     const height = (this.layout.floors.length - 1) * FLOOR_STEP + ROOM_HEIGHT;
     const wide = (across * crop) / (tan * aspect);
     const tall = THREE.MathUtils.lerp((height * 0.62) / tan, (toward * Math.sin(elevation) + 7) / tan, focus);
-    const distance = Math.max(wide, tall) * THREE.MathUtils.lerp(1.02, 0.98, focus) + toward * 0.3;
+    const distance = Math.max(wide, tall) * THREE.MathUtils.lerp(1.02, 0.98, focus) * (outside?.back ?? 1) + toward * 0.3;
     const look = new THREE.Vector3(0, THREE.MathUtils.lerp(height * 0.46, floorY(ride) + 0.6, focus), 0);
     const position = new THREE.Vector3(
       Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation),

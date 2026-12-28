@@ -2103,5 +2103,401 @@
     "glbFile": "suite-left.glb",
     "glbPath": "/renders/surf-estimates/suite-left.glb",
     "estimate": true
+  },
+  "1109": {
+    "code": "1109",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1121": {
+    "code": "1121",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1209": {
+    "code": "1209",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1309": {
+    "code": "1309",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1321": {
+    "code": "1321",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1409": {
+    "code": "1409",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1101_Mirrored.jpg",
+    "glbFile": "Sand_1101_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1101_Mirrored.glb",
+    "mirrorOf": "1101"
+  },
+  "1104": {
+    "code": "1104",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1105": {
+    "code": "1105",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1106": {
+    "code": "1106",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1126": {
+    "code": "1126",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1129": {
+    "code": "1129",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1130": {
+    "code": "1130",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1133": {
+    "code": "1133",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1204": {
+    "code": "1204",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1205": {
+    "code": "1205",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1206": {
+    "code": "1206",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1226": {
+    "code": "1226",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1229": {
+    "code": "1229",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1230": {
+    "code": "1230",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1233": {
+    "code": "1233",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1234": {
+    "code": "1234",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1304": {
+    "code": "1304",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1305": {
+    "code": "1305",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1326": {
+    "code": "1326",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1329": {
+    "code": "1329",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1330": {
+    "code": "1330",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1333": {
+    "code": "1333",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1404": {
+    "code": "1404",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1426": {
+    "code": "1426",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1429": {
+    "code": "1429",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1430": {
+    "code": "1430",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1433": {
+    "code": "1433",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1103_Mirrored.jpg",
+    "glbFile": "Sand_1103_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1103_Mirrored.glb",
+    "mirrorOf": "1103"
+  },
+  "1112": {
+    "code": "1112",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1113_Mirrored.jpg",
+    "glbFile": "Sand_1113_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1113_Mirrored.glb",
+    "mirrorOf": "1113"
+  },
+  "1117": {
+    "code": "1117",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1113_Mirrored.jpg",
+    "glbFile": "Sand_1113_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1113_Mirrored.glb",
+    "mirrorOf": "1113"
+  },
+  "1107": {
+    "code": "1107",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1307": {
+    "code": "1307",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1312": {
+    "code": "1312",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1317": {
+    "code": "1317",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1337": {
+    "code": "1337",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1407": {
+    "code": "1407",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1412": {
+    "code": "1412",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1417": {
+    "code": "1417",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1437": {
+    "code": "1437",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1125_Mirrored.jpg",
+    "glbFile": "Sand_1125_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1125_Mirrored.glb",
+    "mirrorOf": "1125"
+  },
+  "1306": {
+    "code": "1306",
+    "dir": "/renders/sand-mirrored",
+    "v": "v=20261227",
+    "dollhouseFile": "Sand_1127_Mirrored.jpg",
+    "glbFile": "Sand_1127_Mirrored.glb",
+    "glbPath": "/renders/sand-mirrored/Sand_1127_Mirrored.glb",
+    "mirrorOf": "1127"
   }
 }

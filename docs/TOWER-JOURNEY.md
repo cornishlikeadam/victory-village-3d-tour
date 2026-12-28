@@ -133,9 +133,14 @@ Rooms are missing media too:
 - **Captures:** only Sail 2106 has one, from LiDAR points. Its sharper
   replacement needs the 10-minute recording in
   [SCAN-UPGRADE-CHECKLIST.md](SCAN-UPGRADE-CHECKLIST.md).
-- **Models:** 170 of 295 rooms have none registered: all 115 in Surf, 44 in Sand
-  and 11 in Sail (2114, 2501, 2507–2515). A model for Sail 2501 exists in the
+- **Models:** every Sand room has one; 44 of them are flipped copies of a scanned
+  room, made by `scripts/add-sand-mirrors.py`. All 115 Surf rooms use estimates.
+  11 rooms in Sail have none registered (2114, 2501, 2507–2515). A model for Sail 2501 exists in the
   Suite but is left out because its identity is still provisional.
+
+Sand has no architect sheet. Its U comes from the map outline and aerial photo,
+and its rooms are placed by door number, site-photo GPS and compass, and scanned
+widths (`SAND_RUNS` in `src/tower/layout.ts`). Stairs, lifts and exact doors are unmeasured.
 
 Add measured/rendered building and floor views only when available. Room-to-room scrolling already uses the actual scan and
 saved poses, so it does not require a new video. No generated architecture or
