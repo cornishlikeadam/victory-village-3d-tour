@@ -1,4 +1,4 @@
-import{r as rt,g as vy,j as wi}from"./index-y_PtEfp2.js";/**
+import{r as rt,g as vy,j as wi}from"./index-BCFFJYZd.js";/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
