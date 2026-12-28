@@ -361,8 +361,8 @@
  },
  {
   "path": "/renders/sand-1101/Sand_1101_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1101/Sand_1101_Dollhouse_3D.jpg",
@@ -371,8 +371,8 @@
  },
  {
   "path": "/renders/sand-1102/Sand_1102_Clean.glb",
-  "bytes": 228676,
-  "sha256": "e7d15af52eb1176ffd62dddbf176d9a3a9b9dff1bb1471abb568fd8ad9cf8592"
+  "bytes": 197884,
+  "sha256": "4b946dad6499bd75838cfbf0bdf2561729eb2d3d225ae36f650a10fce4bb6121"
  },
  {
   "path": "/renders/sand-1102/Sand_1102_Dollhouse_3D.jpg",
@@ -381,8 +381,8 @@
  },
  {
   "path": "/renders/sand-1103/Sand_1103_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1103/Sand_1103_Dollhouse_3D.jpg",
@@ -391,8 +391,8 @@
  },
  {
   "path": "/renders/sand-1111/Sand_1111_Clean.glb",
-  "bytes": 96060,
-  "sha256": "c95f8534c14b7d7695ee0f584ea48eed36d6cb4ddf52f0f67da48fc599f829e2"
+  "bytes": 107236,
+  "sha256": "3f95078e588164407dc912097b2783140d4f646cfab9bea507fba5a5eec9d7ee"
  },
  {
   "path": "/renders/sand-1111/Sand_1111_Dollhouse_3D.jpg",
@@ -401,8 +401,8 @@
  },
  {
   "path": "/renders/sand-1113/Sand_1113_Clean.glb",
-  "bytes": 83956,
-  "sha256": "ea6f440a843e5ae5dd040256e853db8dddedb0084c0f3462a446e45db0735684"
+  "bytes": 100956,
+  "sha256": "2828de65ec40517f7c884c92f0ab3d2517394f6f92072bd9ffc00e77b3d0c297"
  },
  {
   "path": "/renders/sand-1113/Sand_1113_Dollhouse_3D.jpg",
@@ -411,8 +411,8 @@
  },
  {
   "path": "/renders/sand-1116/Sand_1116_Clean.glb",
-  "bytes": 83956,
-  "sha256": "ea6f440a843e5ae5dd040256e853db8dddedb0084c0f3462a446e45db0735684"
+  "bytes": 100956,
+  "sha256": "2828de65ec40517f7c884c92f0ab3d2517394f6f92072bd9ffc00e77b3d0c297"
  },
  {
   "path": "/renders/sand-1116/Sand_1116_Dollhouse_3D.jpg",
@@ -421,8 +421,8 @@
  },
  {
   "path": "/renders/sand-1119/Sand_1119_Clean.glb",
-  "bytes": 92212,
-  "sha256": "4d237e63a66c91d8ca1d3e9df7bda73ea6f1660e93a2543168d45babbcbc272f"
+  "bytes": 104980,
+  "sha256": "7f0f895cd6c2bbf1441bddc46b2cd9e63dbeb73bc93d7577a853f6455c41daca"
  },
  {
   "path": "/renders/sand-1119/Sand_1119_Dollhouse_3D.jpg",
@@ -431,8 +431,8 @@
  },
  {
   "path": "/renders/sand-1125/Sand_1125_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1125/Sand_1125_Dollhouse_3D.jpg",
@@ -441,8 +441,8 @@
  },
  {
   "path": "/renders/sand-1127/Sand_1127_Clean.glb",
-  "bytes": 240516,
-  "sha256": "7e1bc0079633e5f124fbeed105d822aff09c4f1a8fceaea38ad929450c0f0537"
+  "bytes": 231064,
+  "sha256": "fd8f2ececb861e456ab254af99a136056161665c97c7a4464dac105bf3720371"
  },
  {
   "path": "/renders/sand-1127/Sand_1127_Dollhouse_3D.jpg",
@@ -451,8 +451,8 @@
  },
  {
   "path": "/renders/sand-1128/Sand_1128_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1128/Sand_1128_Dollhouse_3D.jpg",
@@ -461,8 +461,8 @@
  },
  {
   "path": "/renders/sand-1131/Sand_1131_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1131/Sand_1131_Dollhouse_3D.jpg",
@@ -471,8 +471,8 @@
  },
  {
   "path": "/renders/sand-1132/Sand_1132_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1132/Sand_1132_Dollhouse_3D.jpg",
@@ -481,8 +481,8 @@
  },
  {
   "path": "/renders/sand-1201/Sand_1201_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1201/Sand_1201_Dollhouse_3D.jpg",
@@ -491,8 +491,8 @@
  },
  {
   "path": "/renders/sand-1202/Sand_1202_Clean.glb",
-  "bytes": 97808,
-  "sha256": "ce32a7a04d4ac84be3fc2d4a988fc3df3d37519c648529078b18508b7f18d70e"
+  "bytes": 108256,
+  "sha256": "6a5ed869ab252e82ccf677c28fbeb68d0cb85fc69f026aabb06716cf7cc82437"
  },
  {
   "path": "/renders/sand-1202/Sand_1202_Dollhouse_3D.jpg",
@@ -501,8 +501,8 @@
  },
  {
   "path": "/renders/sand-1203/Sand_1203_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1203/Sand_1203_Dollhouse_3D.jpg",
@@ -511,8 +511,8 @@
  },
  {
   "path": "/renders/sand-1207/Sand_1207_Clean.glb",
-  "bytes": 97108,
-  "sha256": "4ad0ebf112839e2f326b17d91f52a531fe5ccf06a841c4a5a19ee6f927a7f1ac"
+  "bytes": 108608,
+  "sha256": "4421d1c62a16ddd7d6d3c09bfe00c9ca79928d5a351668698f02d11bce269d59"
  },
  {
   "path": "/renders/sand-1207/Sand_1207_Dollhouse_3D.jpg",
@@ -521,8 +521,8 @@
  },
  {
   "path": "/renders/sand-1211/Sand_1211_Clean.glb",
-  "bytes": 92212,
-  "sha256": "4d237e63a66c91d8ca1d3e9df7bda73ea6f1660e93a2543168d45babbcbc272f"
+  "bytes": 104980,
+  "sha256": "7f0f895cd6c2bbf1441bddc46b2cd9e63dbeb73bc93d7577a853f6455c41daca"
  },
  {
   "path": "/renders/sand-1211/Sand_1211_Dollhouse_3D.jpg",
@@ -531,8 +531,8 @@
  },
  {
   "path": "/renders/sand-1212/Sand_1212_Clean.glb",
-  "bytes": 97108,
-  "sha256": "683a136cc024ba281d334dd27dff8cb471102dc31ed82a1f6a70dc6d005d2e00"
+  "bytes": 108608,
+  "sha256": "096d5bba4fd38b2c98bb6fbb85db43ce1f167ec605fb9e4f4adebc4b21d6d2c1"
  },
  {
   "path": "/renders/sand-1212/Sand_1212_Dollhouse_3D.jpg",
@@ -541,8 +541,8 @@
  },
  {
   "path": "/renders/sand-1213/Sand_1213_Clean.glb",
-  "bytes": 97808,
-  "sha256": "756bfa35306f3a1e57f15e5ba07c65f18f97ead3f9b2e094fbc89c5fd6152395"
+  "bytes": 108256,
+  "sha256": "e719aacb1cf210d8ad85a315055aa1206055f002fcc63ad8b6f4720acc1c7b8e"
  },
  {
   "path": "/renders/sand-1213/Sand_1213_Dollhouse_3D.jpg",
@@ -551,8 +551,8 @@
  },
  {
   "path": "/renders/sand-1214/Sand_1214_Clean.glb",
-  "bytes": 83252,
-  "sha256": "74bc4143dc43cd5e27794e66d1724c04fe28bf313841214f01099a5c52be7ed4"
+  "bytes": 103096,
+  "sha256": "35f7f89a5f3f723cec885c046baa9d8ad1658fb9a1697697e81236183ad77147"
  },
  {
   "path": "/renders/sand-1214/Sand_1214_Dollhouse_3D.jpg",
@@ -561,8 +561,8 @@
  },
  {
   "path": "/renders/sand-1215/Sand_1215_Clean.glb",
-  "bytes": 90588,
-  "sha256": "ca61afb0721762380ab17a3ba7a577ca22c288020168c1927b75a685fef2ab2f"
+  "bytes": 107120,
+  "sha256": "58706581d1219a83411c0eff5b6df0d8a71dc30d73a421a59ce106dc10f3cef0"
  },
  {
   "path": "/renders/sand-1215/Sand_1215_Dollhouse_3D.jpg",
@@ -571,8 +571,8 @@
  },
  {
   "path": "/renders/sand-1216/Sand_1216_Clean.glb",
-  "bytes": 97808,
-  "sha256": "e71a36ff51c9b090c929b7469db41b1aa40e1b0e39159e8e5a70512287fc812f"
+  "bytes": 108256,
+  "sha256": "27742cf52720918523620d4e51f3240c8ed4058595ba531ba69154565f33efb5"
  },
  {
   "path": "/renders/sand-1216/Sand_1216_Dollhouse_3D.jpg",
@@ -581,8 +581,8 @@
  },
  {
   "path": "/renders/sand-1217/Sand_1217_Clean.glb",
-  "bytes": 97108,
-  "sha256": "a0673710a22b4a174aced2288bf52021b3418c639bc7cd580abe5bfab1da4295"
+  "bytes": 108608,
+  "sha256": "b905cb5a291e27b452ea1e9b4619b916a57c02ffb575f86a7c0c51a718757298"
  },
  {
   "path": "/renders/sand-1217/Sand_1217_Dollhouse_3D.jpg",
@@ -591,8 +591,8 @@
  },
  {
   "path": "/renders/sand-1219/Sand_1219_Clean.glb",
-  "bytes": 92212,
-  "sha256": "4d237e63a66c91d8ca1d3e9df7bda73ea6f1660e93a2543168d45babbcbc272f"
+  "bytes": 104980,
+  "sha256": "7f0f895cd6c2bbf1441bddc46b2cd9e63dbeb73bc93d7577a853f6455c41daca"
  },
  {
   "path": "/renders/sand-1219/Sand_1219_Dollhouse_3D.jpg",
@@ -601,8 +601,8 @@
  },
  {
   "path": "/renders/sand-1221/Sand_1221_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1221/Sand_1221_Dollhouse_3D.jpg",
@@ -611,8 +611,8 @@
  },
  {
   "path": "/renders/sand-1223/Sand_1223_Clean.glb",
-  "bytes": 81708,
-  "sha256": "4479f6a31e123dc05f6318264c124e48df1208976a1575f007763c8b358069b0"
+  "bytes": 105196,
+  "sha256": "f735fe947428b416f26a8627f32e121218e1175c99958c1610d7511b71713d55"
  },
  {
   "path": "/renders/sand-1223/Sand_1223_Dollhouse_3D.jpg",
@@ -621,8 +621,8 @@
  },
  {
   "path": "/renders/sand-1225/Sand_1225_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1225/Sand_1225_Dollhouse_3D.jpg",
@@ -631,8 +631,8 @@
  },
  {
   "path": "/renders/sand-1227/Sand_1227_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1227/Sand_1227_Dollhouse_3D.jpg",
@@ -641,8 +641,8 @@
  },
  {
   "path": "/renders/sand-1228/Sand_1228_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1228/Sand_1228_Dollhouse_3D.jpg",
@@ -651,8 +651,8 @@
  },
  {
   "path": "/renders/sand-1231/Sand_1231_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1231/Sand_1231_Dollhouse_3D.jpg",
@@ -661,8 +661,8 @@
  },
  {
   "path": "/renders/sand-1232/Sand_1232_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1232/Sand_1232_Dollhouse_3D.jpg",
@@ -671,8 +671,8 @@
  },
  {
   "path": "/renders/sand-1235/Sand_1235_Clean.glb",
-  "bytes": 70860,
-  "sha256": "3d7d85bf7c1e5bd821f19f04444a0e911d07e483d559b4c35560780a7a99a59f"
+  "bytes": 95160,
+  "sha256": "17610c7d21ec544b218857e360e96b5827642990bd3dfdfefec29dd526337c84"
  },
  {
   "path": "/renders/sand-1235/Sand_1235_Dollhouse_3D.jpg",
@@ -681,8 +681,8 @@
  },
  {
   "path": "/renders/sand-1237/Sand_1237_Clean.glb",
-  "bytes": 97108,
-  "sha256": "32b9dda167eed2a0d82b83d5f8cddd4cb2d6ec4d920753142f276c1326b84975"
+  "bytes": 108608,
+  "sha256": "fff4848c0faccc3ec3fea571f8346e30df161ce83ebd7753e2c38bd4c990255f"
  },
  {
   "path": "/renders/sand-1237/Sand_1237_Dollhouse_3D.jpg",
@@ -691,8 +691,8 @@
  },
  {
   "path": "/renders/sand-1301/Sand_1301_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1301/Sand_1301_Dollhouse_3D.jpg",
@@ -701,8 +701,8 @@
  },
  {
   "path": "/renders/sand-1302/Sand_1302_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1302/Sand_1302_Dollhouse_3D.jpg",
@@ -711,8 +711,8 @@
  },
  {
   "path": "/renders/sand-1303/Sand_1303_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1303/Sand_1303_Dollhouse_3D.jpg",
@@ -721,8 +721,8 @@
  },
  {
   "path": "/renders/sand-1311/Sand_1311_Clean.glb",
-  "bytes": 92212,
-  "sha256": "4d237e63a66c91d8ca1d3e9df7bda73ea6f1660e93a2543168d45babbcbc272f"
+  "bytes": 104980,
+  "sha256": "7f0f895cd6c2bbf1441bddc46b2cd9e63dbeb73bc93d7577a853f6455c41daca"
  },
  {
   "path": "/renders/sand-1311/Sand_1311_Dollhouse_3D.jpg",
@@ -731,8 +731,8 @@
  },
  {
   "path": "/renders/sand-1313/Sand_1313_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1313/Sand_1313_Dollhouse_3D.jpg",
@@ -741,8 +741,8 @@
  },
  {
   "path": "/renders/sand-1314/Sand_1314_Clean.glb",
-  "bytes": 85848,
-  "sha256": "ab0e1a46ac38826f09a99b545d7cdf54ed98cb0b65740547cf687c592a157e38"
+  "bytes": 104708,
+  "sha256": "58d76bfc0a27acf2f2c5747321e04594444cefd63c5e998639fb1b67284a4179"
  },
  {
   "path": "/renders/sand-1314/Sand_1314_Dollhouse_3D.jpg",
@@ -751,8 +751,8 @@
  },
  {
   "path": "/renders/sand-1315/Sand_1315_Clean.glb",
-  "bytes": 90588,
-  "sha256": "ca61afb0721762380ab17a3ba7a577ca22c288020168c1927b75a685fef2ab2f"
+  "bytes": 107120,
+  "sha256": "58706581d1219a83411c0eff5b6df0d8a71dc30d73a421a59ce106dc10f3cef0"
  },
  {
   "path": "/renders/sand-1315/Sand_1315_Dollhouse_3D.jpg",
@@ -761,8 +761,8 @@
  },
  {
   "path": "/renders/sand-1316/Sand_1316_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1316/Sand_1316_Dollhouse_3D.jpg",
@@ -771,8 +771,8 @@
  },
  {
   "path": "/renders/sand-1319/Sand_1319_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1319/Sand_1319_Dollhouse_3D.jpg",
@@ -781,8 +781,8 @@
  },
  {
   "path": "/renders/sand-1323/Sand_1323_Clean.glb",
-  "bytes": 81708,
-  "sha256": "4479f6a31e123dc05f6318264c124e48df1208976a1575f007763c8b358069b0"
+  "bytes": 105196,
+  "sha256": "f735fe947428b416f26a8627f32e121218e1175c99958c1610d7511b71713d55"
  },
  {
   "path": "/renders/sand-1323/Sand_1323_Dollhouse_3D.jpg",
@@ -791,8 +791,8 @@
  },
  {
   "path": "/renders/sand-1325/Sand_1325_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1325/Sand_1325_Dollhouse_3D.jpg",
@@ -801,8 +801,8 @@
  },
  {
   "path": "/renders/sand-1327/Sand_1327_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1327/Sand_1327_Dollhouse_3D.jpg",
@@ -811,8 +811,8 @@
  },
  {
   "path": "/renders/sand-1328/Sand_1328_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1328/Sand_1328_Dollhouse_3D.jpg",
@@ -821,8 +821,8 @@
  },
  {
   "path": "/renders/sand-1331/Sand_1331_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1331/Sand_1331_Dollhouse_3D.jpg",
@@ -831,8 +831,8 @@
  },
  {
   "path": "/renders/sand-1332/Sand_1332_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1332/Sand_1332_Dollhouse_3D.jpg",
@@ -841,8 +841,8 @@
  },
  {
   "path": "/renders/sand-1334/Sand_1334_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1334/Sand_1334_Dollhouse_3D.jpg",
@@ -851,8 +851,8 @@
  },
  {
   "path": "/renders/sand-1335/Sand_1335_Clean.glb",
-  "bytes": 67512,
-  "sha256": "db8fefd9e43801b37d8ebeacc0c590df2a26bff81d15a5f8b011d43a95415408"
+  "bytes": 90220,
+  "sha256": "1eb4edd9a3dad622fff57d7f2335e11f91dc1b1afdc2748a9c32270f30a8f7c8"
  },
  {
   "path": "/renders/sand-1335/Sand_1335_Dollhouse_3D.jpg",
@@ -861,8 +861,8 @@
  },
  {
   "path": "/renders/sand-1401/Sand_1401_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1401/Sand_1401_Dollhouse_3D.jpg",
@@ -871,8 +871,8 @@
  },
  {
   "path": "/renders/sand-1402/Sand_1402_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1402/Sand_1402_Dollhouse_3D.jpg",
@@ -881,8 +881,8 @@
  },
  {
   "path": "/renders/sand-1403/Sand_1403_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1403/Sand_1403_Dollhouse_3D.jpg",
@@ -891,8 +891,8 @@
  },
  {
   "path": "/renders/sand-1405/Sand_1405_Clean.glb",
-  "bytes": 240516,
-  "sha256": "7e1bc0079633e5f124fbeed105d822aff09c4f1a8fceaea38ad929450c0f0537"
+  "bytes": 231064,
+  "sha256": "fd8f2ececb861e456ab254af99a136056161665c97c7a4464dac105bf3720371"
  },
  {
   "path": "/renders/sand-1405/Sand_1405_Dollhouse_3D.jpg",
@@ -901,8 +901,8 @@
  },
  {
   "path": "/renders/sand-1406/Sand_1406_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1406/Sand_1406_Dollhouse_3D.jpg",
@@ -911,8 +911,8 @@
  },
  {
   "path": "/renders/sand-1411/Sand_1411_Clean.glb",
-  "bytes": 92212,
-  "sha256": "4d237e63a66c91d8ca1d3e9df7bda73ea6f1660e93a2543168d45babbcbc272f"
+  "bytes": 104980,
+  "sha256": "7f0f895cd6c2bbf1441bddc46b2cd9e63dbeb73bc93d7577a853f6455c41daca"
  },
  {
   "path": "/renders/sand-1411/Sand_1411_Dollhouse_3D.jpg",
@@ -921,8 +921,8 @@
  },
  {
   "path": "/renders/sand-1413/Sand_1413_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1413/Sand_1413_Dollhouse_3D.jpg",
@@ -931,8 +931,8 @@
  },
  {
   "path": "/renders/sand-1414/Sand_1414_Clean.glb",
-  "bytes": 85848,
-  "sha256": "ab0e1a46ac38826f09a99b545d7cdf54ed98cb0b65740547cf687c592a157e38"
+  "bytes": 104708,
+  "sha256": "58d76bfc0a27acf2f2c5747321e04594444cefd63c5e998639fb1b67284a4179"
  },
  {
   "path": "/renders/sand-1414/Sand_1414_Dollhouse_3D.jpg",
@@ -941,8 +941,8 @@
  },
  {
   "path": "/renders/sand-1415/Sand_1415_Clean.glb",
-  "bytes": 90588,
-  "sha256": "ca61afb0721762380ab17a3ba7a577ca22c288020168c1927b75a685fef2ab2f"
+  "bytes": 107120,
+  "sha256": "58706581d1219a83411c0eff5b6df0d8a71dc30d73a421a59ce106dc10f3cef0"
  },
  {
   "path": "/renders/sand-1415/Sand_1415_Dollhouse_3D.jpg",
@@ -951,8 +951,8 @@
  },
  {
   "path": "/renders/sand-1416/Sand_1416_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1416/Sand_1416_Dollhouse_3D.jpg",
@@ -961,8 +961,8 @@
  },
  {
   "path": "/renders/sand-1419/Sand_1419_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1419/Sand_1419_Dollhouse_3D.jpg",
@@ -971,8 +971,8 @@
  },
  {
   "path": "/renders/sand-1421/Sand_1421_Clean.glb",
-  "bytes": 315320,
-  "sha256": "fe77209be6b40eee5cdcbb220d0d26dfe2fc97bc9b8e73b313e02567893d3eb8"
+  "bytes": 239880,
+  "sha256": "9e38ad68457251a5d121bad96384c0310d4638641edd7f77965b019cb1dba0f3"
  },
  {
   "path": "/renders/sand-1421/Sand_1421_Dollhouse_3D.jpg",
@@ -981,8 +981,8 @@
  },
  {
   "path": "/renders/sand-1423/Sand_1423_Clean.glb",
-  "bytes": 81708,
-  "sha256": "4479f6a31e123dc05f6318264c124e48df1208976a1575f007763c8b358069b0"
+  "bytes": 105196,
+  "sha256": "f735fe947428b416f26a8627f32e121218e1175c99958c1610d7511b71713d55"
  },
  {
   "path": "/renders/sand-1423/Sand_1423_Dollhouse_3D.jpg",
@@ -991,8 +991,8 @@
  },
  {
   "path": "/renders/sand-1425/Sand_1425_Clean.glb",
-  "bytes": 97808,
-  "sha256": "284bfcd64bcffd7826800a9738c7304b9e470228eef955db2ca8c5dc1ec8c114"
+  "bytes": 108256,
+  "sha256": "e1edd915fd2ff6566f6a52aa162f56248aa5be78474a1d7daecdec16b137ddc3"
  },
  {
   "path": "/renders/sand-1425/Sand_1425_Dollhouse_3D.jpg",
@@ -1001,8 +1001,8 @@
  },
  {
   "path": "/renders/sand-1427/Sand_1427_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1427/Sand_1427_Dollhouse_3D.jpg",
@@ -1011,8 +1011,8 @@
  },
  {
   "path": "/renders/sand-1428/Sand_1428_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1428/Sand_1428_Dollhouse_3D.jpg",
@@ -1021,8 +1021,8 @@
  },
  {
   "path": "/renders/sand-1431/Sand_1431_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1431/Sand_1431_Dollhouse_3D.jpg",
@@ -1031,8 +1031,8 @@
  },
  {
   "path": "/renders/sand-1432/Sand_1432_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1432/Sand_1432_Dollhouse_3D.jpg",
@@ -1041,8 +1041,8 @@
  },
  {
   "path": "/renders/sand-1434/Sand_1434_Clean.glb",
-  "bytes": 238896,
-  "sha256": "1236d0f23924e9d5e4eaa67c38077c1c57446f246e55b3871180d30eaf76e24d"
+  "bytes": 209220,
+  "sha256": "af3ede9230b21a4b0dccfdcd34a82e6ad387ddc17e85ba8a5670660338e675b1"
  },
  {
   "path": "/renders/sand-1434/Sand_1434_Dollhouse_3D.jpg",
@@ -1051,8 +1051,8 @@
  },
  {
   "path": "/renders/sand-1435/Sand_1435_Clean.glb",
-  "bytes": 67512,
-  "sha256": "db8fefd9e43801b37d8ebeacc0c590df2a26bff81d15a5f8b011d43a95415408"
+  "bytes": 90220,
+  "sha256": "1eb4edd9a3dad622fff57d7f2335e11f91dc1b1afdc2748a9c32270f30a8f7c8"
  },
  {
   "path": "/renders/sand-1435/Sand_1435_Dollhouse_3D.jpg",
