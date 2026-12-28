@@ -1,5 +1,6 @@
 // The Full Directory pad: up to nine live panels on one board, wired together.
 // Wide screens get the free board; phones get the same panels one at a time.
+import { Following } from '../cameras/Follow';
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useGlide } from '../lib/glide';
 import { IncidentPad } from './IncidentPad';
@@ -342,6 +343,7 @@ export function PadPage() {
       <a href="#/pad?tab=incident" aria-current={incident ? 'page' : undefined}>Incident wire</a>
     </nav>
     {incident ? <IncidentPad /> : <ReactFlowProvider><Pad /></ReactFlowProvider>}
+    <Following onWire={incident} />
   </>;
 }
 

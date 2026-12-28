@@ -7,7 +7,7 @@ import { makePerson, type Person } from '../tower/people';
 import type { FloorLayout } from '../tower/layout';
 import { TowerWorld } from '../tower/world';
 import { WIDE, sweep, walkerAt, walkersOf, type Angle, type Camera, type Walker } from './cameras';
-import { aimAt, bestCamera, canSee } from './sight';
+import { aimAt, keepUp, type Held, canSee } from './sight';
 import { cameraStore, layoutOf } from './store';
 
 export interface WalkerTag { id: string; x: number; y: number }
@@ -91,7 +91,9 @@ function angleOf(camera: Camera): Angle {
 }
 const sims = new Map<FloorLayout, Walker[]>();
 /** The camera with the best view of one walker right now, or none between cameras. Works without drawing anything. */
-function coverage(id: string, held?: string): Camera | undefined {
+/** One per walker, so two panels on the same person always show the same camera. */
+const holds = new Map<string, Held>();
+function coverage(id: string): Camera | undefined {
   const [building, level, person] = id.split('-');
   if (building !== 'sand' && building !== 'sail' && building !== 'surf') return;
   const layout = layoutOf(building), floor = layout.floors.find((f) => f.level === Number(level));
@@ -101,7 +103,10 @@ function coverage(id: string, held?: string): Camera | undefined {
   const walker = walkers[Number(person)];
   if (!walker) return;
   const { x, z } = walkerAt(walker, clock);
-  return bestCamera(layout, floor, cameraStore.all().filter((c) => c.building === building && c.floor === floor.level), x, z, held);
+  const cameras = cameraStore.all().filter((c) => c.building === building && c.floor === floor.level);
+  const held = keepUp(layout, floor, cameras, x, z, holds.get(id) ?? { since: clock, seen: clock }, clock);
+  holds.set(id, held);
+  return cameras.find((c) => c.id === held.id);
 }
 const none: WalkerTag[] = [];
 const spot = new THREE.Vector3();
@@ -200,6 +205,8 @@ cameraStore.subscribe(() => { feeds.forEach((f) => { f.dirty = true; }); wake();
 
 export const engine = {
   coverage,
+  /** Begin on the camera somebody was picked on. */
+  startOn(id: string, cameraId: string) { holds.set(id, { id: cameraId, since: clock, seen: clock }); },
   watchWalker() { following++; wake(); return () => { following--; }; },
   add(spec: FeedSpec) {
     window.clearTimeout(rest);

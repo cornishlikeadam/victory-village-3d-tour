@@ -243,6 +243,9 @@ export function buildNativeOutreachHref(
   return { href, truncated, inlineCount: slice.length };
 }
 
+/** A mixed group's label is a count ("16 residents across 4 rooms"), which is not a way to greet people. */
+const greet = (scope: string) => (/resident/i.test(scope) ? 'everyone' : `${scope} residents`);
+
 export const OUTREACH_TEMPLATES: ReadonlyArray<{
   id: string;
   label: string;
@@ -253,24 +256,24 @@ export const OUTREACH_TEMPLATES: ReadonlyArray<{
     id: 'maint-window',
     label: 'Maintenance visit',
     subject: (scope) => `Maintenance visit notice — ${scope}`,
-    body: (scope) => `Hi ${scope} residents, Victory Village maintenance will be doing a quick scheduled check today between 2:00 PM and 4:00 PM. Reply if you need a different window.`,
+    body: (scope) => `Hi ${greet(scope)}, Victory Village maintenance will be doing a quick scheduled check today between 2:00 PM and 4:00 PM. Reply if you need a different window.`,
   },
   {
     id: 'floor-huddle',
     label: 'Floor meeting',
     subject: (scope) => `Quick community check-in — ${scope}`,
-    body: (scope) => `Hey ${scope}! Join your RA and SCADhome Mentor in the floor lounge tonight at 7:30 PM for snacks, turn updates, and Q&A.`,
+    body: (scope) => `Hey ${/resident/i.test(scope) ? 'everyone' : scope}! Join your RA and SCADhome Mentor in the floor lounge tonight at 7:30 PM for snacks, turn updates, and Q&A.`,
   },
   {
     id: 'packages',
     label: 'Front desk / packages',
     subject: (scope) => `Victory Front Desk pickup reminder — ${scope}`,
-    body: (scope) => `Reminder for ${scope}: Victory Front Desk package pickup is open until 9:00 PM tonight. Please bring your SCAD ID.`,
+    body: (scope) => `Reminder for ${/resident/i.test(scope) ? 'everyone' : scope}: Victory Front Desk package pickup is open until 9:00 PM tonight. Please bring your SCAD ID.`,
   },
   {
     id: 'inspection',
     label: 'Health & safety check',
     subject: (scope) => `Routine room readiness check — ${scope}`,
-    body: (scope) => `Hello ${scope} residents, RAs will complete brief health & safety walkthroughs tomorrow between 11:00 AM and 3:00 PM. Please make sure walkways and vents are clear.`,
+    body: (scope) => `Hello ${greet(scope)}, RAs will complete brief health & safety walkthroughs tomorrow between 11:00 AM and 3:00 PM. Please make sure walkways and vents are clear.`,
   },
 ];

@@ -100,7 +100,7 @@ export default function CamerasPage() {
           {shown.length ? (
             <div className="cam-wall" data-size={size}>
               {shown.map((c) => (
-                <div key={c.id} className="cam-tile cam-tagged-tile"><Feed camera={c} big={size === 1} /><button type="button" className="cam-tile-open" data-camera={c.id} aria-label={`Open ${c.name}, ${whereIs(c)}`} onClick={() => go(c.id)} /></div>
+                <div key={c.id} className="cam-tile cam-tagged-tile"><Feed camera={c} big={size === 1} onSingleTap={() => go(c.id)} /><button type="button" className="cam-tile-open" data-camera={c.id} aria-label={`Open ${c.name}, ${whereIs(c)}`} onClick={() => go(c.id)} /></div>
               ))}
             </div>
           ) : (
@@ -145,19 +145,22 @@ function OneCamera({ camera, list }: { camera: Camera; list: Camera[] }) {
   const hold = useRef<{ id: number; x: number; y: number } | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const spread = useRef(0);
+  const capture = (e: React.PointerEvent) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } };
   const drag = {
     onPointerDown(e: React.PointerEvent) {
-      if ((e.target as HTMLElement).closest('button')) return;
+      if ((e.target as HTMLElement).closest('button:not(.cam-walker-tag)')) return;
       touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       spread.current = 0;
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+      // A press on a person may still be a tap, so the drag takes over only once it moves.
+      if (!(e.target as HTMLElement).closest('button')) capture(e);
     },
     onPointerMove(e: React.PointerEvent) {
       const mine = touches.current.get(e.pointerId);
       if (!mine) return;
       Object.assign(mine, { x: e.clientX, y: e.clientY });
       if (touches.current.size > 1) {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) capture(e);
         const [a, b] = [...touches.current.values()];
         const now = Math.hypot(a.x - b.x, a.y - b.y);
         if (spread.current) turn(0, 0, now / spread.current);
@@ -166,7 +169,9 @@ function OneCamera({ camera, list }: { camera: Camera; list: Camera[] }) {
       }
       if (!hold.current || hold.current.id !== e.pointerId) return;
       const [dx, dy] = [e.clientX - hold.current.x, e.clientY - hold.current.y];
-      if (Math.abs(dx) + Math.abs(dy) < 2) return;
+      const held = e.currentTarget.hasPointerCapture(e.pointerId);
+      if (Math.abs(dx) + Math.abs(dy) < (held ? 2 : 6)) return;
+      if (!held) capture(e);
       hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       turn(dx * 0.0028, -dy * 0.0028);
     },

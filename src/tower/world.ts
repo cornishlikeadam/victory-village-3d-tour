@@ -44,6 +44,7 @@ export class TowerWorld {
   private tunnel: THREE.Group;
   private cab?: THREE.Object3D;
   private spot: THREE.LineLoop;
+  private anyPicked = false;
   private picked = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8fe3ff', transparent: true, depthTest: false }));
   private shown = '';
   private inHall = false;
@@ -197,6 +198,7 @@ export class TowerWorld {
     this.uniforms.uFocus.value = hall ? 1 : focus;
     this.uniforms.uGlow.value = hall ? 0.8 : 0.62;
     this.inHall = hall;
+    this.picked.visible = this.anyPicked && !hall;
     const visible = this.layout.floors.map((_, i) => i).filter((i) => (hall ? i === index : true));
     this.floors.forEach((f, i) => {
       const cleared = hall ? 0 : focus * smooth(0.15, 0.85, i - ride);
@@ -312,7 +314,8 @@ export class TowerWorld {
     }));
     this.picked.geometry.dispose();
     this.picked.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-    this.picked.visible = points.length > 0;
+    this.anyPicked = points.length > 0;
+    this.picked.visible = this.anyPicked && !this.inHall;
   }
 
   /** Line the rings of light up with the hall the visitor is about to enter. */

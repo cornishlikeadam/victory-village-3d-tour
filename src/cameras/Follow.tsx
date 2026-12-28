@@ -1,32 +1,31 @@
 // Following one made-up walker from camera to camera: a small panel on the camera
 // pages, and the same panel kept in the Directory's incident wire.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pin, PinOff, Play, X } from 'lucide-react';
 import type { Camera } from './cameras';
 import { engine, walkerLabel } from './engine';
 import { Feed, usePlaying } from './Feed';
-import { followStore, followWalker, noteStop, subscribe, togglePin } from './followStore';
+import { MOST, followStore, followWalker, noteStop, subscribe, togglePin } from './followStore';
 
 function FollowPanel({ id, kept = false }: { id: string; kept?: boolean }) {
   const [camera, setCamera] = useState<Camera>();
   const playing = usePlaying();
-  const pinned = useSyncExternalStore(subscribe, followStore.pinned).includes(id);
+  const pins = useSyncExternalStore(subscribe, followStore.pinned), pinned = pins.includes(id), full = pins.length >= MOST;
   const trail = useSyncExternalStore(subscribe, () => followStore.trail(id));
   useEffect(() => {
     const unwatch = engine.watchWalker();
-    let held = kept ? followStore.trail(id)[0]?.camera.id : followStore.start();
     const sample = () => {
-      const next = engine.coverage(id, held);
-      if (next) { held = next.id; noteStop(id, next); }
+      const next = engine.coverage(id);
+      if (next) noteStop(id, next);
       setCamera(next);
     };
     sample();
     const timer = window.setInterval(sample, 260);
     return () => { window.clearInterval(timer); unwatch(); };
-  }, [id, kept]);
+  }, [id]);
   const name = walkerLabel(id), last = trail[0]?.camera, shown = camera ?? last;
   return (
-    <section className={kept ? 'cam-follow is-kept' : 'cam-follow glass'} aria-label={`Following ${name}`}>
+    <section data-walker={kept ? id : undefined} className={kept ? 'cam-follow is-kept' : 'cam-follow glass'} aria-label={`Following ${name}`}>
       <div className="cam-follow-view">
         {shown && <Feed camera={shown} plain followId={camera ? id : undefined} />}
         {!playing && <button type="button" className="cam-follow-play" onClick={() => engine.play(true)}><Play size={16} strokeWidth={1.5} aria-hidden="true" />Play</button>}
@@ -40,7 +39,7 @@ function FollowPanel({ id, kept = false }: { id: string; kept?: boolean }) {
           </ol>
         )}
         <div className="cam-follow-do">
-          {!pinned ? <button type="button" className="cam-button" onClick={() => togglePin(id)}><Pin size={16} strokeWidth={1.5} aria-hidden="true" />Add to Directory</button> : <>
+          {!pinned && full ? <span className="cam-follow-full">The Directory holds {MOST} people. <a href="#/pad?tab=incident">Remove one</a> to add {name}.</span> : !pinned ? <button type="button" className="cam-button" onClick={() => togglePin(id)}><Pin size={16} strokeWidth={1.5} aria-hidden="true" />Add to Directory</button> : <>
             {!kept && <a className="cam-button" href="#/pad?tab=incident">Open in Directory</a>}
             <button type="button" className="cam-round" aria-label={`Remove ${name} from the Directory`} title="Remove from Directory" onClick={() => togglePin(id)}><PinOff size={16} strokeWidth={1.5} aria-hidden="true" /></button>
           </>}
@@ -51,9 +50,16 @@ function FollowPanel({ id, kept = false }: { id: string; kept?: boolean }) {
   );
 }
 
-export function Following() {
+/** The floating panel. On the incident wire a kept person already has a panel, so that one comes into view instead. */
+export function Following({ onWire = false }: { onWire?: boolean }) {
   const id = useSyncExternalStore(subscribe, followStore.tracked);
-  return id ? <FollowPanel key={id} id={id} /> : null;
+  const listed = useSyncExternalStore(subscribe, followStore.pinned).includes(id) && onWire;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (listed) document.querySelector(`[data-walker="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [id, listed]);
+  return id && !listed ? <FollowPanel key={id} id={id} /> : null;
 }
 
 export function PinnedWalkers() {

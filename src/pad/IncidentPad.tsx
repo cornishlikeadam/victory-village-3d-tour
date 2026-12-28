@@ -31,7 +31,7 @@ export function IncidentPad() {
   const [chosen, choose] = useState('');
   const ops = useOps(), work = useWork();
   const { roster } = useResidentOutreach();
-  const tasks = useMemo(() => work.filter((t) => t.status !== 'done').sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]), [work]);
+  const tasks = useMemo(() => work.filter((t) => t.status !== 'done').sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority]), [work]);
   const task = tasks.find((t) => t.id === chosen) ?? tasks[0];
   const unit = task && unitOf(task);
   const camera = useMemo(() => unit && hallCamera(unit), [unit]);

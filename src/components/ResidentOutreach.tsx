@@ -1,6 +1,6 @@
 // Hypothetical room residents + tap-to-select single-person, single-room,
 // whole-floor, and whole-building mass email & mass text (SMS group) outreach.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { layoutOf } from '../cameras/store';
 import { stackOf } from '../tower/stack';
 import { createPortal } from 'react-dom';
@@ -284,19 +284,30 @@ export function ResidentOutreachPortal() {
   const [quickFilter, setQuickFilter] = useState('');
 
   const scope = useMemo(() => describeRecipientScope(selectedResidents, roster), [selectedResidents, roster]);
+  /** Where the words in the box came from: a draft another page handed over, or a template and what it wrote. */
+  const wroteFrom = useRef<'draft' | { tpl: (typeof OUTREACH_TEMPLATES)[number]; subject: string; body: string }>();
+  const fill = (tpl: (typeof OUTREACH_TEMPLATES)[number], label: string) => {
+    const [s, b] = [tpl.subject(label), tpl.body(label)];
+    wroteFrom.current = { tpl, subject: s, body: b };
+    setSubject(s);
+    setBody(b);
+  };
+  /** Name the new group in an untouched template. A draft or anything typed by hand stays as it is. */
+  const retitle = (label: string) => {
+    const from = wroteFrom.current;
+    if (from && from !== 'draft' && from.subject === subject && from.body === body) fill(from.tpl, label);
+  };
 
   useEffect(() => {
     if (!composer.open) return;
     setSentBanner('');
     setCopiedNotice('');
     if (composer.draft) {
+      wroteFrom.current = 'draft';
       setSubject(composer.draft.subject);
       setBody(composer.draft.body);
-    } else if (!body.trim()) {
-      const tpl = OUTREACH_TEMPLATES[0];
-      setSubject(tpl.subject(scope.label));
-      setBody(tpl.body(scope.label));
-    }
+    } else if (!body.trim() || wroteFrom.current === 'draft') applyTemplate(OUTREACH_TEMPLATES[0].id);
+    else retitle(scope.label);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composer.open, composer.draft]);
 
@@ -312,8 +323,7 @@ export function ResidentOutreachPortal() {
   const applyTemplate = (tplId: string) => {
     const tpl = OUTREACH_TEMPLATES.find((t) => t.id === tplId);
     if (!tpl) return;
-    setSubject(tpl.subject(scope.label));
-    setBody(tpl.body(scope.label));
+    fill(tpl, scope.label);
   };
 
   const switchScope = (target: 'room' | 'floor' | 'building' | 'campus') => {
@@ -326,10 +336,7 @@ export function ResidentOutreachPortal() {
     else if (target === 'building') next = filterResidents(roster, { building: b });
     else next = [...roster];
     residentStore.setSelection(next.map((r) => r.id));
-    const nextScope = describeRecipientScope(next, roster);
-    const tpl = OUTREACH_TEMPLATES[0];
-    setSubject(tpl.subject(nextScope.label));
-    setBody(tpl.body(nextScope.label));
+    retitle(describeRecipientScope(next, roster).label);
   };
 
   const copyAddresses = async () => {

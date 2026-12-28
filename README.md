@@ -197,9 +197,10 @@ a set of rules in `src/wiki/` (`parse.ts` reads the question, `answer.ts` looks 
 up, `facts.ts` collects the records), not a language model, so it needs no key and
 sends nothing. Each answer names its source: site record, saved on this device,
 sample data, simulated, or not recorded. Real resident names and door entries are
-not on this site; asking who stays in a room gives the made-up sample roster,
-marked as such. A repairs answer has a button that drafts a text (or an email, if
-the question says "draft an email") to the sample residents of those rooms.
+not on this site; while Operations holds sample data, asking who stays in a room
+gives the made-up sample roster, marked as such, and a repairs answer has a button
+that drafts a text (or an email, if the question says "draft an email") to the
+sample residents of those rooms.
 Compare shows a drawing and render when both are available. Add a finished-room
 photo to compare on your device. Fit results and daylight use the model
 geometry, so room estimates still need field measurements.

@@ -5,7 +5,7 @@ import { Check, ChevronDown, Link2, Plus, Search, X } from 'lucide-react';
 import { BUILDING_NAMES, type JourneyBuilding } from '../lib/journey';
 import type { OpsState } from '../ops/types';
 import { DIR } from '../pad/data';
-import { answer, needsCameras, ORIGIN_WORDS, pickedQuestion, reply, shelves, type Reply, type Section } from './answer';
+import { answer, needsCameras, ORIGIN_WORDS, pickedQuestion, reply, shelves, withoutDraft, type Reply, type Section } from './answer';
 import { useFacts } from './facts';
 import { EXAMPLES, isNowhere, readQuestion, TOPICS, type Place, type Question, type TopicGroup, type TopicId } from './parse';
 import './wiki.css';
@@ -62,7 +62,7 @@ function Answer({ section, channel }: { section: Section; channel: 'sms' | 'emai
       {recipients.length > 0 && <div className="wiki-chips"><button type="button" onClick={() => residentStore.openComposer(channel, {
         seedIds: recipients.map((r) => r.id), replace: true,
         draft: { subject: 'Maintenance update', body: 'Hi, a repair is on file for your room. We’ll follow up with the next steps.' },
-      })}>Draft {channel === 'email' ? 'email' : 'text'} to {recipients.length} residents</button></div>}
+      })}>Draft {channel === 'email' ? 'email' : 'text'} to {recipients.length} sample resident{recipients.length === 1 ? '' : 's'}</button></div>}
       {note && <p className="wiki-note">{note}</p>}
       {sources.length > 0 && (
         <ul className="wiki-sources" aria-label="Where this comes from">
@@ -107,7 +107,7 @@ export function AskWiki({ ops }: { ops: OpsState }) {
 
   const found = useMemo<Reply | null>(() => {
     if (asked.ask) {
-      const question = asked.ask.replace(/[,;]?\s+and\s+(?:draft|prepare|write)\s+(?:an?\s+)?(?:text|sms|message|email)\b.*$/i, '');
+      const question = withoutDraft(asked.ask);
       const topics = readQuestion(question, { isRoom, today: '2026-01-01', last }).parts.map((p) => p.topic);
       return reply(facts(needsCameras(topics)), question, last);
     }

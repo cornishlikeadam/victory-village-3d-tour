@@ -2,11 +2,11 @@
 import type { Camera } from './cameras';
 
 const KEY = 'vv-sim-follow-v1';
-const MOST = 8, STOPS = 6;
+const STOPS = 6;
+/** How many people the Directory keeps. */
+export const MOST = 8;
 export interface Stop { camera: Camera; time: string }
 let tracked = '';
-/** The camera somebody was picked on, so following starts from the view they were looking at. */
-let start = '';
 let pinned: string[] = [];
 const trails = new Map<string, Stop[]>();
 const nothing: Stop[] = [];
@@ -17,9 +17,9 @@ try {
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
-export const followStore = { tracked: () => tracked, start: () => start, pinned: () => pinned, trail: (id: string) => trails.get(id) ?? nothing };
+export const followStore = { tracked: () => tracked, pinned: () => pinned, trail: (id: string) => trails.get(id) ?? nothing };
 
-export function followWalker(id: string, cameraId = '') { tracked = id; start = cameraId; emit(); }
+export function followWalker(id: string) { tracked = id; emit(); }
 /** Newest first. Two panels on one walker add each camera once. */
 export function noteStop(id: string, camera: Camera) {
   const had = trails.get(id) ?? nothing;
@@ -28,7 +28,8 @@ export function noteStop(id: string, camera: Camera) {
   emit();
 }
 export function togglePin(id: string) {
-  pinned = pinned.includes(id) ? pinned.filter((tag) => tag !== id) : [id, ...pinned].slice(0, MOST);
+  if (!pinned.includes(id) && pinned.length >= MOST) return;
+  pinned = pinned.includes(id) ? pinned.filter((tag) => tag !== id) : [id, ...pinned];
   try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch { /* kept for this session */ }
   emit();
 }

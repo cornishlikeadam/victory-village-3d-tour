@@ -151,6 +151,8 @@
 .cam-follow-say li a { min-width: 0; overflow: hidden; line-height: 32px; color: #1d1d1f; text-overflow: ellipsis; white-space: nowrap; }
 .cam-follow-say li a:hover { text-decoration: underline; }
 .cam-follow-say time { flex: none; color: #515154; font-variant-numeric: tabular-nums; }
+.cam-follow-full { color: #515154; font-size: 13px; }
+.cam-follow-full a { color: #1d1d1f; text-decoration: underline; }
 .cam-follow-do { display: flex; gap: 8px; margin-top: 8px; }
 .cam-follow .cam-follow-x { position: absolute; z-index: 5; right: 8px; top: 8px; background: rgb(20 20 22 / 0.6); color: #fff; }
 .cam-follow.is-kept { align-content: start; overflow: hidden; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 12px 28px -20px rgb(0 0 0 / 0.35); }

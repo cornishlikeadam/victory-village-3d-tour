@@ -9,7 +9,7 @@ export const usePlaying = () => useSyncExternalStore(engine.subscribe, engine.is
 const useBroken = () => useSyncExternalStore(engine.subscribe, engine.isBroken);
 const time = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
-export function Feed({ camera, big = false, plain = false, followId }: { camera: Camera; big?: boolean; plain?: boolean; followId?: string }) {
+export function Feed({ camera, big = false, plain = false, followId, onSingleTap }: { camera: Camera; big?: boolean; plain?: boolean; followId?: string; /** One tap on a person, once a second tap can no longer follow. */ onSingleTap?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const feed = useRef<ReturnType<typeof engine.add> | null>(null);
   const latest = useRef(camera);
@@ -19,6 +19,8 @@ export function Feed({ camera, big = false, plain = false, followId }: { camera:
   const [tags, setTags] = useState<WalkerTag[]>([]);
   const tracked = useSyncExternalStore(subscribe, followStore.tracked);
   const lastTap = useRef({ id: '', at: 0 });
+  const single = useRef(0);
+  useEffect(() => () => window.clearTimeout(single.current), []);
   const [now, setNow] = useState(time);
 
   useEffect(() => {
@@ -45,14 +47,18 @@ export function Feed({ camera, big = false, plain = false, followId }: { camera:
       <canvas ref={canvas} role="img" aria-label={`Simulated view of ${camera.name}, ${whereIs(camera)}`} />
       {tags.map(({ id, x, y }) => <button key={id} type="button" className="cam-walker-tag"
         style={{ left: `${x}%`, top: `${y}%` }} data-on={id === tracked || undefined} aria-label={`Follow ${walkerLabel(id)}, a made-up person`} title="Double-tap to follow"
-        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
           const at = performance.now();
+          window.clearTimeout(single.current);
           if (e.detail === 0 || (lastTap.current.id === id && at - lastTap.current.at < 460)) {
-            followWalker(id, latest.current.id);
+            engine.startOn(id, latest.current.id);
+            followWalker(id);
             lastTap.current = { id: '', at: 0 };
-          } else lastTap.current = { id, at };
+          } else {
+            lastTap.current = { id, at };
+            if (onSingleTap) single.current = window.setTimeout(onSingleTap, 460);
+          }
         }}>{walkerLabel(id)}</button>)}
       {broken && <span className="cam-broken">3D pictures are not available on this device.</span>}
       {!plain && <span className="cam-name"><strong>{camera.name}</strong><span>{whereIs(camera)}</span></span>}

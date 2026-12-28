@@ -278,8 +278,10 @@ export function App() {
     }
     if (studio) setStudio(null);
     if (v === 'tower') { window.location.hash = towerBackRef.current; }
+    // The Directory has tabs in its address, so it has to hear that the address changed.
+    else if (v === 'pad') window.location.hash = '#/pad';
     else {
-      const hash = v === 'pad' ? '#/pad' : v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : `#/${v}`;
+      const hash = v === 'checklist' ? '#/map' : v === 'walk' ? '#/maintenance' : `#/${v}`;
       if (window.location.hash !== hash) history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
     }
     setMode(v);

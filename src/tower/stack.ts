@@ -13,9 +13,16 @@ export function stackOf(layout: BuildingLayout, roomId: string): string[] {
   const at = layout.floors.findIndex((f) => f.rooms.some((r) => r.id === roomId));
   const room = layout.floors[at]?.rooms.find((r) => r.id === roomId);
   if (!room) return [];
-  const match = (i: number) => layout.floors[i]?.rooms.map((r) => ({ id: r.id, share: overlap(r, room) })).filter((m) => m.share >= SHARE).sort((a, b) => b.share - a.share)[0]?.id;
-  const ids = [roomId];
-  for (let i = at - 1, id; i >= 0 && (id = match(i)); i--) ids.unshift(id);
-  for (let i = at + 1, id; i < layout.floors.length && (id = match(i)); i++) ids.push(id);
-  return ids;
+  // Each floor is matched with the one next to it, so every room of a stack gives the same list.
+  const climb = (step: 1 | -1) => {
+    const ids: string[] = [];
+    for (let i = at + step, from = room; layout.floors[i]; i += step) {
+      const next = layout.floors[i].rooms.map((r) => ({ r, share: overlap(r, from) })).filter((m) => m.share >= SHARE).sort((a, b) => b.share - a.share)[0]?.r;
+      if (!next) break;
+      ids.push(next.id);
+      from = next;
+    }
+    return ids;
+  };
+  return [...climb(-1).reverse(), roomId, ...climb(1)];
 }
