@@ -17,6 +17,7 @@ import { FinishPanel, type RecordedSize } from '../finish-studio/FinishPanel';
 import { BuildingStage, useBuildingLayout } from './BuildingStage';
 import { TowerStage } from './TowerStage';
 import { Swap } from './Swap';
+import { Foil } from './Foil';
 import { useGlide } from '../lib/glide';
 import type { Picked } from '../tower/world';
 import './tower-journey.css';
@@ -352,7 +353,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
                 <span>{showRoom ? 'Room' : route.view === 'building' ? BUILDING_NAMES[route.building] : 'Floor'}</span>
                 <strong key={showRoom ? route.roomId : route.floor}>{showRoom && selected ? selected.roomNumber : route.view === 'building' ? 'All' : route.floor}</strong>
                 <small>
-                  {showRoom ? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look down the hall' : 'Drag to look around the building'}
+                  {showRoom ? 'Drag to orbit · pinch to zoom' : route.view === 'hall' ? 'Drag to look around' : 'Drag to turn and tilt · pinch to zoom'}
                 </small>
               </div>
             </div>
@@ -414,6 +415,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
           {selected ? (
             <div className="tower-room-detail" key={selected.id}>
               <div className="tower-room-title">
+                <Foil />
                 <h4>{BUILDING_NAMES[route.building]} {selected.roomNumber}</h4>
                 <span>{scene ? 'Captured walkthrough' : selectedEstimate ? 'Estimated layout' : glbUrl ? '3D layout model' : 'Room record'}</span>
               </div>

@@ -15,7 +15,7 @@
 .tower-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 0 4px 24px; }
 .tower-kicker { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--tower-muted); }
 .tower-hero h2 { font-size: clamp(38px, 4.9vw, 68px); font-weight: 600; line-height: 1.04; letter-spacing: -0.035em; }
-.tower-hero h2 em { font-style: normal; color: #86868b; }
+.tower-hero h2 em { font-style: normal; color: #6e6e73; }
 .tower-sub { margin-top: 12px; max-width: 60ch; color: var(--tower-muted); font-size: 17px; line-height: 1.45; letter-spacing: -0.01em; }
 .tower-buildings { display: flex; flex: none; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / 0.055); }
 .tower-buildings::before { --glide: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.16)); }
@@ -39,6 +39,8 @@
 /* Under the floor label only, so the picture keeps its light. */
 .tower-stage-ui::after { content: ''; position: absolute; left: 0; bottom: 0; z-index: -1; width: min(100%, 460px); height: 300px; background: radial-gradient(100% 100% at 0 100%, rgb(0 0 0 / 0.72) 0 45%, transparent 100%); }
 .tower-floor-display { text-shadow: 0 1px 6px rgb(0 0 0 / 0.6); }
+/* A room is pale and only the hint is left, so its shade is small. */
+.tower-experience.is-room .tower-stage-ui::after { height: 110px; background: radial-gradient(100% 100% at 0 100%, rgb(0 0 0 / 0.62) 0 35%, transparent 100%); }
 .tower-experience.is-room .tower-floor-display span, .tower-experience.is-room .tower-floor-display strong { display: none; }
 .tower-stage-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 24px calc(var(--tower-panel-w) + 32px) 24px 28px; pointer-events: none; color: #fff; }
 .tower-stage-ui button { pointer-events: auto; }
@@ -84,7 +86,7 @@
 .tower-stage-fallback p { max-width: 34ch; font-size: 14px; line-height: 1.5; }
 
 /* ---------- glass panel ---------- */
-.tower-panel { position: absolute; top: 16px; right: 16px; z-index: 4; width: var(--tower-panel-w); max-height: calc(var(--tower-stage-h) - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border-radius: 24px; background: rgb(255 255 255 / 0.76); scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; animation: panel-in 900ms 260ms var(--ease) backwards; }
+.tower-panel { position: absolute; top: 16px; right: 16px; z-index: 4; width: var(--tower-panel-w); max-height: calc(var(--tower-stage-h) - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border: 1.5px solid transparent; border-radius: 24px; background: linear-gradient(rgb(255 255 255 / 0.74) 0 0) padding-box, linear-gradient(118deg, rgb(255 179 225 / 0.85), rgb(185 168 255 / 0.85) 20%, rgb(147 216 255 / 0.85) 38%, rgb(162 243 213 / 0.85) 54%, rgb(255 240 160 / 0.85) 70%, rgb(255 192 154 / 0.85) 84%, rgb(255 179 225 / 0.85)) border-box; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; animation: panel-in 900ms 260ms var(--ease) backwards; }
 @keyframes panel-in { from { opacity: 0; transform: translateX(28px); } }
 .tower-floor-heading h3 { margin: 2px 0 6px; font-size: 26px; font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
 .tower-floor-heading > p:last-child { color: var(--tower-muted); font-size: 14px; line-height: 1.5; }
@@ -98,9 +100,13 @@
 .tower-rooms button svg { color: #8944ab; }
 .tower-rooms button[aria-pressed='true'] svg { color: #dfb0f5; }
 .tower-room-detail { animation: vv-view 520ms var(--ease) backwards; }
-.tower-room-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 18px 0 10px; border-top: 1px solid var(--tower-line); }
-.tower-room-title h4 { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
-.tower-room-title > span { font-size: 13px; line-height: 1.4; color: var(--tower-muted); }
+/* The room's own card: pearl foil, like the pass that opens its door. */
+.tower-room-title { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 128px; margin: 4px 0 14px; padding: 16px 18px; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 14px 30px rgb(110 80 200 / 0.2); }
+.tower-room-title .foil { z-index: -1; --mono: 96px; }
+.tower-room-title::before { content: ''; position: absolute; z-index: -1; inset: 40% 0 0; background: linear-gradient(transparent, rgb(255 255 255 / 0.86) 62%); }
+.tower-room-title .foil { z-index: -2; }
+.tower-room-title h4 { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; }
+.tower-room-title > span:last-child { font-size: 13px; line-height: 1.4; color: #3a3a3c; }
 .tower-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .tower-badges span { padding: 6px 10px; border-radius: 999px; background: rgb(0 0 0 / 0.06); font-size: 12px; font-weight: 500; line-height: 1; color: #3a3a3c; }
 .tower-badges span.is-warn { background: rgb(255 204 0 / 0.36); color: #4a3500; }
@@ -136,7 +142,7 @@
   .tower-journey { --tower-panel-w: 0px; }
   .tower-stage-ui { padding: 20px; }
   .tower-floor-rail { right: 20px; bottom: 20px; }
-  .tower-panel { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: 12px; background: rgb(255 255 255 / 0.8); }
+  .tower-panel { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: 12px; }
 }
 @media (max-width: 767px) {
   .tower-journey { --tower-stage-h: 460px; }
@@ -157,6 +163,21 @@
   .tower-experience.is-room .tower-stage-shell { position: sticky; top: calc(var(--tower-header, 0px) + 8px); z-index: 5; }
   /* Tabbing to a control must not leave it hidden behind the header and the room. */
   .tower-experience.is-room .tower-panel :is(button, a, input) { scroll-margin-top: calc(var(--tower-header, 0px) + var(--tower-stage-h) + 20px); }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {
+  .tower-journey, .tower-experience.is-room { --tower-stage-h: calc(100dvh - 20px); }
+  .tower-hero { flex-direction: row; align-items: center; gap: 16px; padding-bottom: 12px; }
+  .tower-hero h2 { font-size: 28px; }
+  .tower-sub { display: none; }
+  .tower-buildings button { flex: none; padding: 0 18px; }
+  .tower-stage-shell { scroll-margin-top: 10px; }
+  .tower-experience.is-room .tower-stage-shell { position: relative; top: auto; }
+  .tower-floor-rail { bottom: 12px; }
+  /* The rail is as tall as the picture here, so the buttons stop short of it. */
+  .tower-experience:not(.is-room) .tower-stage-actions { margin-right: 66px; }
+  .tower-floor-rail button { height: 40px; }
+  .tower-floor-display strong { font-size: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

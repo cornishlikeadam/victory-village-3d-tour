@@ -8,15 +8,14 @@ import type { BuildingLayout } from './layout';
 import { loadBakedRooms } from './models';
 import { TowerWorld, type CameraPose, type Picked } from './world';
 import { floorY } from './scenery';
+import { dragLook, glideTurn, panLook, shortTurn, straight, zoomLook, type Look } from './orbit';
 
 /** Live numbers written by scrolling and dragging, read every frame without re-rendering React. */
-export interface TowerDrive {
+export interface TowerDrive extends Look {
   /** 0 = whole building, 1 = first floor open, 2 = second floor open… */
   ride: number;
   /** Fractional position among the doors of the open floor. */
   stop: number;
-  /** The visitor's own turn of the camera, radians. */
-  turn: number;
 }
 
 export interface TowerSceneProps {
@@ -37,6 +36,8 @@ export interface TowerSceneProps {
   tags: RefObject<HTMLDivElement>;
 }
 
+const STRAIGHT: Look = straight();
+const LOOK_KEYS = ['turn', 'tilt', 'zoom', 'panX', 'panZ'] as const;
 const DIVE_IN = 2.3;
 const DIVE_OUT = 1.5;
 const ENTER = 0.85;
@@ -52,8 +53,10 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
   const [world, setWorld] = useState<TowerWorld | null>(null);
-  const live = useRef({ ride: drive.current.ride, stop: drive.current.stop, turn: 0, dive: view === 'hall' ? 1 : 0, enter: 0, hallFloor: floorIndex, entered: false });
+  const live = useRef({ ride: drive.current.ride, stop: drive.current.stop, ...straight(), held: false, dive: view === 'hall' ? 1 : 0, enter: 0, hallFloor: floorIndex, entered: false });
   const hover = useRef<string | null>(null);
+  /** The point the camera is looking at right now. */
+  const aim = useRef(new THREE.Vector3());
   const latest = useRef({ view, floorIndex, entering, onEntered, onPick, onLoaded, onLoadError, selectedRoom });
   latest.current = { view, floorIndex, entering, onEntered, onPick, onLoaded, onLoadError, selectedRoom };
   const types = useMemo(() => [...new Set(layout.floors.flatMap((f) => f.rooms.flatMap((r) => (r.type ? [r.type] : []))))], [layout]);
@@ -89,6 +92,17 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     invalidate();
   }, [drive, floorIndex, invalidate, view, entering, selectedRoom, size]);
 
+  // Going in, coming out, or another door starts from its own best view. Between floors the visitor's angle is kept.
+  const spotKey = view === 'hall' ? `hall ${floorIndex} ${selectedRoom ?? ''}` : 'outside';
+  const lastSpot = useRef(spotKey);
+  useLayoutEffect(() => {
+    if (lastSpot.current === spotKey) return;
+    lastSpot.current = spotKey;
+    live.current.turn = shortTurn(live.current.turn);
+    Object.assign(drive.current, straight());
+    invalidate();
+  }, [drive, invalidate, spotKey]);
+
   // The glass panel covers one side of the picture and the canvas is widened by as much on the other,
   // so the building is framed for the part in the middle that stays clear.
   const clear = useMemo(() => {
@@ -101,9 +115,9 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     const aspect = clear / Math.max(size.height, 1);
     const w = world!;
     const focus = Math.min(1, now.ride);
-    const outside = w.towerPose(Math.max(0, now.ride - 1), focus, now.turn, aspect);
+    const outside = w.towerPose(Math.max(0, now.ride - 1), focus, now, aspect);
     if (now.dive <= 0) return outside;
-    const hall = w.divePose(ease(now.dive), outside, now.hallFloor, now.stop, now.dive >= 1 ? now.turn : 0, aspect);
+    const hall = w.divePose(ease(now.dive), outside, now.hallFloor, now.stop, now.dive >= 1 ? now : STRAIGHT, aspect);
     const room = layout.floors[now.hallFloor].rooms.find((r) => r.id === latest.current.entering);
     return now.enter > 0 && room ? w.enterPose(ease(now.enter), hall, now.hallFloor, room) : hall;
   };
@@ -121,19 +135,69 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
       const now = live.current;
       return world.pick(caster.ray, Math.max(0, now.ride - 1), Math.min(1, now.ride), now.hallFloor);
     };
-    let down: { id: number; x: number; y: number; turn: number; dragging: boolean } | null = null;
     const busy = () => (live.current.dive > 0 && live.current.dive < 1) || Boolean(latest.current.entering);
-    const onDown = (event: PointerEvent) => { if (event.isPrimary && event.button === 0) down = { id: event.pointerId, x: event.clientX, y: event.clientY, turn: drive.current.turn, dragging: false }; };
+    const place = () => (live.current.dive >= 1 ? 'hall' : 'outside') as 'hall' | 'outside';
+    const touches = new Map<number, { x: number; y: number }>();
+    /** Where the hand and the view were when this movement began. */
+    let hold: { x: number; y: number; spread: number; look: Look } | null = null;
+    let press: { id: number; x: number; y: number } | null = null;
+    let mode: 'idle' | 'press' | 'turn' | 'two' = 'idle';
+    let trail: { x: number; t: number }[] = [];
+
+    const centre = () => {
+      const points = [...touches.values()];
+      const x = points.reduce((n, p) => n + p.x, 0) / points.length;
+      const y = points.reduce((n, p) => n + p.y, 0) / points.length;
+      return { x, y, spread: points.length > 1 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0 };
+    };
+    // A finger added or lifted starts a new movement from here, so the picture never jumps.
+    const take = () => { const { turn, tilt, zoom, panX, panZ } = drive.current; hold = { ...centre(), look: { turn, tilt, zoom, panX, panZ } }; trail = []; };
+    /** How much ground one pixel covers with the view at rest. */
+    const metresAt = (zoom: number) => (camera.position.distanceTo(aim.current) * (live.current.zoom / zoom) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, canvas.clientHeight);
+    const slide = (from: Look, dx: number, dy: number) => {
+      if (place() === 'hall') return;
+      const metres = metresAt(from.zoom);
+      Object.assign(drive.current, panLook(from, dx, dy, world.azimuth(Math.max(0, live.current.ride - 1), live.current.turn), metres, { x: layout.halfWidth, z: layout.halfDepth }));
+    };
+
+    // Zoom goes toward the fingers or the pointer, not always to the middle of the building.
+    const fromMiddle = (x: number, y: number) => { const box = canvas.getBoundingClientRect(); return [x - box.left - box.width / 2, y - box.top - box.height / 2]; };
+
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
+      if (busy() || touches.size > 1) return;
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      // Touching a building that is still gliding stops it under the finger.
+      drive.current.turn = live.current.turn;
+      take();
+      if (touches.size === 2) { mode = 'two'; press = null; touches.forEach((_, id) => canvas.setPointerCapture?.(id)); return; }
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      mode = 'press';
+      if (event.button === 2 || event.shiftKey) { mode = 'two'; press = null; canvas.setPointerCapture?.(event.pointerId); }
+    };
     const onMove = (event: PointerEvent) => {
-      if (down && event.pointerId === down.id) {
-        const dx = event.clientX - down.x;
-        if (!down.dragging && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(event.clientY - down.y)) { down.dragging = true; canvas.setPointerCapture?.(event.pointerId); }
-        if (down.dragging) {
-          const inHall = live.current.dive >= 1;
-          const limit = inHall ? 1.3 : Infinity;
-          drive.current.turn = Math.max(-limit, Math.min(limit, down.turn + (dx / canvas.clientWidth) * (inHall ? 1.9 : -3.2)));
-          invalidate();
+      const mine = touches.get(event.pointerId);
+      if (mine) {
+        mine.x = event.clientX; mine.y = event.clientY;
+        if (!hold || busy()) return;
+        const at = centre();
+        if (mode === 'press' && Math.hypot(at.x - hold.x, at.y - hold.y) > 6) {
+          mode = 'turn'; live.current.held = true; take(); canvas.setPointerCapture?.(event.pointerId);
+          canvas.style.cursor = 'grabbing';
+          return;
         }
+        if (mode === 'turn') {
+          Object.assign(drive.current, dragLook(hold.look, at.x - hold.x, at.y - hold.y, place()));
+          trail.push({ x: drive.current.turn, t: event.timeStamp });
+          while (trail.length > 2 && event.timeStamp - trail[0].t > 90) trail.shift();
+        } else if (mode === 'two') {
+          live.current.held = true;
+          if (hold.spread > 0) drive.current.zoom = zoomLook(hold.look.zoom, at.spread / hold.spread, place());
+          const [ox, oy] = fromMiddle(hold.x, hold.y);
+          const closer = 1 - hold.look.zoom / drive.current.zoom;
+          slide(hold.look, (at.x - hold.x) * (1 - closer) - ox * closer, (at.y - hold.y) * (1 - closer) - oy * closer);
+        }
+        invalidate();
         return;
       }
       if (event.pointerType !== 'mouse' || busy()) return;
@@ -142,21 +206,67 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
       canvas.style.cursor = picked ? 'pointer' : 'grab';
       if (id !== hover.current) { hover.current = id; invalidate(); }
     };
-    const onUp = (event: PointerEvent) => {
-      const press = down;
-      down = null;
-      if (!press || press.dragging || press.id !== event.pointerId || busy()) return;
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) return;
+    const release = (event: PointerEvent, lifted: boolean) => {
+      if (!touches.delete(event.pointerId)) return;
+      const tapped = lifted && mode === 'press' && press?.id === event.pointerId;
+      if (lifted && mode === 'turn' && trail.length > 1 && !reduceMotion) {
+        const first = trail[0], last = trail[trail.length - 1];
+        const seconds = (last.t - first.t) / 1000;
+        // A hand that stopped before letting go wants the view to stay put.
+        if (seconds > 0.01 && event.timeStamp - last.t < 60) drive.current.turn += glideTurn((last.x - first.x) / seconds);
+      }
+      if (touches.size) { mode = 'turn'; take(); } else { mode = 'idle'; hold = null; live.current.held = false; canvas.style.cursor = 'grab'; }
+      invalidate();
+      if (!tapped || busy()) return;
       const picked = pickAt(event);
       if (picked) latest.current.onPick(picked);
     };
-    const onCancel = () => { down = null; };
+    const onUp = (event: PointerEvent) => release(event, true);
+    const onCancel = (event: PointerEvent) => release(event, false);
     const onLeave = () => { if (hover.current) { hover.current = null; invalidate(); } };
+    const onWheel = (event: WheelEvent) => {
+      if (busy()) return;
+      const pinch = event.ctrlKey;
+      const step = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      const before = drive.current.zoom;
+      let next = zoomLook(before, Math.exp(-Math.max(-120, Math.min(120, step)) * (pinch ? 0.01 : 0.0016)), place());
+      // Scrolling stops at the framed view and hands the page back; a pinch may go further out.
+      if (!pinch && step > 0) next = Math.max(Math.min(before, 1), next);
+      if (next === before && !pinch) return;
+      event.preventDefault();
+      if (next !== before) {
+        const [ox, oy] = fromMiddle(event.clientX, event.clientY);
+        const closer = 1 - before / next;
+        const { turn, tilt, panX, panZ } = drive.current;
+        slide({ turn, tilt, zoom: before, panX, panZ }, -ox * closer, -oy * closer);
+        drive.current.zoom = next;
+        // Back at the framed view, the building is back in the middle too.
+        if (next <= 1) Object.assign(drive.current, { panX: 0, panZ: 0 });
+      }
+      invalidate();
+    };
+    const onMenu = (event: Event) => event.preventDefault();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target !== keys || busy() || event.metaKey || event.ctrlKey || event.altKey) return;
+      const now = drive.current;
+      const turnBy: Record<string, [number, number]> = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -50], ArrowDown: [0, 50] };
+      if (turnBy[event.key]) Object.assign(now, dragLook(now, ...turnBy[event.key], place()));
+      else if (event.key === '+' || event.key === '=') now.zoom = zoomLook(now.zoom, 1.25, place());
+      else if (event.key === '-') now.zoom = zoomLook(now.zoom, 0.8, place());
+      else if (event.key === '0') Object.assign(now, straight());
+      else return;
+      event.preventDefault();
+      invalidate();
+    };
+    const keys = canvas.closest<HTMLElement>('.tower-building');
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('pointerleave', onLeave);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', onMenu);
+    keys?.addEventListener('keydown', onKey);
     return () => {
       canvas.style.cursor = '';
       canvas.removeEventListener('pointerdown', onDown);
@@ -164,8 +274,12 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('pointerleave', onLeave);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('contextmenu', onMenu);
+      keys?.removeEventListener('keydown', onKey);
+      live.current.held = false;
     };
-  }, [active, camera, drive, gl, invalidate, world]);
+  }, [active, camera, drive, gl, invalidate, layout, reduceMotion, world]);
 
   const spot = useMemo(() => new THREE.Vector3(), []);
   const placeTags = (index: number, show: boolean) => {
@@ -196,11 +310,13 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     const inside = view === 'hall' || Boolean(entering);
     const rideGoal = settle(want.ride);
     if (reduceMotion) {
-      Object.assign(now, { ride: rideGoal, stop: want.stop, turn: want.turn, dive: inside ? 1 : 0, enter: entering ? 1 : 0 });
+      Object.assign(now, { ride: rideGoal, stop: want.stop, turn: want.turn, tilt: want.tilt, zoom: want.zoom, panX: want.panX, panZ: want.panZ, dive: inside ? 1 : 0, enter: entering ? 1 : 0 });
     } else {
       now.ride = Math.abs(rideGoal - now.ride) < 0.001 ? rideGoal : THREE.MathUtils.damp(now.ride, rideGoal, 4.6, dt);
       now.stop = Math.abs(want.stop - now.stop) < 0.001 ? want.stop : THREE.MathUtils.damp(now.stop, want.stop, 4.2, dt);
-      now.turn = Math.abs(want.turn - now.turn) < 0.0005 ? want.turn : THREE.MathUtils.damp(now.turn, want.turn, 9, dt);
+      // Close behind the hand while it holds, then a soft glide to rest.
+      const follow = now.held ? 20 : 6.5;
+      for (const key of LOOK_KEYS) now[key] = Math.abs(want[key] - now[key]) < 0.0005 ? want[key] : THREE.MathUtils.damp(now[key], want[key], follow, dt);
       now.dive = Math.max(0, Math.min(1, now.dive + (inside ? dt / DIVE_IN : -dt / DIVE_OUT)));
       if (entering && now.dive === 1 && Math.abs(want.stop - now.stop) < 0.35) now.enter = Math.min(1, now.enter + dt / ENTER);
     }
@@ -223,13 +339,14 @@ export function TowerScene({ layout, active, view, floorIndex, drive, entering, 
     camera.position.copy(p.position);
     camera.up.set(0, 1, 0);
     camera.lookAt(p.look);
+    aim.current.copy(p.look);
     if (camera.fov !== p.fov || camera.near !== 0.08) { camera.fov = p.fov; camera.near = 0.08; camera.far = 900; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     gl.toneMappingExposure = 1.16;
     placeTags(floorIndex, now.dive === 0 && now.ride > 0.9 && Math.abs(ride - floorIndex) < 0.2);
 
     if (entering && now.enter === 1 && !now.entered) { now.entered = true; latest.current.onEntered(); }
-    const moving = now.ride !== rideGoal || now.stop !== want.stop || now.turn !== want.turn || now.dive !== (inside ? 1 : 0) || (entering && now.enter < 1);
+    const moving = now.ride !== rideGoal || now.stop !== want.stop || LOOK_KEYS.some((key) => now[key] !== want[key]) || now.dive !== (inside ? 1 : 0) || (entering && now.enter < 1);
     if (moving) invalidate();
   });
 

@@ -120,7 +120,12 @@ export function makeGlass(): THREE.ShaderMaterial {
         float f = pow(1.0 - abs(dot(normalize(vNormalW), normalize(vView))), 3.0);
         vec3 cool = mix(vec3(0.10, 0.15, 0.20), vec3(0.46, 0.42, 0.46), vUp);
         vec3 c = mix(cool, vec3(0.92, 0.62, 0.38), uWarm * (1.0 - vUp) * 0.5);
-        gl_FragColor = vec4(c, (0.07 + 0.55 * f) * uAlpha);
+        // Pearl: the hue runs with the angle you see the pane from, so it shimmers as the building turns.
+        float ang = abs(dot(normalize(vNormalW), normalize(vView)));
+        vec3 pearl = 0.62 + 0.38 * cos(6.2832 * (ang * 1.7 + vUp * 0.35 + vec3(0.0, 0.33, 0.67)));
+        float sheen = 0.16 + 0.5 * (1.0 - ang);
+        c = mix(c, pearl, 0.72);
+        gl_FragColor = vec4(c, (0.10 + 0.5 * f + 0.26 * sheen) * uAlpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

@@ -1,6 +1,7 @@
 // The see-through building as one three.js group, plus the camera poses that
 // ride up it, dive into a floor and walk its hall. Plain three.js: the React
 // wrapper (TowerScene.tsx) only feeds it numbers and asks for frames.
+import { LIMITS, type Look } from './orbit';
 import * as THREE from 'three';
 import { walkPose, type BuildingLayout, type FloorLayout, type PlacedRoom } from './layout';
 import type { BakedRoom } from './models';
@@ -263,31 +264,41 @@ export class TowerWorld {
 
   /* ---------- camera ---------- */
 
-  /** Riding the building. `turn` is the visitor's own drag, in radians. */
-  towerPose(ride: number, focus: number, turn: number, aspect: number): CameraPose {
-    const { halfWidth, halfDepth, outside } = this.layout;
+  azimuth(ride: number, turn: number) { return 0.62 + ride * 0.16 + turn; }
+
+  /**
+   * Riding the building. `look` is the visitor's own turn, tilt, zoom and slide.
+   * The distance does not depend on the turn, so going around never moves the building closer or further.
+   */
+  towerPose(ride: number, focus: number, look: Look, aspect: number): CameraPose {
+    const { halfWidth, halfDepth } = this.layout;
     const fov = 36;
     const tan = Math.tan((fov * Math.PI) / 360);
-    const azimuth = (outside?.azimuth ?? 0.62) + ride * 0.16 + turn;
-    const elevation = THREE.MathUtils.lerp(outside?.elevation ?? 0.25, Math.max(0.56, outside?.elevation ?? 0), focus);
-    // How wide the building looks from this side; a phone may crop the far corners.
-    const across = Math.abs(Math.cos(azimuth)) * halfWidth + Math.abs(Math.sin(azimuth)) * halfDepth;
-    const toward = Math.abs(Math.sin(azimuth)) * halfWidth + Math.abs(Math.cos(azimuth)) * halfDepth;
+    const azimuth = this.azimuth(ride, look.turn);
+    const level = THREE.MathUtils.lerp(0.25, 0.56, focus);
+    const elevation = THREE.MathUtils.clamp(level + look.tilt, 0.05, 1.4);
+    // Wide enough for the corners as they swing past; a phone may crop them.
+    const across = Math.hypot(halfWidth, halfDepth);
+    const toward = Math.sin(0.62) * halfWidth + Math.cos(0.62) * halfDepth;
     const crop = THREE.MathUtils.clamp(THREE.MathUtils.lerp(0.62, 1, (aspect - 0.7) / 0.7), 0.62, 1);
     const height = (this.layout.floors.length - 1) * FLOOR_STEP + ROOM_HEIGHT;
     const wide = (across * crop) / (tan * aspect);
-    const tall = THREE.MathUtils.lerp((height * 0.62) / tan, (toward * Math.sin(elevation) + 7) / tan, focus);
-    const distance = Math.max(wide, tall) * THREE.MathUtils.lerp(1.02, 0.98, focus) * (outside?.back ?? 1) + toward * 0.3;
-    const look = new THREE.Vector3(0, THREE.MathUtils.lerp(height * 0.46, floorY(ride) + 0.6, focus), 0);
+    const tall = THREE.MathUtils.lerp((height * 0.62) / tan, (toward * Math.sin(0.56) + 7) / tan, focus);
+    const framed = Math.max(wide, tall) * THREE.MathUtils.lerp(1.02, 0.98, focus) + toward * 0.3;
+    // A short, wide screen starts close already: spread the zoom so its nearest view still stays outside the glass.
+    const nearest = Math.min(framed, Math.max(framed / LIMITS.outside.zoom[1], toward * THREE.MathUtils.lerp(1.2, 0.75, focus)));
+    const reach = Math.log(framed / nearest) / Math.log(LIMITS.outside.zoom[1]);
+    const distance = framed / (look.zoom > 1 ? look.zoom ** reach : look.zoom);
+    const target = new THREE.Vector3(look.panX, THREE.MathUtils.lerp(height * 0.46, floorY(ride) + 0.6, focus), look.panZ);
     const position = new THREE.Vector3(
       Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation),
-    ).multiplyScalar(distance).add(look);
+    ).multiplyScalar(distance).add(target);
     position.y = Math.max(position.y, 1.5);
-    return { position, look, fov };
+    return { position, look: target, fov };
   }
 
   /** Standing in the hall just short of a door, turned toward the room. */
-  hallPose(index: number, stop: number, turn: number, aspect: number): CameraPose {
+  hallPose(index: number, stop: number, own: Look, aspect: number): CameraPose {
     const pose = walkPose(this.layout.floors[index], stop);
     const narrow = THREE.MathUtils.clamp((1.5 - aspect) / 0.9, 0, 1);
     const back = THREE.MathUtils.lerp(2.9, 3.6, narrow);
@@ -295,14 +306,14 @@ export class TowerWorld {
     const left = new THREE.Vector3(Math.cos(pose.heading), 0, -Math.sin(pose.heading));
     // Lean to the far wall, so more of the room shows.
     const position = new THREE.Vector3(pose.at[0], floorY(index) + EYE, pose.at[1]).addScaledVector(dir, -back).addScaledVector(left, -pose.side * this.layout.hallWidth * 0.26);
-    const yaw = pose.heading + pose.side * THREE.MathUtils.lerp(0.52, 0.56, narrow) + turn;
-    const look = position.clone().add(new THREE.Vector3(Math.sin(yaw) * 6, -0.62, Math.cos(yaw) * 6));
-    return { position, look, fov: THREE.MathUtils.lerp(56, 66, narrow) };
+    const yaw = pose.heading + pose.side * THREE.MathUtils.lerp(0.52, 0.56, narrow) + own.turn;
+    const look = position.clone().add(new THREE.Vector3(Math.sin(yaw) * 6, -0.62 - Math.tan(own.tilt) * 6, Math.cos(yaw) * 6));
+    return { position, look, fov: THREE.MathUtils.lerp(56, 66, narrow) / own.zoom };
   }
 
   /** From riding the building to standing in the hall, 0 to 1, through the rings of light. */
-  divePose(t: number, from: CameraPose, index: number, stop: number, turn: number, aspect: number): CameraPose {
-    const to = this.hallPose(index, stop, turn, aspect);
+  divePose(t: number, from: CameraPose, index: number, stop: number, own: Look, aspect: number): CameraPose {
+    const to = this.hallPose(index, stop, own, aspect);
     if (t >= 1) return to;
     if (t <= 0) return from;
     const { mouth, dir } = this.hallMouth(index, stop);

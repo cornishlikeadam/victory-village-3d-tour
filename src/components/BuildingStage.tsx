@@ -7,6 +7,7 @@ import type { JourneyBuilding, JourneyRoom } from '../lib/journey';
 import { buildLayout, type BuildingLayout } from '../tower/layout';
 import { TOWER_MODELS } from '../tower/models';
 import { TowerScene, type TowerDrive } from '../tower/TowerScene';
+import { straight } from '../tower/orbit';
 import type { Picked } from '../tower/world';
 
 export function useBuildingLayout(building: JourneyBuilding, rooms: JourneyRoom[]): BuildingLayout {
@@ -28,7 +29,7 @@ export function BuildingStage({
   onLoaded?: () => void;
   onLoadError?: () => void;
 }) {
-  const drive = useRef<TowerDrive>({ ride: view === 'building' ? 0 : floorIndex + 1, stop: 0, turn: 0 });
+  const drive = useRef<TowerDrive>({ ride: view === 'building' ? 0 : floorIndex + 1, stop: 0, ...straight() });
   const tags = useRef<HTMLDivElement>(null);
   const floor = layout.floors[floorIndex];
   const stop = useMemo(() => {
@@ -41,11 +42,9 @@ export function BuildingStage({
     drive.current.ride = view === 'building' ? 0 : floorIndex + 1;
     drive.current.stop = stop;
   }, [floorIndex, stop, view]);
-  // Another floor, or the hall, starts from its own best angle, not from wherever the last one was dragged to.
-  useLayoutEffect(() => { drive.current.turn = 0; }, [floorIndex, view]);
 
   return (
-    <div className="tower-building">
+    <div className="tower-building" tabIndex={0} role="group" aria-label="3D building. Arrow keys turn and tilt it, plus and minus zoom, zero resets.">
       <Canvas
         dpr={[1, 1.5]}
         frameloop="demand"

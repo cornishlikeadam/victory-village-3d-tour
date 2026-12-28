@@ -82,13 +82,20 @@ export function FinishModel({ scene: source, state, profiles = FINISH_PROFILES, 
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.enableDamping = !reduceMotion;
     orbit.dampingFactor = 0.09;
-    orbit.enablePan = false;
+    // Two fingers slide the room as well as zoom it.
+    orbit.enablePan = true;
+    orbit.panSpeed = 0.8;
+    orbit.zoomSpeed = 0.8;
     orbit.minDistance = 0.8;
     orbit.maxDistance = 26;
     orbit.minPolarAngle = 0.12;
     orbit.maxPolarAngle = Math.PI * 0.49;
     // The visitor's hand always wins over a camera flight.
-    const cancel = () => { flight.current = null; };
+    const cancel = () => {
+      flight.current = null;
+      // The library turns by share of the picture's height, which is twitchy on a short phone stage. This is per pixel.
+      orbit.rotateSpeed = (0.0055 * gl.domElement.clientHeight) / (2 * Math.PI);
+    };
     const redraw = () => invalidate();
     orbit.addEventListener('start', cancel);
     orbit.addEventListener('change', redraw);

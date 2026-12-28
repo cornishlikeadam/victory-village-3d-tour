@@ -32,7 +32,8 @@ import journeyRoster from './data/journeyRooms.json';
 import { EMBED } from './pad/embed';
 import { popStore, usePop } from './pad/pop';
 import { useGlide } from './lib/glide';
-import { startLight } from './lib/light';
+import { Foil } from './components/Foil';
+import { startFoil, startLight } from './lib/light';
 import './pad/embed.css';
 
 /** The four places, each with its own colour. */
@@ -248,7 +249,7 @@ export function App() {
   studioRef.current = studio;
   const view: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio' = studio ? 'studio' : mode;
   const navRef = useGlide<HTMLElement>();
-  useEffect(startLight, []);
+  useEffect(() => { startLight(); startFoil(); }, []);
   const chooseView = (v: 'tower' | 'pad' | 'checklist' | 'walk' | 'studio') => {
     if (v === 'studio') {
       if (!studio && PLANS[0]) goStudio(PLANS[0].id, PLANS[0].pois[0]?.id ?? null);
@@ -489,9 +490,10 @@ export function App() {
 
   return (
     <div data-view={view} className={`vv-app ${view === 'pad' ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-dvh'} bg-[rgb(var(--c-141415))] text-[rgb(var(--c-ededed))]`}>
+      {!EMBED && <div className="vv-pearl"><Foil soft /></div>}
       {!EMBED && <header className="vv-header">
         <div className="vv-bar glass">
-          <h1 className="vv-brand">Victory Village <span>3D Tour</span></h1>
+          <h1 className="vv-brand"><span className="vv-seal"><Foil /></span>Victory Village <span>3D Tour</span></h1>
           <nav ref={navRef} className="vv-nav glide" aria-label="Tour views">
             {PLACES.map((place) => (
               <button

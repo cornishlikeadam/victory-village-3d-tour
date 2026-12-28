@@ -54,6 +54,14 @@
         animation: vv-gate-drift 26s ease-in-out infinite alternate;
       }
       .vv-gate::after { background: url('/pad/sailcloth-white.webp') center / cover; mix-blend-mode: multiply; }
+      /* The Victory Village monogram, stamped in foil over the cloth. */
+      .vv-gate__foil { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0.62; -webkit-mask: url('/holo/monogram.svg') center / 144px; mask: url('/holo/monogram.svg') center / 144px; }
+      .vv-gate__foil::before { content: ''; position: absolute; inset: -60%; background: repeating-linear-gradient(62deg, #ff5fb7 0 0, #8f6bff 5%, #2fa8ff 10%, #19c99a 15%, #f2b400 20%, #ff7a3d 25%, #ff5fb7 30%); animation: vv-gate-foil 22s ease-in-out infinite alternate; }
+      .vv-gate__foil::after { content: ''; position: absolute; inset: 0 -100%; background: linear-gradient(105deg, transparent 42%, #fff 50%, transparent 58%); animation: vv-gate-glint 7s ease-in-out infinite; }
+      @keyframes vv-gate-foil { from { transform: translate3d(-8%, -6%, 0); } to { transform: translate3d(8%, 6%, 0); } }
+      @keyframes vv-gate-glint { 0%, 35% { transform: translate3d(-45%, 0, 0); } 80%, 100% { transform: translate3d(45%, 0, 0); } }
+      .vv-gate__card { position: relative; }
+      .vv-gate__card::before { content: ''; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, #ffb3e1, #b9a8ff 20%, #93d8ff 38%, #a2f3d5 54%, #fff0a0 70%, #ffc09a 84%, #ffb3e1); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
       @keyframes vv-gate-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.1); } }
       .vv-gate__inner { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 12px 0 28px; }
       .vv-gate__card {
@@ -107,13 +115,13 @@
       .vv-gate__submit svg { flex: none; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
       .vv-gate__submit:hover:not(:disabled) svg { transform: translateX(4px); }
       .vv-gate__note { margin: 18px 0 0; font-size: 13px; line-height: 1.5; color: #515154; }
-      .vv-gate__foot { margin: 0; text-align: center; font-size: 13px; color: #515154; }
+      .vv-gate__foot { margin: 0 auto; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / 0.8); text-align: center; font-size: 13px; color: #515154; }
       @media (max-width: 420px) {
         .vv-gate { padding-left: 16px; padding-right: 16px; }
         .vv-gate__card { border-radius: 30px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .vv-gate, .vv-gate *, .vv-gate::before { animation: none !important; transition: none !important; }
+        .vv-gate, .vv-gate *, .vv-gate::before, .vv-gate__foil::before, .vv-gate__foil::after { animation: none !important; transition: none !important; }
       }
       @media (prefers-reduced-transparency: reduce) {
         .vv-gate__card { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -135,6 +143,7 @@
   </head>
   <body>
     <main id="entry-gate" class="vv-gate" aria-labelledby="entry-gate-title">
+      <div class="vv-gate__foil" aria-hidden="true"></div>
       <div class="vv-gate__inner">
         <section class="vv-gate__card">
           <p class="vv-gate__kicker">Victory Village</p>
