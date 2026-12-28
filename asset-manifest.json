@@ -1061,57 +1061,57 @@
  },
  {
   "path": "/renders/surf-estimates/deep-left.glb",
-  "bytes": 102844,
-  "sha256": "81799a98d649cd8e08caa556e57edfe2f322d80eaad5518308008fe8ee1105b4"
+  "bytes": 123144,
+  "sha256": "c2b8ee46e247f7481d1d240329985b242946055775e52452a327073946d44aed"
  },
  {
   "path": "/renders/surf-estimates/deepmix-left.glb",
-  "bytes": 99492,
-  "sha256": "b9aa79f3799dfe3e7f2a0b65a6b133b2273e7d27e1f0d124962d9b49ed23753a"
+  "bytes": 120136,
+  "sha256": "bfb5af796d8ead417ea3222146e52a6fedfe553dcf87d8b3723d55385e6a3264"
  },
  {
   "path": "/renders/surf-estimates/double-left.glb",
-  "bytes": 76260,
-  "sha256": "ac7e0eaed45a8f7328ede48f067de20637c3add71b11013eee4caad8501ef959"
+  "bytes": 95748,
+  "sha256": "8a59f1b586abf9ace72848db1cc4aada4360fc249fae75ff3fc9ac18cffeebc5"
  },
  {
   "path": "/renders/surf-estimates/double-right.glb",
-  "bytes": 76144,
-  "sha256": "9d607e8c4e00c1b3bacb11a1305e3bc400740f05d8ad191da957984180ee84f1"
+  "bytes": 95660,
+  "sha256": "8352ca2ea5c843023bed994b68d6c4e0be323bfd790014553b99257f685da873"
  },
  {
   "path": "/renders/surf-estimates/roll-right.glb",
-  "bytes": 95508,
-  "sha256": "20ca9d8673f43de172ee6bf3131fa19a937dd361a008b7d200f30f2ca2d98004"
+  "bytes": 116392,
+  "sha256": "a22a000233ecab219dd227bee55aa8b98c24da61a7d48740fbd7a081143da9a6"
  },
  {
   "path": "/renders/surf-estimates/step-left.glb",
-  "bytes": 95960,
-  "sha256": "9643d3b2572224191282e6325a3db61d9bca5e3d1df4f0d33bee846b2219f1b9"
+  "bytes": 116960,
+  "sha256": "35417d2eaa1f4bf51c912c22b1b4dd0caa6cdb9f23aa4ee35281b27eda25ef5a"
  },
  {
   "path": "/renders/surf-estimates/studio-left.glb",
-  "bytes": 59808,
-  "sha256": "3e9b7965c29e8c08d5a8a50d3caaf003c9bd9d041c7bc5e1250224e344ae2253"
+  "bytes": 73464,
+  "sha256": "35c1b21d1ccc89d39c2beb9ffa79f11c49253df3db9b19eee0ff80ce776506f1"
  },
  {
   "path": "/renders/surf-estimates/studio-right.glb",
-  "bytes": 59836,
-  "sha256": "6af733b145f63b9788a1e78401f2fc0be48b1468e54363a0f63d4809f936b20e"
+  "bytes": 73504,
+  "sha256": "132ccda341dc08b2bdba8a7d43ab4a51c35a9e1367207666954a786bace61414"
  },
  {
   "path": "/renders/surf-estimates/suite-left.glb",
-  "bytes": 95452,
-  "sha256": "bd3434ad802a57a8f1b60c47e4a33f2be35a45ca0cb9f3cc5502c25f4b1690b2"
+  "bytes": 116460,
+  "sha256": "1411b810537d705f1c396c012ba96cc5fcee4ca2dc9b3d9205cb6ed5ce068bce"
  },
  {
   "path": "/renders/surf-estimates/suite-right.glb",
-  "bytes": 95484,
-  "sha256": "cac191bac2b29e23eee6bf2159b0c9e2ab317765dd72f24ea069c5e8bf374525"
+  "bytes": 116436,
+  "sha256": "53d203c53d013b4c20305b89d6d5dccafa69bd6ca69635a693fbf864dfd07728"
  },
  {
   "path": "/renders/surf-estimates/transfer-left.glb",
-  "bytes": 59236,
-  "sha256": "7d58f416e2be7663b79ab6326f2a9f7ef6b5fd3e7339555028d5e2c67cc0db6d"
+  "bytes": 73744,
+  "sha256": "e6d89ce89956c973c063cf27ee11fda07337ce6e6107e0cb4df6fcbac2f4d0b0"
  }
 ]
