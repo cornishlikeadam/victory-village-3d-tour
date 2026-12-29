@@ -34,7 +34,7 @@ import { BuildingFloorOutreachCard, RoomResidentsCard } from './ResidentOutreach
 import './tower-journey.css';
 
 const ROOMS = roster.rooms as JourneyRoom[];
-const PACKS = renderPacks as Record<string, { dir: string; dollhouseFile: string; glbFile: string; glbPath?: string; v: string }>;
+const PACKS = renderPacks as Record<string, { dir: string; dollhouseFile: string; planFile?: string; glbFile: string; glbPath?: string; v: string }>;
 
 function hasWebGL(): boolean {
   try {
@@ -116,8 +116,7 @@ export function TowerJourney({ onOpenTour, onOpenMaintenance }: { onOpenTour: (s
   const pack = selected ? PACKS[selected.roomNumber] : undefined;
   const poster = pack?.dollhouseFile ? `${ASSET_BASE}${pack.dir}/${pack.dollhouseFile}?${pack.v}` : undefined;
   const glbUrl = selected && pack?.glbFile ? `${ASSET_BASE}${pack.glbPath ?? `${pack.dir}/${pack.glbFile}`}?${pack.v}` : undefined;
-  const planImage = selected && pack && route.building === 'sail'
-    ? `${ASSET_BASE}${pack.dir}/Sail_${selected.roomNumber}_Ortho_2D.jpg?${pack.v}` : undefined;
+  const planImage = pack?.planFile ? `${ASSET_BASE}${pack.dir}/${pack.planFile}?${pack.v}` : undefined;
   const showRoom = route.view === 'room' && Boolean(glbUrl);
   const onFoot = route.view === 'walk';
   const plan3d = layout.floors[floorIndex];

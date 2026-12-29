@@ -6,9 +6,11 @@ import { TOUR_FLOORS } from '../src/data/tour3dPlan.ts';
 const read = (name) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
 const packs = read('renderPacks.json');
 const manifest = read('towerModels.json');
+// Worked out from photos and the floor plan, not from a scan.
+const SAIL = ['2114', '2501', '2507', '2508', '2509', '2510', '2511', '2512', '2513', '2514', '2515'];
 const roster = read('journeyRooms.json').rooms.filter((r) => r.building === 'surf');
 
-test('every Surf room has an estimate whose files exist, and no other building does', () => {
+test('every Surf room has an estimate whose files exist, and so do the 11 Sail rooms nobody scanned', () => {
   assert.equal(roster.length, 115);
   for (const { roomNumber } of roster) {
     const pack = packs[roomNumber];
@@ -16,14 +18,24 @@ test('every Surf room has an estimate whose files exist, and no other building d
     for (const path of [pack.glbPath, `${pack.dir}/${pack.dollhouseFile}`]) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path);
   }
   const numbers = new Set(roster.map((r) => r.roomNumber));
-  assert.deepEqual(Object.keys(packs).filter((n) => packs[n].estimate && !numbers.has(n)), []);
+  assert.deepEqual(Object.keys(packs).filter((n) => packs[n].estimate && !numbers.has(n)).sort(), SAIL);
+});
+
+test('every Sail room has a 3D file, a cutaway and a plan picture that exist', () => {
+  const sail = read('journeyRooms.json').rooms.filter((r) => r.building === 'sail');
+  assert.equal(sail.length, 66);
+  for (const { roomNumber } of sail) {
+    const pack = packs[roomNumber];
+    assert.ok(pack?.planFile, roomNumber);
+    for (const path of [pack.glbPath, `${pack.dir}/${pack.dollhouseFile}`, `${pack.dir}/${pack.planFile}`]) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path);
+  }
 });
 
 test('the building shows each Surf room once, marked as an estimate', () => {
   const types = Object.values(manifest.types).filter((t) => t.building === 'surf');
   assert.ok(types.every((t) => t.estimate));
   assert.deepEqual(types.flatMap((t) => t.rooms).sort(), roster.map((r) => r.roomNumber).sort());
-  assert.ok(Object.values(manifest.types).filter((t) => t.building !== 'surf').every((t) => !t.estimate));
+  assert.deepEqual(Object.values(manifest.types).filter((t) => t.building !== 'surf' && t.estimate).flatMap((t) => t.rooms).sort(), SAIL);
 });
 
 test('each baked Surf model uses the same GLB as every room assigned to it', () => {
@@ -46,8 +58,8 @@ test('a Surf estimate has the bed count its plan tag gives', () => {
   assert.deepEqual(wrong, []);
 });
 
-test('only Surf rooms can be listed as checked', () => {
-  const numbers = new Set(roster.map((r) => r.roomNumber));
+test('only estimated rooms can be listed as checked', () => {
+  const numbers = new Set([...roster.map((r) => r.roomNumber), ...SAIL]);
   assert.deepEqual(read('surfChecks.json').checked.filter((n) => !numbers.has(n)), []);
 });
 

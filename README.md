@@ -67,7 +67,14 @@ in the building, and do not count as finished. A room loses its red when its num
 `src/data/surfChecks.json`, or, on the reviewer's own device, when Room Check has it saved as a match.
 The models are the eight measured masters in Room Check's `checker/blender/masters.py` (and their mirror images).
 Rebuild the building file with `node --experimental-strip-types scripts/build-tower-models.mjs <suite-root> surf`.
-Rebuilding Sand or Sail also needs `src/arrange/mend.ts`, which is not in this repository.
+Rebuilding Sand also needs `src/arrange/mend.ts`, which is not in this repository.
+
+### Sail
+
+All 66 Sail rooms use eight room models and three mirror images, in `public/renders/sail-studio`. The 11 rooms whose
+walls were worked out from photos and the plan instead of a scan (2114, 2501 and 2507 to 2515) carry `"estimate": true`
+and show in red until someone matches them, the same way as Surf. The older `sail-NNNN` folders stay for `/classic/`.
+Rebuild the building file with `node --experimental-strip-types scripts/build-tower-models.mjs <suite-root> sail`.
 
 ### Entry password
 

@@ -44,7 +44,8 @@ test('every count says truthfully where it came from', () => {
   }
   assert.equal(sourceText(rooms.find((r) => r.id === 'surf-3310')), 'from the plan, not checked');
   assert.equal(sourceText(rooms.find((r) => r.id === 'surf-3310'), true), 'from the plan, matched on site');
-  assert.equal(sourceText(rooms.find((r) => r.id === 'sail-2507')), 'from a matching room, 2506');
+  assert.equal(sourceText(rooms.find((r) => r.id === 'sail-2507')), 'from the plan, not checked');
+  assert.equal(sourceText(rooms.find((r) => r.id === 'sail-2212')), 'from a matching room, 2112');
 });
 
 test('parts of a piece are not counted as more pieces', () => {

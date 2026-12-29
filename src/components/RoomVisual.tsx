@@ -106,7 +106,7 @@ export function RoomVisual({ item, floor }: { item: TourItem; floor: TourFloor }
     <div className="space-y-3">
       {isEstimate(roomNumber) && (
         <p className={`rounded-[8px] border px-3 py-2 text-[0.8125rem] text-[rgb(var(--c-ededed))] ${checkedRooms.has(roomNumber) ? 'hairline-border' : 'border-[#ff3b30]/50 bg-[#ff3b30]/10'}`} data-testid="estimate-note">
-          Estimated from the floor plan. {checkedRooms.has(roomNumber) ? 'Matched in Room Check.' : 'Awaiting a field match.'}{' '}
+          {roomNumber[0] === '2' ? 'Estimated from photos and the floor plan.' : 'Estimated from the floor plan.'} {checkedRooms.has(roomNumber) ? 'Matched in Room Check.' : 'Awaiting a field match.'}{' '}
           <a className="underline" href={roomCheckUrl(roomNumber)}>Open {roomNumber} in Room Check</a>
         </p>
       )}

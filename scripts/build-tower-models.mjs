@@ -64,11 +64,11 @@ async function parse(file) {
   const bytes = readFileSync(file);
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
 }
-// Surf estimates and flipped Sand rooms are kept in this repo; every other room file belongs to the Suite.
-const glbOf = (roomNumber) => join(packs[roomNumber].estimate || packs[roomNumber].mirrorOf ? tour : suite, 'public', packs[roomNumber].glbPath ?? `${packs[roomNumber].dir}/${packs[roomNumber].glbFile}`);
-// Repairs misplaced parts in Sand and Sail files. src/arrange/mend.ts is not in this repo yet, so those buildings
-// cannot be rebuilt from a fresh clone. Surf does not need it.
-const { mendRoom, SPARE_ROOM, strayParts } = only === 'surf' ? { strayParts: () => [] } : await import('../src/arrange/mend.ts');
+// Surf, Sail and flipped Sand rooms are kept in this repo; every other room file belongs to the Suite.
+const glbOf = (roomNumber) => join(/^[23]/.test(roomNumber) || packs[roomNumber].mirrorOf ? tour : suite, 'public', packs[roomNumber].glbPath ?? `${packs[roomNumber].dir}/${packs[roomNumber].glbFile}`);
+// Repairs misplaced parts in Sand files. src/arrange/mend.ts is not in this repo yet, so Sand
+// cannot be rebuilt from a fresh clone. Surf and Sail do not need it.
+const { mendRoom, SPARE_ROOM, strayParts } = only === 'surf' || only === 'sail' ? { strayParts: () => [] } : await import('../src/arrange/mend.ts');
 const spare = SPARE_ROOM && (await parse(glbOf(SPARE_ROOM))).scene;
 
 /** Every mesh of a room as plain world-space triangles, plus the hash that says which rooms are the same model. */

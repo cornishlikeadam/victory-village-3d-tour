@@ -45,7 +45,7 @@ for (const room of roster) {
   if (!pack?.glbFile) { without.push(room); continue; }
   const path = pack.glbPath ?? `${pack.dir}/${pack.glbFile}`;
   const model = basename(path, '.glb');
-  models[model] ??= pack.estimate ? countMaster(masters[model.split('-')[0]]) : countNames(nodeNames(path));
+  models[model] ??= room.building === 'surf' ? countMaster(masters[model.split('-')[0]]) : countNames(nodeNames(path));
   const number = /_(\d{4})_/.exec(model)?.[1];
   rooms[room.id] = pack.estimate ? { model, source: 'plan' } : number === room.roomNumber ? { model, source: 'model' } : { model, source: 'match', from: number, ...(layoutOf(number) === directory.rooms[room.id] ? {} : { otherLayout: true }) };
 }

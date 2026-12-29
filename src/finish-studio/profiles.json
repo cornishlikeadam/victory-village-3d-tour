@@ -38,6 +38,7 @@
       "id": "sand-1101",
       "label": "Sand, 1101 material family",
       "all": ["Mat_Shower_Fiberglass", "Mat_GrayOak_LVP"],
+      "none": ["Mat_Sail_Quartz"],
       "slots": {
         "walls": ["Mat_Wall_Cream", "Mat_Wall_Cap_White"],
         "tile": ["Mat_White_Subway_Tile"],

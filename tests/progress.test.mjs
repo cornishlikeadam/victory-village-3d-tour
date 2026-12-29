@@ -17,14 +17,18 @@ test('every room has one state and the sums agree', () => {
   const all = tally(lights());
   assert.equal(all.rooms, 295);
   assert.equal(all.checked + all.model + all.picture + all.plan + all.none, 295);
-  assert.deepEqual([all.model, all.picture, all.plan, all.none], [169, 10, 115, 1]);
+  assert.deepEqual([all.model, all.picture, all.plan, all.none], [169, 0, 126, 0]);
   const parts = ['sand', 'sail', 'surf'].map((b) => tally(lights().filter((r) => r.building === b)));
   assert.equal(parts.reduce((n, p) => n + p.finished, 0), all.finished);
 });
 
 test('a check moves an estimate to finished, but cannot light a room with no model', () => {
-  const after = tally(lights(['3310', '2114']));
-  assert.deepEqual([after.checked, after.plan, after.none, after.finished], [1, 114, 1, 170]);
+  // Every room has a model now, so take one away to test a room without.
+  const { 2114: gone, ...files } = packs;
+  const bare = makeDirectory(read('directory'), read('journeyRooms').rooms, files).units;
+  const after = tally(roomLights(bare, files, new Set(['3310', '2114'])));
+  assert.ok(gone);
+  assert.deepEqual([after.checked, after.plan, after.none, after.finished], [1, 124, 1, 170]);
 });
 
 test('percent never claims all or nothing too early', () => {
@@ -35,9 +39,9 @@ test('the replay follows the file dates and ends with every model lit', () => {
   assert.equal(packDay('v=20261214-sail2'), 20261214);
   assert.equal(packDay('v=1'), null);
   const order = buildOrder(lights());
-  assert.equal(order.length, 294);
+  assert.equal(order.length, 295);
   assert.deepEqual(replayAt(order, 0), { lit: 0, day: 20261205 });
-  assert.deepEqual(replayAt(order, 1), { lit: 294, day: 20261228 });
+  assert.deepEqual(replayAt(order, 1), { lit: 295, day: 20261229 });
   let last = 0;
   for (let t = 0; t <= 1; t += 0.01) { const { lit } = replayAt(order, t); assert.ok(lit >= last); last = lit; }
   assert.equal(dayWords(20261205), '5 December 2026');
@@ -73,9 +77,9 @@ test('ask: buildings, floors and beds keep apart', () => {
 });
 
 test('ask: states, both ways round', () => {
-  assert.equal(q('which rooms have no model').rooms.length, 11);
+  assert.equal(q('which rooms have no model').rooms.length, 0);
   assert.equal(q('finished rooms in Sand').rooms.length, 114);
-  assert.equal(q('rooms drawn from the plan').rooms.length, 115);
+  assert.equal(q('rooms drawn from the plan').rooms.length, 126);
   assert.equal(q('unfinished').rooms.length, 126);
   assert.equal(q('checked rooms', ['2106']).rooms.length, 1);
   assert.equal(q('unchecked rooms', ['2106']).rooms.length, 294);

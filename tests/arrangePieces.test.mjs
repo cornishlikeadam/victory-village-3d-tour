@@ -61,7 +61,8 @@ test('every Sand and Sail model has furniture to move, and nothing fixed is offe
 test('known rooms have the furniture they should', () => {
   assert.deepEqual(tally(pieces('Sand_1102_Clean.glb')), { bed: 1, table: 1, chair: 3, 'coffee-table': 1, desk: 1, dresser: 1, loveseat: 1, 'media-stand': 1 });
   assert.deepEqual(tally(pieces('Sand_1103_Clean.glb')), { armchair: 1, stool: 2, bed: 4, chair: 8, desk: 4, table: 1, 'media-stand': 1, sofa: 1 });
-  assert.deepEqual(tally(pieces('Sail_2109_Clean.glb')), { armchair: 2, bed: 4, chair: 4, 'coffee-table': 1, desk: 4, 'media-stand': 1, 'side-table': 2, sofa: 1, wardrobe: 4 });
+  assert.deepEqual(tally(pieces('Sail_2206_Clean.glb')), { bed: 4, chair: 4, 'coffee-table': 1, desk: 4, loveseat: 1, 'media-stand': 1, nightstand: 4, 'side-table': 2, sofa: 1, wardrobe: 4 });
+  assert.deepEqual(tally(pieces('Sail_2512_Clean.glb')), { bed: 2, chair: 6, 'coffee-table': 1, desk: 2, loveseat: 1, 'media-stand': 1, nightstand: 2, sofa: 1, table: 1, wardrobe: 2 });
 });
 
 test('a mirrored room has the same pieces as the room it mirrors', () => {
@@ -70,14 +71,20 @@ test('a mirrored room has the same pieces as the room it mirrors', () => {
   }
 });
 
+test('a mirrored Sail room has the same pieces as the room it mirrors', () => {
+  for (const [flip, own] of [['2115', '2106'], ['2215', '2206'], ['2114', '2501']]) {
+    assert.deepEqual(pieces(`Sail_${flip}_Clean.glb`).map((p) => p.id).sort(), pieces(`Sail_${own}_Clean.glb`).map((p) => p.id).sort());
+  }
+});
+
 test('bedding travels with its bed and a chair is its own piece', () => {
   const found = pieces('Sand_1103_Clean.glb');
   const bed = found.find((p) => p.id === 'Bed_Room_C');
   assert.equal(bed.label, 'Bed, room C');
-  // A Sand bed is one mesh, mattress included; a Sail bed carries its mattress as a child.
+  // A Sand or Sail bed is one mesh, mattress included.
   assert.ok(bed.nodes[0].isMesh);
   const sail = pieces('Sail_2106_Clean.glb').find((p) => p.id === 'SailBed_1');
-  assert.ok(sail.nodes[0].children.some((n) => n.name === 'SailBed_1_NavyMattress'));
+  assert.ok(sail.nodes[0].isMesh);
   assert.equal(found.find((p) => p.id === 'Chair_Room_C').nodes[0].parent, bed.nodes[0].parent);
 });
 
@@ -114,6 +121,11 @@ test('prepared models keep the names the rules need, and every piece has a real 
     const root = await open(file);
     const found = findPieces(root, building);
     if (building !== 'surf') assert.deepEqual(found.map((p) => p.id), pieces(path.split('/').pop()).map((p) => p.id), path);
+    for (const bed of building === 'sail' ? found.filter((p) => p.kind === 'bed') : []) {
+      const materials = [];
+      bed.nodes[0].traverse((n) => { if (n.isMesh) materials.push(n.material.name); });
+      assert.ok(materials.includes('Mat_Navy_Mattress'), `${path} ${bed.id} has no mattress: ${materials}`);
+    }
     for (const piece of found) {
       const box = new THREE.Box3();
       for (const node of piece.nodes) box.expandByObject(node, true);
@@ -123,9 +135,9 @@ test('prepared models keep the names the rules need, and every piece has a real 
   }
 });
 
-test('loose parts left at the origin of two Sail models are found, and only there', async () => {
+test('no room model has loose parts left at the origin', async () => {
   for (const { path, file } of local) {
     const strays = findStrays(await open(file)).length;
-    assert.equal(strays, /Sail_(2112|2115)_/.test(path) ? 9 : 0, path);
+    assert.equal(strays, 0, path);
   }
 });

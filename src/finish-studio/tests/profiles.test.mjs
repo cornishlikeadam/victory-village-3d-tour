@@ -73,6 +73,17 @@ test('Sail resolves to its own surfaces, and its shower tile is real', () => {
   assert.deepEqual(allowedFinishes(profile, ['vanity'], ['room']).slots.walls, { tile: false });
 });
 
+test('every Sail model on the site keeps its own surfaces, and nothing is left without one', () => {
+  const files = findGlbs(new URL('../../../public/renders/sail-studio', import.meta.url).pathname);
+  assert.equal(files.length, 11);
+  for (const { room, file } of files) {
+    const profile = resolveProfile(profiles, glbMaterialNames(file));
+    assert.equal(profile.id, 'sail', room);
+    assert.deepEqual(profile.unresolved, [], room);
+    for (const id of ['walls', 'tile', 'bath-floor', 'wood', 'counter', 'joinery']) assert.ok(slot(profile, id), `${room} ${id}`);
+  }
+});
+
 test('the signature override applies only to its own rooms', () => {
   for (const o of profiles.overrides) assert.deepEqual(signatures.find((s) => s.signature === o.signature)?.rooms, o.rooms);
   assert.equal(slot(resolveProfile(profiles, roomMaterials('sand-1314')), 'counter').detail, 'Vanity top');
